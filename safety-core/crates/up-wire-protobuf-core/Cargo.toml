@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: Apache-2.0
+[package]
+name = "up-wire-protobuf-core"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.88"
+description = "Bounded, allocation-free protobuf wire primitives"
+license = "Apache-2.0"
+publish = false
+
+[lints]
+rust.unsafe_code = "forbid"
+rust.missing_docs = "deny"
+clippy.arithmetic_side_effects = "deny"
+clippy.indexing_slicing = "deny"
+clippy.unwrap_used = "deny"
+clippy.expect_used = "deny"
+clippy.panic = "deny"
+clippy.question_mark = "allow"
+rust.unsafe_op_in_unsafe_fn = "deny"
+# `cfg(charon)` is set only for Charon (see `[package.metadata.charon.rustc]`).
+rust.unexpected_cfgs = { level = "deny", check-cfg = ["cfg(charon)"] }
+clippy.todo = "deny"
+clippy.unimplemented = "deny"
+clippy.unreachable = "deny"
+# Aeneas models scalar comparisons directly.
+clippy.manual_range_contains = "allow"
+
+# Charon reads this table: `--cfg charon` removes the `Debug` derives (and so
+# `core::fmt`) from the extracted proof model. Ordinary builds keep `Debug`.
+[package.metadata.charon.rustc]
+flags = ["--cfg", "charon"]

@@ -1,0 +1,32 @@
+{
+  "schema": "up-verify-harness-slice-v2",
+  "slice_id": "up-wire-protobuf-core-c2-varint-tag-skip",
+  "repo_role": "up-wire-protobuf-rust",
+  "profile": "pure-core",
+  "trusted_safety_deps": [],
+  "proofs": {
+    "crate_dir": "safety-core/crates/up-wire-protobuf-core",
+    "proofs_dir": "proofs",
+    "namespace": "UpWireProtobufCore",
+    "generated_dir": "UpWireProtobufCore",
+    "release_root": "UpWireProtobufCoreAllProofs",
+    "obligations": "verification/obligations.json"
+  },
+  "elf": {
+    "crate_dir": "safety-core/crates/up-wire-protobuf-core",
+    "probe": "verification/elf/probe.rs",
+    "smoke": "verification/elf/smoke.rs",
+    "targets": [
+      "thumbv7em-none-eabihf",
+      "riscv32imac-unknown-none-elf",
+      "armv8r-none-eabihf",
+      "x86_64-unknown-linux-gnu"
+    ],
+    "qemu": true,
+    "stack_budget": 4096
+  },
+  "oracle": {
+    "manifest": "verification/oracle.json",
+    "crate_dir": "safety-core/crates/up-wire-protobuf-core"
+  }
+}

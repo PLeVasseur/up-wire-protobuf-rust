@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: Apache-2.0
+name = "up-wire-protobuf-core-oracle"
+defaultTargets = ["oracle"]
+
+[[lean_lib]]
+name = "UPProtocol"
+
+# The local GD-1 profile bound (`GD1.fits`), staged from proofs/ by the oracle manifest.
+[[lean_lib]]
+name = "UpWireProtobufCore"
+roots = ["UpWireProtobufCore.GD1"]
+
+[[lean_exe]]
+name = "oracle"
+root = "Oracle"

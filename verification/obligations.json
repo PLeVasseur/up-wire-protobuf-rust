@@ -1,0 +1,189 @@
+{
+ "schema": "up-verify-harness-obligations-v1",
+ "spec_prefix": "UPProtocol.Spec",
+ "witness_module": "UpWireProtobufCore.Witness",
+ "obligations": [
+  {
+   "rust": "skip::GroupStackLimit::clone",
+   "theorem": "UpWireProtobufCore.Headline.groupstacklimit_clone_refines",
+   "function": "UpWireProtobufCore.skip.GroupStackLimit.Insts.CoreCloneClone.clone",
+   "spec": "UPProtocol.Basics.Proto.Bytes",
+   "witness": "UpWireProtobufCore.Witness.groupstacklimit_clone_w"
+  },
+  {
+   "rust": "skip::store_field",
+   "theorem": "UpWireProtobufCore.Headline.store_field_refines",
+   "function": "UpWireProtobufCore.skip.store_field",
+   "spec": "UPProtocol.Basics.Proto.skipGroups",
+   "witness": "UpWireProtobufCore.Witness.store_field_w"
+  },
+  {
+   "rust": "skip::skip_fixed",
+   "theorem": "UpWireProtobufCore.Headline.skip_fixed_refines",
+   "function": "UpWireProtobufCore.skip.skip_fixed",
+   "spec": "UPProtocol.Basics.Proto.skipFieldValue",
+   "witness": "UpWireProtobufCore.Witness.skip_fixed_w"
+  },
+  {
+   "rust": "skip::skip_value",
+   "theorem": "UpWireProtobufCore.Headline.skip_value_refines",
+   "function": "UpWireProtobufCore.skip.skip_value",
+   "spec": "UPProtocol.Basics.Proto.skipFieldValue",
+   "witness": "UpWireProtobufCore.Witness.skip_value_w"
+  },
+  {
+   "rust": "skip::skip_field",
+   "theorem": "UpWireProtobufCore.Headline.skip_field_refines",
+   "function": "UpWireProtobufCore.skip.skip_field",
+   "spec": "UPProtocol.Basics.Proto.skipFieldValue",
+   "witness": "UpWireProtobufCore.Witness.skip_field_w"
+  },
+  {
+   "rust": "skip::skip_group",
+   "theorem": "UpWireProtobufCore.Headline.skip_group_refines",
+   "function": "UpWireProtobufCore.skip.skip_group",
+   "spec": "UPProtocol.Basics.Proto.skipGroups",
+   "witness": "UpWireProtobufCore.Witness.skip_group_w"
+  },
+  {
+   "rust": "tag::WireTag::clone",
+   "theorem": "UpWireProtobufCore.Headline.wiretag_clone_refines",
+   "function": "UpWireProtobufCore.tag.WireTag.Insts.CoreCloneClone.clone",
+   "spec": "UPProtocol.Basics.Proto.keyValid",
+   "witness": "UpWireProtobufCore.Witness.wiretag_clone_w"
+  },
+  {
+   "rust": "tag::WireTag::new",
+   "theorem": "UpWireProtobufCore.Headline.new_refines",
+   "function": "UpWireProtobufCore.tag.WireTag.impl.new",
+   "spec": "UPProtocol.Basics.Proto.maxField",
+   "witness": "UpWireProtobufCore.Witness.new_w"
+  },
+  {
+   "rust": "tag::WireTag::from_raw_key",
+   "theorem": "UpWireProtobufCore.Headline.from_raw_key_refines",
+   "function": "UpWireProtobufCore.tag.WireTag.impl.from_raw_key",
+   "spec": "UPProtocol.Basics.Proto.keyValid",
+   "witness": "UpWireProtobufCore.Witness.from_raw_key_w"
+  },
+  {
+   "rust": "tag::WireTag::field_number",
+   "theorem": "UpWireProtobufCore.Headline.field_number_refines",
+   "function": "UpWireProtobufCore.tag.WireTag.impl.field_number",
+   "spec": "UPProtocol.Basics.Proto.keyValid",
+   "witness": "UpWireProtobufCore.Witness.field_number_w"
+  },
+  {
+   "rust": "tag::WireTag::wire_type",
+   "theorem": "UpWireProtobufCore.Headline.wire_type_refines",
+   "function": "UpWireProtobufCore.tag.WireTag.impl.wire_type",
+   "spec": "UPProtocol.Basics.Proto.skipFieldValue",
+   "witness": "UpWireProtobufCore.Witness.wire_type_w"
+  },
+  {
+   "rust": "tag::WireTag::raw_key",
+   "theorem": "UpWireProtobufCore.Headline.raw_key_refines",
+   "function": "UpWireProtobufCore.tag.WireTag.impl.raw_key",
+   "spec": "UPProtocol.Basics.Proto.keyValid",
+   "witness": "UpWireProtobufCore.Witness.raw_key_w"
+  },
+  {
+   "rust": "tag::WireType::clone",
+   "theorem": "UpWireProtobufCore.Headline.wiretype_clone_refines",
+   "function": "UpWireProtobufCore.tag.WireType.Insts.CoreCloneClone.clone",
+   "spec": "UPProtocol.Basics.Proto.skipFieldValue",
+   "witness": "UpWireProtobufCore.Witness.wiretype_clone_w"
+  },
+  {
+   "rust": "tag::WireType::from_raw",
+   "theorem": "UpWireProtobufCore.Headline.from_raw_refines",
+   "function": "UpWireProtobufCore.tag.WireType.impl.from_raw",
+   "spec": "UPProtocol.Basics.Proto.skipFieldValue",
+   "witness": "UpWireProtobufCore.Witness.from_raw_w"
+  },
+  {
+   "rust": "tag::WireType::as_raw",
+   "theorem": "UpWireProtobufCore.Headline.as_raw_refines",
+   "function": "UpWireProtobufCore.tag.WireType.impl.as_raw",
+   "spec": "UPProtocol.Basics.Proto.keyValid",
+   "witness": "UpWireProtobufCore.Witness.as_raw_w"
+  },
+  {
+   "rust": "tag::MAX_FIELD",
+   "theorem": "UpWireProtobufCore.Headline.max_field_refines",
+   "function": "UpWireProtobufCore.tag.MAX_FIELD",
+   "spec": "UPProtocol.Basics.Proto.maxField",
+   "witness": "UpWireProtobufCore.Witness.max_field_w"
+  },
+  {
+   "rust": "tag::is_valid_field_key",
+   "theorem": "UpWireProtobufCore.Headline.is_valid_field_key_refines",
+   "function": "UpWireProtobufCore.tag.is_valid_field_key",
+   "spec": "UPProtocol.Basics.Proto.keyValid",
+   "witness": "UpWireProtobufCore.Witness.is_valid_field_key_w"
+  },
+  {
+   "rust": "tag::read_tag",
+   "theorem": "UpWireProtobufCore.Headline.read_tag_refines",
+   "function": "UpWireProtobufCore.tag.read_tag",
+   "spec": "UPProtocol.Basics.Proto.readVar",
+   "witness": "UpWireProtobufCore.Witness.read_tag_w"
+  },
+  {
+   "rust": "varint::VarintError::clone",
+   "theorem": "UpWireProtobufCore.Headline.varinterror_clone_refines",
+   "function": "UpWireProtobufCore.varint.VarintError.Insts.CoreCloneClone.clone",
+   "spec": "UPProtocol.Basics.Proto.Bytes",
+   "witness": "UpWireProtobufCore.Witness.varinterror_clone_w"
+  },
+  {
+   "rust": "varint::read_bounded_varint",
+   "theorem": "UpWireProtobufCore.Headline.read_bounded_varint_refines",
+   "function": "UpWireProtobufCore.varint.read_bounded_varint",
+   "spec": "UPProtocol.Basics.Proto.readVar",
+   "witness": "UpWireProtobufCore.Witness.read_bounded_varint_w"
+  },
+  {
+   "rust": "varint::read_varint",
+   "theorem": "UpWireProtobufCore.Headline.read_varint_refines",
+   "function": "UpWireProtobufCore.varint.read_varint",
+   "spec": "UPProtocol.Basics.Proto.readU64",
+   "witness": "UpWireProtobufCore.Witness.read_varint_w"
+  },
+  {
+   "rust": "varint::read_varint_at_most_five_bytes",
+   "theorem": "UpWireProtobufCore.Headline.read_varint_at_most_five_bytes_refines",
+   "function": "UpWireProtobufCore.varint.read_varint_at_most_five_bytes",
+   "spec": "UPProtocol.Basics.Proto.readVar",
+   "witness": "UpWireProtobufCore.Witness.read_varint_at_most_five_bytes_w"
+  },
+  {
+   "rust": "varint::store_byte",
+   "theorem": "UpWireProtobufCore.Headline.store_byte_refines",
+   "function": "UpWireProtobufCore.varint.store_byte",
+   "spec": "UPProtocol.Basics.Proto.Bytes",
+   "witness": "UpWireProtobufCore.Witness.store_byte_w"
+  },
+  {
+   "rust": "varint::write_varint",
+   "theorem": "UpWireProtobufCore.Headline.write_varint_refines",
+   "function": "UpWireProtobufCore.varint.write_varint",
+   "spec": "UPProtocol.Basics.Proto.varint",
+   "witness": "UpWireProtobufCore.Witness.write_varint_w"
+  },
+  {
+   "rust": "varint::read_uint32",
+   "theorem": "UpWireProtobufCore.Headline.read_uint32_refines",
+   "function": "UpWireProtobufCore.varint.read_uint32",
+   "spec": "UPProtocol.Basics.Proto.readVar",
+   "witness": "UpWireProtobufCore.Witness.read_uint32_w"
+  },
+  {
+   "rust": "varint::read_length_delimited",
+   "theorem": "UpWireProtobufCore.Headline.read_length_delimited_refines",
+   "function": "UpWireProtobufCore.varint.read_length_delimited",
+   "spec": "UPProtocol.Basics.Proto.readBlock",
+   "witness": "UpWireProtobufCore.Witness.read_length_delimited_w"
+  }
+ ]
+}

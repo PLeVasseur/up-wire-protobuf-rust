@@ -1,0 +1,5 @@
+--- a/src/skip.rs
++++ b/src/skip.rs
+@@ -162 +162 @@
+-            if depth >= MAX_GROUP_DEPTH {
++            if depth > MAX_GROUP_DEPTH {
