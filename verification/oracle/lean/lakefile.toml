@@ -5,10 +5,11 @@ defaultTargets = ["oracle"]
 [[lean_lib]]
 name = "UPProtocol"
 
-# The local GD-1 profile bound (`GD1.fits`), staged from proofs/ by the oracle manifest.
+# The local GD-1 profile (`GD1.fits` and the GD-1 `UUID` / `UStatus` decoders), staged from
+# proofs/ by the oracle manifest. None of these modules imports Aeneas or a Rust model.
 [[lean_lib]]
 name = "UpWireProtobufCore"
-roots = ["UpWireProtobufCore.GD1"]
+roots = ["UpWireProtobufCore.GD1", "UpWireProtobufCore.UuidSpec", "UpWireProtobufCore.StatusGD"]
 
 [[lean_exe]]
 name = "oracle"

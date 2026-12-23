@@ -1,5 +1,5 @@
---- a/src/skip.rs
-+++ b/src/skip.rs
-@@ -162 +162 @@
--            if depth >= MAX_GROUP_DEPTH {
-+            if depth > MAX_GROUP_DEPTH {
+--- a/src/status.rs
++++ b/src/status.rs
+@@ -291 +291 @@
+-    if value < 0x8000_0000 || value >= 0xFFFF_FFFF_8000_0000 {
++    if value < 0x8000_0000 || value > 0xFFFF_FFFF_8000_0000 {

@@ -37,7 +37,7 @@ pub const MAX_FIELD: u64 = (1 << 29) - 1;
 /// ```
 #[must_use]
 #[derive(Copy, Clone)]
-#[cfg_attr(not(charon), derive(Debug))]
+#[cfg_attr(not(charon), derive(Debug, PartialEq, Eq, Hash))]
 pub struct WireTag {
     field_num: u32,
     kind: u8,
@@ -47,17 +47,17 @@ pub struct WireTag {
 impl WireTag {
     /// Construct a tag after checking the field-number and wire-code bounds.
     #[must_use]
-    pub fn new(field_number: u32, wire_type: u8) -> Option<Self> {
+    pub const fn new(field_number: u32, wire_type: u8) -> Option<Self> {
         if wire_type > 7 {
             return None;
         }
         // Widen first so even an out-of-range field cannot wrap to a valid one.
-        Self::from_raw_key((u64::from(field_number) << 3) | u64::from(wire_type))
+        Self::from_raw_key(((field_number as u64) << 3) | (wire_type as u64))
     }
 
     /// Validate the full numeric key before narrowing the field number.
     #[must_use]
-    pub fn from_raw_key(raw_key: u64) -> Option<Self> {
+    pub const fn from_raw_key(raw_key: u64) -> Option<Self> {
         if !is_valid_field_key(raw_key) {
             return None;
         }
@@ -70,19 +70,19 @@ impl WireTag {
 
     /// Return the validated field number.
     #[must_use]
-    pub fn field_number(self) -> u32 {
+    pub const fn field_number(self) -> u32 {
         self.field_num
     }
 
     /// Return the validated low-three-bit wire code.
     #[must_use]
-    pub fn wire_type(self) -> u8 {
+    pub const fn wire_type(self) -> u8 {
         self.kind
     }
 
     /// Return the validated raw protobuf key.
     #[must_use]
-    pub fn raw_key(self) -> u64 {
+    pub const fn raw_key(self) -> u64 {
         self.raw
     }
 }
@@ -90,7 +90,7 @@ impl WireTag {
 /// Defined protobuf encodings, including the two group delimiters.
 #[must_use]
 #[derive(Copy, Clone)]
-#[cfg_attr(not(charon), derive(Debug))]
+#[cfg_attr(not(charon), derive(Debug, PartialEq, Eq, Hash))]
 pub enum WireType {
     /// Unsigned base-128 payload of up to ten octets.
     Varint,
@@ -119,7 +119,7 @@ impl WireType {
     /// assert!(WireType::from_raw(6).is_none());
     /// ```
     #[must_use]
-    pub fn from_raw(value: u8) -> Option<Self> {
+    pub const fn from_raw(value: u8) -> Option<Self> {
         match value {
             0 => Some(Self::Varint),
             1 => Some(Self::Fixed64),
@@ -133,7 +133,7 @@ impl WireType {
 
     /// Return the numeric wire code in the low three bits of a field key.
     #[must_use]
-    pub fn as_raw(self) -> u8 {
+    pub const fn as_raw(self) -> u8 {
         match self {
             Self::Varint => 0,
             Self::Fixed64 => 1,
@@ -147,7 +147,7 @@ impl WireType {
 
 /// A field key names a field number in `1..=MAX_FIELD` (`keyValid`).
 #[must_use]
-pub fn is_valid_field_key(key: u64) -> bool {
+pub const fn is_valid_field_key(key: u64) -> bool {
     let field_number = key >> 3;
     1 <= field_number && field_number <= MAX_FIELD
 }

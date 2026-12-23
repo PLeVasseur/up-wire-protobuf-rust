@@ -12,7 +12,7 @@ toolchain build, ECU silicon or safety case exists yet.
 
 | Path | Contents |
 |---|---|
-| `safety-core/` | Cargo workspace with `up-wire-protobuf-core`: Rust Edition 2021, MSRV 1.88, `#![no_std]`, `#![forbid(unsafe_code)]`, no external dependencies, its own `Cargo.lock`. Bounded, allocation-free protobuf wire primitives. |
+| `safety-core/` | Cargo workspace with `up-wire-protobuf-core`: Rust Edition 2021, MSRV 1.88, `#![no_std]`, `#![forbid(unsafe_code)]`, its own `Cargo.lock`. Bounded, allocation-free protobuf wire primitives and the `UUID` / `UStatus` codecs. Its only dependency is `up-core` from `PLeVasseur/up-rust`, pinned to C6 (`bb4a7fd0`). |
 | `proofs/` | Lean 4 refinement proofs of the Charon/Aeneas extraction of `safety-core` against the pinned `up-spec-lean4` specification. |
 | `verification/` | Slice manifests and adapters for the shared `up-verify-harness` toolbox. |
 
@@ -21,5 +21,6 @@ toolchain build, ECU silicon or safety case exists yet.
 Each slice is checked by `up-verify-harness` `verify_slice.sh`: workspace boundaries, `cargo fmt`,
 Clippy with `-D warnings`, tests and doctests, MSRV 1.88, Miri on four targets, the Charon →
 Aeneas → Lean proof gate with `leanchecker --fresh` and a kernel axiom sweep, a differential
-oracle against the Lean specification with a production mutant, and a target ELF audit with
-QEMU smoke runs.
+oracle against the Lean specification with a production mutant, and a static ELF audit of a probe
+image on `thumbv7em`, `riscv32imac` and `armv8r`. A smoke run executes on `thumbv7em` and
+`riscv32imac` under QEMU only (`QEMU_EMULATED_ONLY`). No `armv8r` code is executed.

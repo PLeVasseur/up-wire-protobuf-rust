@@ -17,13 +17,27 @@ use crate::varint::{read_length_delimited, read_varint};
 /// Failure while scanning a field with the bounded group stack.
 #[must_use]
 #[derive(Copy, Clone)]
-#[cfg_attr(not(charon), derive(Debug))]
+#[cfg_attr(not(charon), derive(Debug, PartialEq, Eq, Hash))]
 pub enum GroupStackLimit {
     /// Invalid key, body, or closing group.
     Malformed,
     /// A valid start key would open the 65th group (GD-1).
     GroupDepthExceeded,
 }
+
+#[cfg(not(charon))]
+impl core::fmt::Display for GroupStackLimit {
+    #[inline]
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.pad(match self {
+            Self::Malformed => "skipped field has an invalid key, body or closing group",
+            Self::GroupDepthExceeded => "skipped field nests more than 64 open groups",
+        })
+    }
+}
+
+#[cfg(not(charon))]
+impl core::error::Error for GroupStackLimit {}
 
 /// `GD-1`: the largest number of simultaneously open unknown groups.
 pub const MAX_GROUP_DEPTH: usize = 64;

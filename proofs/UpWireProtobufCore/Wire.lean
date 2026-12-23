@@ -11,7 +11,6 @@ open Aeneas Aeneas.Std Result
 open UPProtocol.Basics.Proto (readVar readU64 readBlock keyValid maxField)
 
 namespace UpWireProtobufCore
-set_option linter.unusedSimpArgs false
 set_option linter.unusedTactic false
 set_option linter.unnecessarySimpa false
 set_option linter.style.multiGoal false
@@ -76,14 +75,25 @@ theorem new_spec (field : U32) (wt : U8) :
   · have h : wt.val < 8 := by scalar_tac
     simp only [lift, bind_ok]
     step as ⟨v, hv, _⟩
+    have hf64 : (UScalar.cast .U64 field).val = field.val := by
+      rw [UScalar.cast_val_eq]
+      apply Nat.mod_eq_of_lt
+      have hf := field.hBounds
+      simp at hf ⊢
+      omega
+    have hw64 : (UScalar.cast .U64 wt).val = wt.val := by
+      rw [UScalar.cast_val_eq]
+      apply Nat.mod_eq_of_lt
+      simp
+      omega
     have hs : v.val = field.val * 8 := by
-      rw [hv, core.convert.num.FromU64U32.from_val_eq, Nat.shiftLeft_eq, u64_size]
+      rw [hv, hf64, Nat.shiftLeft_eq, u64_size]
       have hf := field.hBounds
       simp at hf ⊢
       omega
     step with from_raw_key_spec as ⟨o, ho⟩
-    have hraw : (v ||| core.convert.num.FromU64U8.from wt).val = field.val * 8 + wt.val := by
-      rw [UScalar.val_or, core.convert.num.FromU64U8.from_val_eq, hs, Nat.lor_comm,
+    have hraw : (v ||| UScalar.cast .U64 wt).val = field.val * 8 + wt.val := by
+      rw [UScalar.val_or, hw64, hs, Nat.lor_comm,
           show (8 : Nat) = 2 ^ 3 by rfl, or_high wt.val field.val 3 h]
       omega
     rw [ho, hraw]
@@ -231,7 +241,7 @@ theorem skipGroups_step (F o : Nat) (S : List Nat) (xs : List UInt8) :
   | some q =>
     obtain ⟨key, rest⟩ := q
     by_cases hk : keyValid key = true
-    · simp only [hv, hk, Option.bind_eq_bind, Option.bind_some, Option.filter, ↓reduceIte, guard,
+    · simp only [hk, Option.bind_eq_bind, Option.bind_some, Option.filter, ↓reduceIte, guard,
         Option.pure_def, gdStep]
       generalize key % 8 = wt
       match wt with
@@ -242,7 +252,7 @@ theorem skipGroups_step (F o : Nat) (S : List Nat) (xs : List UInt8) :
       | 4 => rfl
       | 5 => rfl
       | n + 6 => rfl
-    · simp [hv, hk, guard, hf, Option.filter]
+    · simp [hk, guard, Option.filter]
 
 theorem readVar_shorter : ∀ (k : Nat) (L : List UInt8) (n : Nat) (rest : List UInt8),
     readVar k L = some (n, rest) → rest.length < L.length := by
@@ -277,7 +287,7 @@ theorem slice_drop_length {α} (s : Slice α) (i : Usize) : (s.drop i).length = 
 theorem get_from (s : Slice U8) (i : Usize) (h : i.val ≤ s.length) :
     core.slice.Slice.get (core.slice.index.SliceIndexRangeFromUsizeSlice U8) s { start := i } =
       ok (some (s.drop i)) := by
-  simp only [core.slice.Slice.get, core.slice.index.SliceIndexRangeFromUsizeSlice,
+  simp only [core.slice.Slice.get,
     core.slice.index.SliceIndexRangeFromUsizeSlice.get]
   have : i ≤ Slice.length s := by scalar_tac
   simp [this]
@@ -517,7 +527,7 @@ theorem skip_group_loop_spec (bs : Slice U8) :
     have hwadd : (core.num.Usize.wrapping_add pos kl).val = pos.val + kl.val :=
       usize_wadd _ _ (by have := slice_len_le_max bs; omega)
     have hdrop2 : (L.drop pos.val).drop kl.val = L.drop (pos.val + kl.val) := by
-      simp [List.drop_drop, Nat.add_comm]
+      simp [List.drop_drop]
     split
     · rename_i hw3
       have hv : tag.kind.val = 3 := by rw [hw3]; rfl
@@ -562,7 +572,7 @@ theorem skip_group_loop_spec (bs : Slice U8) :
         simp only [lift, bind_ok]
         have htop : (core.num.Usize.wrapping_sub depth 1#usize).val = depth.val - 1 :=
           usize_wsub _ _ (by simp; omega)
-        simp only [core.slice.Slice.get, core.slice.index.SliceIndexUsizeSlice,
+        simp only [core.slice.Slice.get,
           core.slice.index.Usize.get, bind_ok, Slice.getElem?_Usize_eq, Array.to_slice, Slice.from_val]
         have hlt : (core.num.Usize.wrapping_sub depth 1#usize).val < opn.val.length := by
           rw [htop]; simp; omega
@@ -573,14 +583,14 @@ theorem skip_group_loop_spec (bs : Slice U8) :
         rw [hel]
         by_cases hfe : (opn.val[depth.val - 1]'(by simp; omega)) = tag.field_num
         · have hfe' : tag.field_num.val = (opn.val[depth.val - 1]'(by simp; omega)).val := by rw [hfe]
-          simp only [hfe, bne_self_eq_false, Bool.false_eq_true, ↓reduceIte, hfe', bind_ok]
+          simp only [hfe, bne_self_eq_false, Bool.false_eq_true, ↓reduceIte, hfe']
           have hpos1v : (core.num.Usize.wrapping_add (core.num.Usize.wrapping_add pos kl) 0#usize).val =
               pos.val + kl.val := by
             rw [usize_wadd _ _ (by rw [hwadd]; have := slice_len_le_max bs; simp; omega), hwadd]; simp
           by_cases ht0 : depth.val = 1
           · have hc : core.num.Usize.wrapping_sub depth 1#usize = 0#usize := by
               apply UScalar.eq_of_val_eq; rw [htop]; simp; omega
-            simp only [hc, ↓reduceIte, WP.spec_ok]
+            simp only [hc, ↓reduceIte]
             rw [ht0]
             simp only [Nat.sub_self, stackOf, List.take_zero, List.reverse_nil, List.map_nil,
               GD1.skipGroups]
@@ -639,7 +649,7 @@ theorem skip_group_loop_spec (bs : Slice U8) :
           intro r hr
           refine GroupAgree_mono ?_ (show pos.val < pos.val + kl.val + n.val by omega)
           convert hr using 2
-          simp only [List.drop_drop, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm]
+          simp only [List.drop_drop, Nat.add_assoc]
 
 /-- `skip_group` is the `GD-1` scanner `skipGroups len [field]`: the consumed count `p` leaves
 exactly the spec's remainder, and covers at least the closing key. -/

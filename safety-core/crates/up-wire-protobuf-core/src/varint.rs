@@ -11,13 +11,27 @@
 /// Failure to read an unsigned 32-bit scalar.
 #[must_use]
 #[derive(Copy, Clone)]
-#[cfg_attr(not(charon), derive(Debug))]
+#[cfg_attr(not(charon), derive(Debug, PartialEq, Eq, Hash))]
 pub enum VarintError {
     /// Missing terminator in the first five input bytes.
     Malformed,
     /// A complete varint has bits outside the unsigned 32-bit domain.
     OutOfRange,
 }
+
+#[cfg(not(charon))]
+impl core::fmt::Display for VarintError {
+    #[inline]
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.pad(match self {
+            Self::Malformed => "varint is truncated or longer than five bytes",
+            Self::OutOfRange => "varint does not fit an unsigned 32-bit value",
+        })
+    }
+}
+
+#[cfg(not(charon))]
+impl core::error::Error for VarintError {}
 
 /// Decode a base-128 varint of at most `max_groups` groups whose value fits
 /// in 64 bits (`readVar max_groups`, keeping only values below `2^64`).

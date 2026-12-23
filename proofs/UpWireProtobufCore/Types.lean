@@ -21,6 +21,41 @@ set_option maxRecDepth 2048
 
 namespace UpWireProtobufCore
 
+/-- [up_core::status::UStatusCode]
+    Source: '/cargo/vendor/up-core/src/status.rs', lines 208:0-208:22
+    Name pattern: [up_core::status::UStatusCode]
+    Visibility: public -/
+@[rust_type "up_core::status::UStatusCode"]
+structure up_core.status.UStatusCode where
+  raw : Std.I32
+
+/-- [up_core::uuid::UUID]
+    Source: '/cargo/vendor/up-core/src/uuid/mod.rs', lines 54:0-54:15
+    Name pattern: [up_core::uuid::UUID]
+    Visibility: public -/
+@[rust_type "up_core::uuid::UUID"]
+structure up_core.uuid.UUID where
+  bytes : Array Std.U8 16#usize
+
+/-- [up_wire_protobuf_core::message::DecodeError]
+    Source: 'crates/up-wire-protobuf-core/src/message.rs', lines 31:0-42:1
+    Visibility: public -/
+@[discriminant isize]
+inductive message.DecodeError where
+| Malformed : message.DecodeError
+| OutOfRange : message.DecodeError
+| GroupDepthExceeded : message.DecodeError
+
+/-- [up_wire_protobuf_core::message::EncodeError]
+    Source: 'crates/up-wire-protobuf-core/src/message.rs', lines 95:0-114:1
+    Visibility: public -/
+@[discriminant isize]
+inductive message.EncodeError where
+| OutputTooSmall : message.EncodeError
+| MessageTooLong : message.EncodeError
+| DetailTooLong : Std.Usize → message.EncodeError
+| InvalidDetail : Std.Usize → message.DecodeError → message.EncodeError
+
 /-- [up_wire_protobuf_core::skip::GroupStackLimit]
     Source: 'crates/up-wire-protobuf-core/src/skip.rs', lines 21:0-26:1
     Visibility: public -/
@@ -36,6 +71,28 @@ structure tag.WireTag where
   field_num : Std.U32
   kind : Std.U8
   raw : Std.U64
+
+/-- [up_wire_protobuf_core::status::StatusFields]
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 28:0-32:1 -/
+structure status.StatusFields where
+  code_value : Std.I32
+  message_span : Option (Std.Usize × Std.Usize)
+  detail_total : Std.Usize
+
+/-- [up_wire_protobuf_core::status::DecodedStatus]
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 86:0-89:1
+    Visibility: public -/
+structure status.DecodedStatus where
+  input : Slice Std.U8
+  fields : status.StatusFields
+
+/-- [up_wire_protobuf_core::status::StatusDetails]
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 205:0-211:1
+    Visibility: public -/
+structure status.StatusDetails where
+  input : Slice Std.U8
+  offset : Std.Usize
+  remaining : Std.Usize
 
 /-- [up_wire_protobuf_core::tag::WireType]
     Source: 'crates/up-wire-protobuf-core/src/tag.rs', lines 94:0-107:1

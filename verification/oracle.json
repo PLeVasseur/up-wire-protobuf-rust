@@ -483,6 +483,250 @@
      ]
     }
    ]
+  },
+  {
+   "op": "uuid_decode",
+   "count": 1500,
+   "args": [
+    {
+     "kind": "bytes",
+     "max_len": 24,
+     "boundary_lengths": [
+      0,
+      1,
+      8,
+      9,
+      17,
+      18,
+      24
+     ],
+     "alphabet": [
+      9,
+      17,
+      8,
+      16,
+      24,
+      34,
+      43,
+      44,
+      51,
+      52,
+      45,
+      0,
+      1,
+      2,
+      7,
+      128,
+      255,
+      17,
+      9,
+      12
+     ]
+    }
+   ]
+  },
+  {
+   "op": "uuid_encode",
+   "count": 300,
+   "args": [
+    {
+     "kind": "int",
+     "bits": 64,
+     "boundaries": [
+      0,
+      1,
+      0,
+      18446744073709551615,
+      94208,
+      18446744073709449216
+     ]
+    },
+    {
+     "kind": "int",
+     "bits": 64,
+     "boundaries": [
+      0,
+      0,
+      1,
+      0,
+      18446744073709551615,
+      9227893297657158170
+     ]
+    }
+   ]
+  },
+  {
+   "op": "uuid_nest",
+   "count": 400,
+   "args": [
+    {
+     "kind": "int",
+     "bits": 8,
+     "min": 0,
+     "max": 70,
+     "boundaries": [
+      0,
+      1,
+      62,
+      63,
+      64,
+      65,
+      70
+     ]
+    },
+    {
+     "kind": "int",
+     "bits": 8,
+     "min": 0,
+     "max": 4,
+     "boundaries": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ]
+    },
+    {
+     "kind": "int",
+     "bits": 8,
+     "min": 1,
+     "max": 6,
+     "boundaries": [
+      5,
+      3,
+      1,
+      2,
+      6
+     ]
+    }
+   ]
+  },
+  {
+   "op": "status_decode",
+   "count": 2000,
+   "args": [
+    {
+     "kind": "bytes",
+     "max_len": 20,
+     "boundary_lengths": [
+      0,
+      1,
+      2,
+      6,
+      11,
+      20,
+      0,
+      0,
+      0
+     ],
+     "alphabet": [
+      8,
+      16,
+      18,
+      26,
+      10,
+      34,
+      43,
+      44,
+      12,
+      0,
+      1,
+      2,
+      3,
+      5,
+      104,
+      105,
+      195,
+      169,
+      237,
+      160,
+      128,
+      255,
+      127,
+      24,
+      192
+     ]
+    },
+    {
+     "kind": "int",
+     "bits": 8,
+     "min": 0,
+     "max": 2,
+     "boundaries": [
+      0, 1, 2, 0, 1, 2, 3, 4, 5
+     ]
+    }
+   ]
+  },
+  {
+   "op": "status_build",
+   "count": 1200,
+   "args": [
+    {
+     "kind": "int",
+     "bits": 32,
+     "signed": true,
+     "boundaries": [
+      0,
+      1,
+      16,
+      17,
+      -1,
+      -2147483648,
+      2147483647,
+      1000
+     ]
+    },
+    {
+     "kind": "int",
+     "bits": 8,
+     "min": 0,
+     "max": 5,
+     "boundaries": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      2,
+      3,
+      5
+     ]
+    },
+    {
+     "kind": "int",
+     "bits": 8,
+     "min": 0,
+     "max": 6,
+     "boundaries": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      1
+     ]
+    },
+    {
+     "kind": "int",
+     "bits": 8,
+     "min": 0,
+     "max": 2,
+     "boundaries": [
+      0,
+      1,
+      2,
+      1,
+      0,
+      1,
+      0,
+      1
+     ]
+    }
+   ]
   }
  ],
  "required_branches": {
@@ -541,11 +785,35 @@
    "ok",
    "malformed",
    "depth"
+  ],
+  "uuid_decode": [
+   "ok",
+   "malformed"
+  ],
+  "uuid_encode": [
+   "len0",
+   "len9",
+   "len18"
+  ],
+  "uuid_nest": [
+   "ok",
+   "malformed",
+   "depth"
+  ],
+  "status_decode": [
+   "ok",
+   "malformed",
+   "out_of_range"
+  ],
+  "status_build": [
+   "ok",
+   "malformed",
+   "depth"
   ]
  },
  "mutant": {
   "patch": "oracle/mutant.patch",
-  "case": "0009704",
-  "field": "group"
+  "case": "0014544",
+  "field": "code"
  }
 }

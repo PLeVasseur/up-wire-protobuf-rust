@@ -184,6 +184,328 @@
    "function": "UpWireProtobufCore.varint.read_length_delimited",
    "spec": "UPProtocol.Basics.Proto.readBlock",
    "witness": "UpWireProtobufCore.Witness.read_length_delimited_w"
+  },
+  {
+   "rust": "up_core::status::UStatusCode::from_raw",
+   "theorem": "UpWireProtobufCore.Headline.ustatuscode_from_raw_refines",
+   "function": "UpWireProtobufCore.up_core.status.UStatusCode.impl.from_raw",
+   "spec": "UPProtocol.Basics.Proto.UStatus.code",
+   "witness": "UpWireProtobufCore.Witness.ustatuscode_from_raw_w"
+  },
+  {
+   "rust": "up_core::status::UStatusCode::raw_code",
+   "theorem": "UpWireProtobufCore.Headline.ustatuscode_raw_code_refines",
+   "function": "UpWireProtobufCore.up_core.status.UStatusCode.impl.raw_code",
+   "spec": "UPProtocol.Basics.Proto.UStatus.code",
+   "witness": "UpWireProtobufCore.Witness.ustatuscode_raw_code_w"
+  },
+  {
+   "rust": "up_core::uuid::UUID::from_words",
+   "theorem": "UpWireProtobufCore.Headline.from_words_refines",
+   "function": "UpWireProtobufCore.up_core.uuid.UUID.impl.from_words",
+   "spec": "UPProtocol.Basics.UUID.msb",
+   "witness": "UpWireProtobufCore.Witness.from_words_w"
+  },
+  {
+   "rust": "up_core::uuid::UUID::msb",
+   "theorem": "UpWireProtobufCore.Headline.msb_refines",
+   "function": "UpWireProtobufCore.up_core.uuid.UUID.impl.msb",
+   "spec": "UPProtocol.Basics.UUID.msb",
+   "witness": "UpWireProtobufCore.Witness.msb_w"
+  },
+  {
+   "rust": "up_core::uuid::UUID::lsb",
+   "theorem": "UpWireProtobufCore.Headline.lsb_refines",
+   "function": "UpWireProtobufCore.up_core.uuid.UUID.impl.lsb",
+   "spec": "UPProtocol.Basics.UUID.lsb",
+   "witness": "UpWireProtobufCore.Witness.lsb_w"
+  },
+  {
+   "rust": "message::DecodeError::clone",
+   "theorem": "UpWireProtobufCore.Headline.decodeerror_clone_refines",
+   "function": "UpWireProtobufCore.message.DecodeError.Insts.CoreCloneClone.clone",
+   "spec": "UPProtocol.Basics.Proto.Bytes",
+   "witness": "UpWireProtobufCore.Witness.decodeerror_clone_w"
+  },
+  {
+   "rust": "message::EncodeError::clone",
+   "theorem": "UpWireProtobufCore.Headline.encodeerror_clone_refines",
+   "function": "UpWireProtobufCore.message.EncodeError.Insts.CoreCloneClone.clone",
+   "spec": "UPProtocol.Basics.Proto.UStatus",
+   "witness": "UpWireProtobufCore.Witness.encodeerror_clone_w"
+  },
+  {
+   "rust": "message::skip_error",
+   "theorem": "UpWireProtobufCore.Headline.skip_error_refines",
+   "function": "UpWireProtobufCore.message.skip_error",
+   "spec": "UPProtocol.Basics.Proto.Bytes",
+   "witness": "UpWireProtobufCore.Witness.skip_error_w"
+  },
+  {
+   "rust": "message::skip_unknown",
+   "theorem": "UpWireProtobufCore.Headline.skip_unknown_refines",
+   "function": "UpWireProtobufCore.message.skip_unknown",
+   "spec": "UPProtocol.Basics.Proto.skipFieldValue",
+   "witness": "UpWireProtobufCore.Witness.skip_unknown_w"
+  },
+  {
+   "rust": "message::read_block",
+   "theorem": "UpWireProtobufCore.Headline.read_block_refines",
+   "function": "UpWireProtobufCore.message.read_block",
+   "spec": "UPProtocol.Basics.Proto.readBlock",
+   "witness": "UpWireProtobufCore.Witness.read_block_w"
+  },
+  {
+   "rust": "message::byte_span",
+   "theorem": "UpWireProtobufCore.Headline.byte_span_refines",
+   "function": "UpWireProtobufCore.message.byte_span",
+   "spec": "UPProtocol.Basics.Proto.Bytes",
+   "witness": "UpWireProtobufCore.Witness.byte_span_w"
+  },
+  {
+   "rust": "message::is_utf8_continuation",
+   "theorem": "UpWireProtobufCore.Headline.is_utf8_continuation_refines",
+   "function": "UpWireProtobufCore.message.is_utf8_continuation",
+   "spec": "UPProtocol.Basics.Proto.string?",
+   "witness": "UpWireProtobufCore.Witness.is_utf8_continuation_w"
+  },
+  {
+   "rust": "message::is_valid_utf8_range",
+   "theorem": "UpWireProtobufCore.Headline.is_valid_utf8_range_refines",
+   "function": "UpWireProtobufCore.message.is_valid_utf8_range",
+   "spec": "UPProtocol.Basics.Proto.string?",
+   "witness": "UpWireProtobufCore.Witness.is_valid_utf8_range_w"
+  },
+  {
+   "rust": "message::put_byte",
+   "theorem": "UpWireProtobufCore.Headline.put_byte_refines",
+   "function": "UpWireProtobufCore.message.put_byte",
+   "spec": "UPProtocol.Basics.Proto.Bytes",
+   "witness": "UpWireProtobufCore.Witness.put_byte_w"
+  },
+  {
+   "rust": "message::put_bytes",
+   "theorem": "UpWireProtobufCore.Headline.put_bytes_refines",
+   "function": "UpWireProtobufCore.message.put_bytes",
+   "spec": "UPProtocol.Basics.Proto.Bytes",
+   "witness": "UpWireProtobufCore.Witness.put_bytes_w"
+  },
+  {
+   "rust": "message::put_varint",
+   "theorem": "UpWireProtobufCore.Headline.put_varint_refines",
+   "function": "UpWireProtobufCore.message.put_varint",
+   "spec": "UPProtocol.Basics.Proto.varint",
+   "witness": "UpWireProtobufCore.Witness.put_varint_w"
+  },
+  {
+   "rust": "message::put_block",
+   "theorem": "UpWireProtobufCore.Headline.put_block_refines",
+   "function": "UpWireProtobufCore.message.put_block",
+   "spec": "UPProtocol.Basics.Proto.block",
+   "witness": "UpWireProtobufCore.Witness.put_block_w"
+  },
+  {
+   "rust": "message::block_len",
+   "theorem": "UpWireProtobufCore.Headline.block_len_refines",
+   "function": "UpWireProtobufCore.message.block_len",
+   "spec": "UPProtocol.Basics.Proto.block",
+   "witness": "UpWireProtobufCore.Witness.block_len_w"
+  },
+  {
+   "rust": "uuid::MSB_KEY",
+   "theorem": "UpWireProtobufCore.Headline.msb_key_refines",
+   "function": "UpWireProtobufCore.uuid.MSB_KEY",
+   "spec": "UPProtocol.Basics.Proto.uuid",
+   "witness": "UpWireProtobufCore.Witness.msb_key_w"
+  },
+  {
+   "rust": "uuid::LSB_KEY",
+   "theorem": "UpWireProtobufCore.Headline.lsb_key_refines",
+   "function": "UpWireProtobufCore.uuid.LSB_KEY",
+   "spec": "UPProtocol.Basics.Proto.uuid",
+   "witness": "UpWireProtobufCore.Witness.lsb_key_w"
+  },
+  {
+   "rust": "uuid::fixed64_field",
+   "theorem": "UpWireProtobufCore.Headline.fixed64_field_refines",
+   "function": "UpWireProtobufCore.uuid.fixed64_field",
+   "spec": "UPProtocol.Basics.Proto.word",
+   "witness": "UpWireProtobufCore.Witness.fixed64_field_w"
+  },
+  {
+   "rust": "uuid::uuid_message",
+   "theorem": "UpWireProtobufCore.Headline.uuid_message_refines",
+   "function": "UpWireProtobufCore.uuid.uuid_message",
+   "spec": "UPProtocol.Basics.Proto.uuid",
+   "witness": "UpWireProtobufCore.Witness.uuid_message_w"
+  },
+  {
+   "rust": "uuid::MAX_UUID_LEN",
+   "theorem": "UpWireProtobufCore.Headline.max_uuid_len_refines",
+   "function": "UpWireProtobufCore.uuid.MAX_UUID_LEN",
+   "spec": "UPProtocol.Basics.Proto.uuid",
+   "witness": "UpWireProtobufCore.Witness.max_uuid_len_w"
+  },
+  {
+   "rust": "uuid::encode_uuid",
+   "theorem": "UpWireProtobufCore.Headline.encode_uuid_refines",
+   "function": "UpWireProtobufCore.uuid.encode_uuid",
+   "spec": "UPProtocol.Basics.Proto.uuid",
+   "witness": "UpWireProtobufCore.Witness.encode_uuid_w"
+  },
+  {
+   "rust": "uuid::read_word",
+   "theorem": "UpWireProtobufCore.Headline.read_word_refines",
+   "function": "UpWireProtobufCore.uuid.read_word",
+   "spec": "UPProtocol.Basics.Proto.takeWord",
+   "witness": "UpWireProtobufCore.Witness.read_word_w"
+  },
+  {
+   "rust": "uuid::decode_uuid",
+   "theorem": "UpWireProtobufCore.Headline.decode_uuid_refines",
+   "function": "UpWireProtobufCore.uuid.decode_uuid",
+   "spec": "UPProtocol.Basics.Proto.uuid?",
+   "witness": "UpWireProtobufCore.Witness.decode_uuid_w"
+  },
+  {
+   "rust": "status::StatusFields::clone",
+   "theorem": "UpWireProtobufCore.Headline.statusfields_clone_refines",
+   "function": "UpWireProtobufCore.status.StatusFields.Insts.CoreCloneClone.clone",
+   "spec": "UPProtocol.Basics.Proto.UStatus",
+   "witness": "UpWireProtobufCore.Witness.statusfields_clone_w"
+  },
+  {
+   "rust": "status::DecodedStatus::clone",
+   "theorem": "UpWireProtobufCore.Headline.decodedstatus_clone_refines",
+   "function": "UpWireProtobufCore.status.DecodedStatus.Insts.CoreCloneClone.clone",
+   "spec": "UPProtocol.Basics.Proto.UStatus",
+   "witness": "UpWireProtobufCore.Witness.decodedstatus_clone_w"
+  },
+  {
+   "rust": "status::DecodedStatus::code",
+   "theorem": "UpWireProtobufCore.Headline.decodedstatus_code_refines",
+   "function": "UpWireProtobufCore.status.DecodedStatus.impl.code",
+   "spec": "UPProtocol.Basics.Proto.UStatus.code",
+   "witness": "UpWireProtobufCore.Witness.decodedstatus_code_w"
+  },
+  {
+   "rust": "status::DecodedStatus::message_bytes",
+   "theorem": "UpWireProtobufCore.Headline.decodedstatus_message_bytes_refines",
+   "function": "UpWireProtobufCore.status.DecodedStatus.impl.message_bytes",
+   "spec": "UPProtocol.Basics.Proto.UStatus.message",
+   "witness": "UpWireProtobufCore.Witness.decodedstatus_message_bytes_w"
+  },
+  {
+   "rust": "status::DecodedStatus::detail_count",
+   "theorem": "UpWireProtobufCore.Headline.decodedstatus_detail_count_refines",
+   "function": "UpWireProtobufCore.status.DecodedStatus.impl.detail_count",
+   "spec": "UPProtocol.Basics.Proto.UStatus.details",
+   "witness": "UpWireProtobufCore.Witness.decodedstatus_detail_count_w"
+  },
+  {
+   "rust": "status::DecodedStatus::details",
+   "theorem": "UpWireProtobufCore.Headline.decodedstatus_details_refines",
+   "function": "UpWireProtobufCore.status.DecodedStatus.impl.details",
+   "spec": "UPProtocol.Basics.Proto.UStatus.details",
+   "witness": "UpWireProtobufCore.Witness.decodedstatus_details_w"
+  },
+  {
+   "rust": "status::find_detail",
+   "theorem": "UpWireProtobufCore.Headline.find_detail_refines",
+   "function": "UpWireProtobufCore.status.find_detail",
+   "spec": "UPProtocol.Basics.Proto.UStatus.details",
+   "witness": "UpWireProtobufCore.Witness.find_detail_w"
+  },
+  {
+   "rust": "status::next_detail",
+   "theorem": "UpWireProtobufCore.Headline.next_detail_refines",
+   "function": "UpWireProtobufCore.status.next_detail",
+   "spec": "UPProtocol.Basics.Proto.UStatus.details",
+   "witness": "UpWireProtobufCore.Witness.next_detail_w"
+  },
+  {
+   "rust": "status::signed_code",
+   "theorem": "UpWireProtobufCore.Headline.signed_code_refines",
+   "function": "UpWireProtobufCore.status.signed_code",
+   "spec": "UPProtocol.Basics.Proto.int32?",
+   "witness": "UpWireProtobufCore.Witness.signed_code_w"
+  },
+  {
+   "rust": "status::read_any_field",
+   "theorem": "UpWireProtobufCore.Headline.read_any_field_refines",
+   "function": "UpWireProtobufCore.status.read_any_field",
+   "spec": "UPProtocol.Basics.Proto.Bytes",
+   "witness": "UpWireProtobufCore.Witness.read_any_field_w"
+  },
+  {
+   "rust": "status::check_any",
+   "theorem": "UpWireProtobufCore.Headline.check_any_refines",
+   "function": "UpWireProtobufCore.status.check_any",
+   "spec": "UPProtocol.Basics.Proto.anyValid",
+   "witness": "UpWireProtobufCore.Witness.check_any_w"
+  },
+  {
+   "rust": "status::read_code",
+   "theorem": "UpWireProtobufCore.Headline.read_code_refines",
+   "function": "UpWireProtobufCore.status.read_code",
+   "spec": "UPProtocol.Basics.Proto.Bytes",
+   "witness": "UpWireProtobufCore.Witness.read_code_w"
+  },
+  {
+   "rust": "status::read_detail",
+   "theorem": "UpWireProtobufCore.Headline.read_detail_refines",
+   "function": "UpWireProtobufCore.status.read_detail",
+   "spec": "UPProtocol.Basics.Proto.UStatus.details",
+   "witness": "UpWireProtobufCore.Witness.read_detail_w"
+  },
+  {
+   "rust": "status::read_status_field",
+   "theorem": "UpWireProtobufCore.Headline.read_status_field_refines",
+   "function": "UpWireProtobufCore.status.read_status_field",
+   "spec": "UPProtocol.Basics.Proto.UStatus",
+   "witness": "UpWireProtobufCore.Witness.read_status_field_w"
+  },
+  {
+   "rust": "status::read_fields",
+   "theorem": "UpWireProtobufCore.Headline.read_fields_refines",
+   "function": "UpWireProtobufCore.status.read_fields",
+   "spec": "UPProtocol.Basics.Proto.status?",
+   "witness": "UpWireProtobufCore.Witness.read_fields_w"
+  },
+  {
+   "rust": "status::decode_status",
+   "theorem": "UpWireProtobufCore.Headline.decode_status_refines",
+   "function": "UpWireProtobufCore.status.decode_status",
+   "spec": "UPProtocol.Basics.Proto.status?",
+   "witness": "UpWireProtobufCore.Witness.decode_status_w"
+  },
+  {
+   "rust": "status::head_len",
+   "theorem": "UpWireProtobufCore.Headline.head_len_refines",
+   "function": "UpWireProtobufCore.status.head_len",
+   "spec": "UPProtocol.Basics.Proto.writeStatus?",
+   "witness": "UpWireProtobufCore.Witness.head_len_w"
+  },
+  {
+   "rust": "status::detail_len",
+   "theorem": "UpWireProtobufCore.Headline.detail_len_refines",
+   "function": "UpWireProtobufCore.status.detail_len",
+   "spec": "UPProtocol.Basics.Proto.anyValid",
+   "witness": "UpWireProtobufCore.Witness.detail_len_w"
+  },
+  {
+   "rust": "status::write_head",
+   "theorem": "UpWireProtobufCore.Headline.write_head_refines",
+   "function": "UpWireProtobufCore.status.write_head",
+   "spec": "UPProtocol.Basics.Proto.status",
+   "witness": "UpWireProtobufCore.Witness.write_head_w"
+  },
+  {
+   "rust": "status::write_detail",
+   "theorem": "UpWireProtobufCore.Headline.write_detail_refines",
+   "function": "UpWireProtobufCore.status.write_detail",
+   "spec": "UPProtocol.Basics.Proto.block",
+   "witness": "UpWireProtobufCore.Witness.write_detail_w"
   }
  ]
 }

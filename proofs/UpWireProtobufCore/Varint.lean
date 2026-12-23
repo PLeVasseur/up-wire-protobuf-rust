@@ -14,7 +14,6 @@ open Aeneas Aeneas.Std Result
 open UPProtocol.Basics.Proto (readVar readU64 varint)
 
 namespace UpWireProtobufCore
-set_option linter.unusedSimpArgs false
 set_option linter.unusedTactic false
 set_option linter.unnecessarySimpa false
 set_option linter.style.multiGoal false
@@ -120,7 +119,7 @@ theorem read_bounded_varint_loop_spec (bs : Slice U8) (k : Usize) (hk : k.val �
   unfold varint.read_bounded_varint_loop.body
   by_cases hki : i < k
   · simp only [hki, ↓reduceIte]
-    simp only [core.slice.Slice.get, core.slice.index.SliceIndexUsizeSlice,
+    simp only [core.slice.Slice.get,
       core.slice.index.Usize.get, bind_ok, Slice.getElem?_Usize_eq]
     by_cases hn : i.val < bs.length
     · have hlt : i.val < bs.val.length := by simpa [Slice.length] using hn
@@ -303,7 +302,7 @@ theorem read_varint_spec (bs : Slice U8) :
     | none => simp
     | some q =>
       have := hr q.1 q.2 (by rw [hq])
-      simp [Option.filter, hq]; omega
+      simp [Option.filter]; omega
   | some p =>
     obtain ⟨v, n⟩ := p
     obtain ⟨hq, h1, h2⟩ := hr
