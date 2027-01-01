@@ -22,3 +22,8 @@ globs = ["UpWireProtobufCore.+"]
 
 [[lean_lib]]
 name = "UpWireProtobufCoreAllProofs"
+
+[[lean_exe]]
+name = "up-wire-protobuf-drt"
+srcDir = "drt"
+root = "Drt"
