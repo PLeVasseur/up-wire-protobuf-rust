@@ -541,6 +541,7 @@ impl<const TOKEN_CAP: usize, const TRACE_CAP: usize, const PAYLOAD_CAP: usize>
     }
 
     /// Borrow the owned [`UAttributes`] header.
+    #[must_use]
     pub const fn attributes(&self) -> &UAttributes<TOKEN_CAP, TRACE_CAP> {
         &self.attributes
     }

@@ -220,15 +220,11 @@ fn details_iter_eq(left: &[u8], right: &[u8], count: usize) -> bool {
             next_detail(left, left_offset),
             next_detail(right, right_offset),
         ) {
-            (Some((a, next_left)), Some((b, next_right))) => {
-                if bytes_eq(a, b) {
-                    left_offset = next_left;
-                    right_offset = next_right;
-                    // Cannot wrap: `remaining > 0`.
-                    remaining = remaining.wrapping_sub(1);
-                } else {
-                    equal = false;
-                }
+            (Some((a, next_left)), Some((b, next_right))) if bytes_eq(a, b) => {
+                left_offset = next_left;
+                right_offset = next_right;
+                // Cannot wrap: `remaining > 0`.
+                remaining = remaining.wrapping_sub(1);
             }
             _ => {
                 equal = false;

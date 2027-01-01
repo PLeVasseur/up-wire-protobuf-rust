@@ -23,14 +23,14 @@ set_option maxRecDepth 2048
 namespace UpWireProtobufCore
 
 /-- [up_core::attributes::encoding::EncodingId]
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/encoding.rs', lines 11:0-11:21
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/attributes/encoding.rs', lines 11:0-11:21
     Name pattern: [up_core::attributes::encoding::EncodingId]
     Visibility: public -/
 @[reducible, rust_type "up_core::attributes::encoding::EncodingId"]
 def up_core.attributes.encoding.EncodingId := Std.U16
 
 /-- [up_core::uuid::UUID]
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uuid/mod.rs', lines 67:0-67:15
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/uuid/mod.rs', lines 67:0-67:15
     Name pattern: [up_core::uuid::UUID]
     Visibility: public -/
 @[rust_type "up_core::uuid::UUID"]
@@ -38,7 +38,7 @@ structure up_core.uuid.UUID where
   bytes : Array Std.U8 16#usize
 
 /-- [up_core::uri::EntityId]
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uri/mod.rs', lines 123:0-123:19
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/uri/mod.rs', lines 123:0-123:19
     Name pattern: [up_core::uri::EntityId]
     Visibility: public -/
 @[rust_type "up_core::uri::EntityId"]
@@ -46,7 +46,7 @@ structure up_core.uri.EntityId where
   packed : Std.U32
 
 /-- [up_core::uri::AuthorityName]
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uri/mod.rs', lines 113:0-113:24
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/uri/mod.rs', lines 113:0-113:24
     Name pattern: [up_core::uri::AuthorityName]
     Visibility: public -/
 @[rust_type "up_core::uri::AuthorityName"]
@@ -55,7 +55,7 @@ structure up_core.uri.AuthorityName where
   byte_len : Std.U8
 
 /-- [up_core::uri::UUri]
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uri/mod.rs', lines 146:0-146:15
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/uri/mod.rs', lines 146:0-146:15
     Name pattern: [up_core::uri::UUri]
     Visibility: public -/
 @[rust_type "up_core::uri::UUri"]
@@ -66,7 +66,7 @@ structure up_core.uri.UUri where
   resource_field : Std.U16
 
 /-- [up_core::status::UStatusCode]
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/status.rs', lines 358:0-358:22
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/status.rs', lines 358:0-358:22
     Name pattern: [up_core::status::UStatusCode]
     Visibility: public -/
 @[rust_type "up_core::status::UStatusCode"]
@@ -74,7 +74,7 @@ structure up_core.status.UStatusCode where
   raw : Std.I32
 
 /-- [up_core::attributes::kind::UMessageType]
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/kind.rs', lines 17:0-17:21
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/attributes/kind.rs', lines 17:0-17:21
     Name pattern: [up_core::attributes::kind::UMessageType]
     Visibility: public -/
 @[discriminant u8 [1,2,3,4], rust_type
@@ -86,7 +86,7 @@ inductive up_core.attributes.kind.UMessageType where
 | Notification : up_core.attributes.kind.UMessageType
 
 /-- [up_core::attributes::header::UAttributesRef]
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/header.rs', lines 20:0-20:29
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/attributes/header.rs', lines 20:0-20:29
     Name pattern: [up_core::attributes::header::UAttributesRef]
     Visibility: public -/
 @[rust_type "up_core::attributes::header::UAttributesRef"]
@@ -105,7 +105,7 @@ structure up_core.attributes.header.UAttributesRef where
   encoding : Option up_core.attributes.encoding.EncodingId
 
 /-- [up_core::attributes::header::UMessage]
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/header.rs', lines 177:0-177:23
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/attributes/header.rs', lines 177:0-177:23
     Name pattern: [up_core::attributes::header::UMessage]
     Visibility: public -/
 @[rust_type "up_core::attributes::header::UMessage"]
@@ -114,7 +114,7 @@ structure up_core.attributes.header.UMessage where
   payload : Option (Slice Std.U8)
 
 /-- [up_core::attributes::UAttributesError]
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/mod.rs', lines 83:0-83:25
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/attributes/mod.rs', lines 83:0-83:25
     Name pattern: [up_core::attributes::UAttributesError]
     Visibility: public -/
 @[discriminant isize, rust_type "up_core::attributes::UAttributesError"]
@@ -126,7 +126,7 @@ inductive up_core.attributes.UAttributesError where
 | TraceParentTooLong : up_core.attributes.UAttributesError
 
 /-- [up_core::status::UCode]
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/status.rs', lines 122:0-122:14
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/status.rs', lines 122:0-122:14
     Name pattern: [up_core::status::UCode]
     Visibility: public -/
 @[discriminant isize, rust_type "up_core::status::UCode"]
@@ -150,7 +150,7 @@ inductive up_core.status.UCode where
 | Unauthenticated : up_core.status.UCode
 
 /-- [up_core::status::RefusalCode]
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/status.rs', lines 688:0-688:22
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/status.rs', lines 688:0-688:22
     Name pattern: [up_core::status::RefusalCode]
     Visibility: public -/
 @[rust_type "up_core::status::RefusalCode"]
@@ -158,7 +158,7 @@ structure up_core.status.RefusalCode where
   refused_code : up_core.status.UCode
 
 /-- [up_core::attributes::text::BoundedText]
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/text.rs', lines 39:0-39:45
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/attributes/text.rs', lines 39:0-39:45
     Name pattern: [up_core::attributes::text::BoundedText] -/
 @[rust_type "up_core::attributes::text::BoundedText"]
 structure up_core.attributes.text.BoundedText (N : Std.Usize) where
@@ -166,7 +166,7 @@ structure up_core.attributes.text.BoundedText (N : Std.Usize) where
   bytes : Array Std.U8 N
 
 /-- [up_core::attributes::trace::TraceParent]
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/trace.rs', lines 33:0-33:38
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/attributes/trace.rs', lines 33:0-33:38
     Name pattern: [up_core::attributes::trace::TraceParent]
     Visibility: public -/
 @[rust_type "up_core::attributes::trace::TraceParent"]
@@ -174,7 +174,7 @@ structure up_core.attributes.trace.TraceParent (N : Std.Usize) where
   text : up_core.attributes.text.BoundedText N
 
 /-- [up_core::attributes::text::TokenSlot]
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/text.rs', lines 287:0-287:43
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/attributes/text.rs', lines 287:0-287:43
     Name pattern: [up_core::attributes::text::TokenSlot] -/
 @[rust_type "up_core::attributes::text::TokenSlot"]
 structure up_core.attributes.text.TokenSlot (N : Std.Usize) where
@@ -182,7 +182,7 @@ structure up_core.attributes.text.TokenSlot (N : Std.Usize) where
   text : up_core.attributes.text.BoundedText N
 
 /-- [up_core::attributes::owned::UAttributes]
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/owned.rs', lines 121:0-121:70
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/attributes/owned.rs', lines 121:0-121:70
     Name pattern: [up_core::attributes::owned::UAttributes]
     Visibility: public -/
 @[rust_type "up_core::attributes::owned::UAttributes"]
@@ -202,14 +202,14 @@ structure up_core.attributes.owned.UAttributes (TOKEN_CAP : Std.Usize)
   encoding : Option up_core.attributes.encoding.EncodingId
 
 /-- [up_core::frame::WireFormatId]
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/frame.rs', lines 65:0-65:23
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/frame.rs', lines 65:0-65:23
     Name pattern: [up_core::frame::WireFormatId]
     Visibility: public -/
 @[reducible, rust_type "up_core::frame::WireFormatId"]
 def up_core.frame.WireFormatId := Std.U16
 
 /-- [up_core::status::UStatus]
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/status.rs', lines 858:0-858:22
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/status.rs', lines 858:0-858:22
     Name pattern: [up_core::status::UStatus]
     Visibility: public -/
 @[rust_type "up_core::status::UStatus"]
@@ -219,7 +219,7 @@ structure up_core.status.UStatus where
   detail_payloads : Slice (Slice Std.U8)
 
 /-- [up_core::uri::UUriError]
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uri/mod.rs', lines 77:0-77:18
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/uri/mod.rs', lines 77:0-77:18
     Name pattern: [up_core::uri::UUriError]
     Visibility: public -/
 @[discriminant isize, rust_type "up_core::uri::UUriError"]
@@ -233,7 +233,7 @@ inductive up_core.uri.UUriError where
 | TextTooLong : up_core.uri.UUriError
 
 /-- Trait declaration: [up_core::wire::WireCodec]
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/wire.rs', lines 68:0-68:19
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/wire.rs', lines 68:0-68:19
     Name pattern: [up_core::wire::WireCodec]
     Visibility: public -/
 @[rust_trait "up_core::wire::WireCodec"]
@@ -384,7 +384,7 @@ structure status.DecodedStatus where
   fields : status.StatusFields
 
 /-- Trait declaration: [up_wire_protobuf_core::status::DetailSlice]
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 673:0-676:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 669:0-672:1 -/
 structure status.DetailSlice (Self : Type _) where
   detail_len_at : Self → Std.Usize → Std.Usize → Result
     (core.result.Result Std.Usize message.EncodeError)
@@ -415,7 +415,7 @@ structure codec.OwnedMessage (TOKEN_CAP : Std.Usize) (TRACE_CAP : Std.Usize)
   has_payload : Bool
 
 /-- [up_wire_protobuf_core::codec::ProtobufMessageCodec]
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 672:0-678:1
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 673:0-679:1
     Visibility: public -/
 structure codec.ProtobufMessageCodec (TOKEN_CAP : Std.Usize) (TRACE_CAP :
   Std.Usize) (PAYLOAD_CAP : Std.Usize) where
@@ -427,7 +427,7 @@ structure status.DetailSource (Self : Type _) (T : Type _) where
   next_at : Self → Std.Usize → Result (Option (T × Std.Usize))
 
 /-- [up_wire_protobuf_core::status::StatusDetails]
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 269:0-275:1
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 265:0-271:1
     Visibility: public -/
 structure status.StatusDetails where
   input : Slice Std.U8

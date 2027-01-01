@@ -43,7 +43,7 @@ def Shared0T.Insts.CoreMarkerCopy (T : Type _) : core.marker.Copy T := {
 }
 
 /-- [up_core::attributes::header::{up_core::attributes::header::UAttributesRef<'_0>}::empty]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/header.rs', lines 50:4-50:32
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/attributes/header.rs', lines 50:4-50:32
     Name pattern: [up_core::attributes::header::{up_core::attributes::header::UAttributesRef<'0>}::empty]
     Visibility: public -/
 @[rust_fun
@@ -67,7 +67,7 @@ def up_core.attributes.header.UAttributesRef.impl.empty
     }
 
 /-- [up_core::attributes::kind::{up_core::attributes::kind::UMessageType}::to_i32]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/kind.rs', lines 47:4-47:36
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/attributes/kind.rs', lines 47:4-47:36
     Name pattern: [up_core::attributes::kind::{up_core::attributes::kind::UMessageType}::to_i32]
     Visibility: public -/
 @[rust_fun
@@ -81,7 +81,7 @@ def up_core.attributes.kind.UMessageType.impl.to_i32
   | up_core.attributes.kind.UMessageType.Notification => ok 4#i32
 
 /-- [up_core::attributes::kind::{up_core::attributes::kind::UMessageType}::from_i32]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/kind.rs', lines 133:4-133:85
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/attributes/kind.rs', lines 133:4-133:85
     Name pattern: [up_core::attributes::kind::{up_core::attributes::kind::UMessageType}::from_i32]
     Visibility: public -/
 @[rust_fun
@@ -110,7 +110,7 @@ def up_core.attributes.kind.UMessageType.impl.from_i32
       up_core.attributes.UAttributesError.UnknownMessageType)
 
 /-- [up_core::status::{up_core::status::RefusalCode}::RESOURCE_EXHAUSTED]
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/status.rs', lines 722:4-722:38
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/status.rs', lines 722:4-722:38
     Name pattern: [up_core::status::{up_core::status::RefusalCode}::RESOURCE_EXHAUSTED]
     Visibility: public -/
 @[global_simps, irreducible, rust_const
@@ -120,7 +120,7 @@ def up_core.status.RefusalCode.impl.RESOURCE_EXHAUSTED
   { refused_code := up_core.status.UCode.ResourceExhausted }
 
 /-- [up_core::status::{up_core::status::RefusalCode}::INVALID_ARGUMENT]
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/status.rs', lines 702:4-702:36
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/status.rs', lines 702:4-702:36
     Name pattern: [up_core::status::{up_core::status::RefusalCode}::INVALID_ARGUMENT]
     Visibility: public -/
 @[global_simps, irreducible, rust_const
@@ -130,7 +130,7 @@ def up_core.status.RefusalCode.impl.INVALID_ARGUMENT
   { refused_code := up_core.status.UCode.InvalidArgument }
 
 /-- [up_core::attributes::{up_core::attributes::UAttributesError}::refusal_code]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/mod.rs', lines 98:4-98:50
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/attributes/mod.rs', lines 98:4-98:50
     Name pattern: [up_core::attributes::{up_core::attributes::UAttributesError}::refusal_code]
     Visibility: public -/
 @[rust_fun
@@ -152,7 +152,7 @@ def up_core.attributes.UAttributesError.impl.refusal_code
     ok up_core.status.RefusalCode.impl.RESOURCE_EXHAUSTED
 
 /-- [up_core::status::{up_core::status::UCode}::to_i32]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/status.rs', lines 166:4-166:36
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/status.rs', lines 166:4-166:36
     Name pattern: [up_core::status::{up_core::status::UCode}::to_i32]
     Visibility: public -/
 @[rust_fun "up_core::status::{up_core::status::UCode}::to_i32"]
@@ -178,7 +178,7 @@ def up_core.status.UCode.impl.to_i32
   | up_core.status.UCode.Unauthenticated => ok 16#i32
 
 /-- [up_core::status::{up_core::status::UStatusCode}::from_code]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/status.rs', lines 406:4-406:47
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/status.rs', lines 406:4-406:47
     Name pattern: [up_core::status::{up_core::status::UStatusCode}::from_code]
     Visibility: public -/
 @[rust_fun "up_core::status::{up_core::status::UStatusCode}::from_code"]
@@ -188,7 +188,7 @@ def up_core.status.UStatusCode.impl.from_code
   ok { raw := i }
 
 /-- [up_core::status::{up_core::status::RefusalCode}::to_status_code]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/status.rs', lines 776:4-776:52
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/status.rs', lines 776:4-776:52
     Name pattern: [up_core::status::{up_core::status::RefusalCode}::to_status_code]
     Visibility: public -/
 @[rust_fun "up_core::status::{up_core::status::RefusalCode}::to_status_code"]
@@ -197,7 +197,7 @@ def up_core.status.RefusalCode.impl.to_status_code
   up_core.status.UStatusCode.impl.from_code self.refused_code
 
 /-- [up_core::attributes::{up_core::attributes::UAttributesError}::to_status_code]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/mod.rs', lines 110:4-110:52
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/attributes/mod.rs', lines 110:4-110:52
     Name pattern: [up_core::attributes::{up_core::attributes::UAttributesError}::to_status_code]
     Visibility: public -/
 @[rust_fun
@@ -210,7 +210,7 @@ def up_core.attributes.UAttributesError.impl.to_status_code
   up_core.status.RefusalCode.impl.to_status_code rc
 
 /-- [up_core::uri::{up_core::uri::UUri}::from_packed_fields]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uri/mod.rs', lines 468:4-473:13
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/uri/mod.rs', lines 468:4-473:13
     Name pattern: [up_core::uri::{up_core::uri::UUri}::from_packed_fields]
     Visibility: public -/
 @[rust_fun "up_core::uri::{up_core::uri::UUri}::from_packed_fields"]
@@ -228,7 +228,7 @@ def up_core.uri.UUri.impl.from_packed_fields
     }
 
 /-- [up_core::transport::copy_into]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/transport.rs', lines 70:0-70:74
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/transport.rs', lines 70:0-70:74
     Name pattern: [up_core::transport::copy_into] -/
 @[rust_fun "up_core::transport::copy_into"]
 def up_core.transport.copy_into
@@ -253,7 +253,7 @@ def up_core.transport.copy_into
       ok (true, dst1)
 
 /-- [up_core::uri::authority::{up_core::uri::AuthorityName}::copy_from]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uri/authority.rs', lines 227:4-227:50
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/uri/authority.rs', lines 227:4-227:50
     Name pattern: [up_core::uri::authority::{up_core::uri::AuthorityName}::copy_from] -/
 @[rust_fun "up_core::uri::authority::{up_core::uri::AuthorityName}::copy_from"]
 def up_core.uri.authority.AuthorityName.impl.copy_from
@@ -267,7 +267,7 @@ def up_core.uri.authority.AuthorityName.impl.copy_from
   ok { src with octets := a }
 
 /-- [up_core::uri::{up_core::uri::UUri}::copy_from]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uri/mod.rs', lines 457:4-457:50
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/uri/mod.rs', lines 457:4-457:50
     Name pattern: [up_core::uri::{up_core::uri::UUri}::copy_from] -/
 @[rust_fun "up_core::uri::{up_core::uri::UUri}::copy_from"]
 def up_core.uri.UUri.impl.copy_from
@@ -280,7 +280,7 @@ def up_core.uri.UUri.impl.copy_from
   ok { src with authority_field := an }
 
 /-- [up_core::uri::{up_core::uri::EntityId}::from_packed]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uri/mod.rs', lines 267:4-267:49
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/uri/mod.rs', lines 267:4-267:49
     Name pattern: [up_core::uri::{up_core::uri::EntityId}::from_packed]
     Visibility: public -/
 @[rust_fun "up_core::uri::{up_core::uri::EntityId}::from_packed"]
@@ -289,7 +289,7 @@ def up_core.uri.EntityId.impl.from_packed
   ok { packed }
 
 /-- [up_core::uri::authority::{up_core::uri::AuthorityName}::empty]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uri/authority.rs', lines 143:4-143:32
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/uri/authority.rs', lines 143:4-143:32
     Name pattern: [up_core::uri::authority::{up_core::uri::AuthorityName}::empty]
     Visibility: public -/
 @[rust_fun "up_core::uri::authority::{up_core::uri::AuthorityName}::empty"]
@@ -299,7 +299,7 @@ def up_core.uri.authority.AuthorityName.impl.empty
   ok { octets := a, byte_len := 0#u8 }
 
 /-- [up_core::attributes::owned::copy_uuri_into]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/owned.rs', lines 145:0-145:76
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/attributes/owned.rs', lines 145:0-145:76
     Name pattern: [up_core::attributes::owned::copy_uuri_into] -/
 @[rust_fun "up_core::attributes::owned::copy_uuri_into"]
 def up_core.attributes.owned.copy_uuri_into
@@ -326,14 +326,14 @@ def up_core.attributes.owned.copy_uuri_into
       ok (some target1)
 
 /-- [up_core::attributes::text::MAX_TEXT_LEN]
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/text.rs', lines 7:0-7:36
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/attributes/text.rs', lines 7:0-7:36
     Name pattern: [up_core::attributes::text::MAX_TEXT_LEN] -/
 @[global_simps, irreducible, rust_const
   "up_core::attributes::text::MAX_TEXT_LEN"]
 def up_core.attributes.text.MAX_TEXT_LEN : Std.Usize := 4294967295#usize
 
 /-- [up_core::attributes::owned::text_too_long]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/owned.rs', lines 166:0-166:71
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/attributes/owned.rs', lines 166:0-166:71
     Name pattern: [up_core::attributes::owned::text_too_long] -/
 @[rust_fun "up_core::attributes::owned::text_too_long"]
 def up_core.attributes.owned.text_too_long
@@ -349,7 +349,7 @@ def up_core.attributes.owned.text_too_long
       ok (i1 > up_core.attributes.text.MAX_TEXT_LEN)
 
 /-- [up_core::attributes::text::{up_core::attributes::text::BoundedText<N>}::ZERO]
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/text.rs', lines 46:4-46:31
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/attributes/text.rs', lines 46:4-46:31
     Name pattern: [up_core::attributes::text::{up_core::attributes::text::BoundedText<@N>}::ZERO] -/
 @[global_simps, irreducible, rust_const
   "up_core::attributes::text::{up_core::attributes::text::BoundedText<@N>}::ZERO"]
@@ -359,7 +359,7 @@ def up_core.attributes.text.BoundedText.impl.ZERO (N : Std.Usize)
   { length := 0#u32, bytes := a }
 
 /-- [up_core::attributes::text::{up_core::attributes::text::TokenSlot<N>}::EMPTY]
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/text.rs', lines 294:4-294:32
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/attributes/text.rs', lines 294:4-294:32
     Name pattern: [up_core::attributes::text::{up_core::attributes::text::TokenSlot<@N>}::EMPTY] -/
 @[global_simps, irreducible, rust_const
   "up_core::attributes::text::{up_core::attributes::text::TokenSlot<@N>}::EMPTY"]
@@ -369,7 +369,7 @@ def up_core.attributes.text.TokenSlot.impl.EMPTY (N : Std.Usize)
   }
 
 /-- [up_core::attributes::owned::{up_core::attributes::owned::UAttributes<TOKEN_CAP, TRACE_CAP>}::empty_raw]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/owned.rs', lines 191:4-191:36
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/attributes/owned.rs', lines 191:4-191:36
     Name pattern: [up_core::attributes::owned::{up_core::attributes::owned::UAttributes<@TOKEN_CAP, @TRACE_CAP>}::empty_raw]
     Visibility: public -/
 @[rust_fun
@@ -395,7 +395,7 @@ def up_core.attributes.owned.UAttributes.impl.empty_raw
     }
 
 /-- [up_core::attributes::owned::{up_core::attributes::owned::UAttributes<TOKEN_CAP, TRACE_CAP>}::EMPTY]
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/owned.rs', lines 183:4-183:25
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/attributes/owned.rs', lines 183:4-183:25
     Name pattern: [up_core::attributes::owned::{up_core::attributes::owned::UAttributes<@TOKEN_CAP, @TRACE_CAP>}::EMPTY]
     Visibility: public -/
 @[global_simps, irreducible, rust_const
@@ -406,7 +406,7 @@ def up_core.attributes.owned.UAttributes.impl.EMPTY (TOKEN_CAP : Std.Usize)
   up_core.attributes.owned.UAttributes.impl.empty_raw TOKEN_CAP TRACE_CAP
 
 /-- [up_core::attributes::owned::{up_core::attributes::owned::UAttributes<TOKEN_CAP, TRACE_CAP>}::fits_ref]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/owned.rs', lines 210:4-210:85
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/attributes/owned.rs', lines 210:4-210:85
     Name pattern: [up_core::attributes::owned::{up_core::attributes::owned::UAttributes<@TOKEN_CAP, @TRACE_CAP>}::fits_ref] -/
 @[rust_fun
   "up_core::attributes::owned::{up_core::attributes::owned::UAttributes<@TOKEN_CAP, @TRACE_CAP>}::fits_ref"]
@@ -430,7 +430,7 @@ def up_core.attributes.owned.UAttributes.impl.fits_ref
     else ok (core.result.Result.Ok ())
 
 /-- [up_core::platform::usize_to_u32]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/platform.rs', lines 223:0-223:50
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/platform.rs', lines 223:0-223:50
     Name pattern: [up_core::platform::usize_to_u32]
     Visibility: public -/
 @[rust_fun "up_core::platform::usize_to_u32"]
@@ -442,7 +442,7 @@ def up_core.platform.usize_to_u32
   else ok none
 
 /-- [up_core::attributes::text::{up_core::attributes::text::BoundedText<N>}::copy_from_bytes]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/text.rs', lines 87:4-87:57
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/attributes/text.rs', lines 87:4-87:57
     Name pattern: [up_core::attributes::text::{up_core::attributes::text::BoundedText<@N>}::copy_from_bytes] -/
 @[rust_fun
   "up_core::attributes::text::{up_core::attributes::text::BoundedText<@N>}::copy_from_bytes"]
@@ -467,7 +467,7 @@ def up_core.attributes.text.BoundedText.impl.copy_from_bytes
       ok { length := len, bytes := a }
 
 /-- [up_core::attributes::text::{up_core::attributes::text::BoundedText<N>}::clear]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/text.rs', lines 80:4-80:34
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/attributes/text.rs', lines 80:4-80:34
     Name pattern: [up_core::attributes::text::{up_core::attributes::text::BoundedText<@N>}::clear] -/
 @[rust_fun
   "up_core::attributes::text::{up_core::attributes::text::BoundedText<@N>}::clear"]
@@ -481,7 +481,7 @@ def up_core.attributes.text.BoundedText.impl.clear
   ok { length := 0#u32, bytes := a }
 
 /-- [up_core::attributes::trace::{up_core::attributes::trace::TraceParent<N>}::put_into]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/trace.rs', lines 78:4-78:72
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/attributes/trace.rs', lines 78:4-78:72
     Name pattern: [up_core::attributes::trace::{up_core::attributes::trace::TraceParent<@N>}::put_into] -/
 @[rust_fun
   "up_core::attributes::trace::{up_core::attributes::trace::TraceParent<@N>}::put_into"]
@@ -514,7 +514,7 @@ def up_core.attributes.trace.TraceParent.impl.put_into
       ok (some { text := bt })
 
 /-- [up_core::attributes::text::{up_core::attributes::text::TokenSlot<N>}::put_into]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/text.rs', lines 312:4-312:59
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/attributes/text.rs', lines 312:4-312:59
     Name pattern: [up_core::attributes::text::{up_core::attributes::text::TokenSlot<@N>}::put_into] -/
 @[rust_fun
   "up_core::attributes::text::{up_core::attributes::text::TokenSlot<@N>}::put_into"]
@@ -536,7 +536,7 @@ def up_core.attributes.text.TokenSlot.impl.put_into
     ok { present := true, text := bt }
 
 /-- [up_core::attributes::owned::{up_core::attributes::owned::UAttributes<TOKEN_CAP, TRACE_CAP>}::copy_fields_from_ref]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/owned.rs', lines 220:4-220:65
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/attributes/owned.rs', lines 220:4-220:65
     Name pattern: [up_core::attributes::owned::{up_core::attributes::owned::UAttributes<@TOKEN_CAP, @TRACE_CAP>}::copy_fields_from_ref] -/
 @[rust_fun
   "up_core::attributes::owned::{up_core::attributes::owned::UAttributes<@TOKEN_CAP, @TRACE_CAP>}::copy_fields_from_ref"]
@@ -570,7 +570,7 @@ def up_core.attributes.owned.UAttributes.impl.copy_fields_from_ref
     }
 
 /-- [up_core::attributes::owned::{up_core::attributes::owned::UAttributes<TOKEN_CAP, TRACE_CAP>}::copy_from_raw_ref]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/owned.rs', lines 297:4-297:98
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/attributes/owned.rs', lines 297:4-297:98
     Name pattern: [up_core::attributes::owned::{up_core::attributes::owned::UAttributes<@TOKEN_CAP, @TRACE_CAP>}::copy_from_raw_ref]
     Visibility: public -/
 @[rust_fun
@@ -592,7 +592,7 @@ def up_core.attributes.owned.UAttributes.impl.copy_from_raw_ref
   | core.result.Result.Err _ => ok (r, self)
 
 /-- [up_core::attributes::text::{up_core::attributes::text::BoundedText<N>}::as_bytes]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/text.rs', lines 103:4-103:42
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/attributes/text.rs', lines 103:4-103:42
     Name pattern: [up_core::attributes::text::{up_core::attributes::text::BoundedText<@N>}::as_bytes] -/
 @[rust_fun
   "up_core::attributes::text::{up_core::attributes::text::BoundedText<@N>}::as_bytes"]
@@ -610,7 +610,7 @@ def up_core.attributes.text.BoundedText.impl.as_bytes
   | some bytes => ok bytes
 
 /-- [up_core::attributes::trace::{up_core::attributes::trace::TraceParent<N>}::as_bytes]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/trace.rs', lines 101:4-101:35
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/attributes/trace.rs', lines 101:4-101:35
     Name pattern: [up_core::attributes::trace::{up_core::attributes::trace::TraceParent<@N>}::as_bytes]
     Visibility: public -/
 @[rust_fun
@@ -622,7 +622,7 @@ def up_core.attributes.trace.TraceParent.impl.as_bytes
   up_core.attributes.text.BoundedText.impl.as_bytes self.text
 
 /-- [up_core::attributes::owned::{up_core::attributes::owned::UAttributes<TOKEN_CAP, TRACE_CAP>}::traceparent]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/owned.rs', lines 565:4-565:46
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/attributes/owned.rs', lines 565:4-565:46
     Name pattern: [up_core::attributes::owned::{up_core::attributes::owned::UAttributes<@TOKEN_CAP, @TRACE_CAP>}::traceparent]
     Visibility: public -/
 @[rust_fun
@@ -639,7 +639,7 @@ def up_core.attributes.owned.UAttributes.impl.traceparent
     ok (some s)
 
 /-- [up_core::attributes::text::{up_core::attributes::text::TokenSlot<N>}::as_bytes]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/text.rs', lines 329:4-329:50
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/attributes/text.rs', lines 329:4-329:50
     Name pattern: [up_core::attributes::text::{up_core::attributes::text::TokenSlot<@N>}::as_bytes] -/
 @[rust_fun
   "up_core::attributes::text::{up_core::attributes::text::TokenSlot<@N>}::as_bytes"]
@@ -654,7 +654,7 @@ def up_core.attributes.text.TokenSlot.impl.as_bytes
   else ok none
 
 /-- [up_core::attributes::owned::{up_core::attributes::owned::UAttributes<TOKEN_CAP, TRACE_CAP>}::expose_token]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/owned.rs', lines 530:4-530:47
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/attributes/owned.rs', lines 530:4-530:47
     Name pattern: [up_core::attributes::owned::{up_core::attributes::owned::UAttributes<@TOKEN_CAP, @TRACE_CAP>}::expose_token]
     Visibility: public -/
 @[rust_fun
@@ -667,7 +667,7 @@ def up_core.attributes.owned.UAttributes.impl.expose_token
   up_core.attributes.text.TokenSlot.impl.as_bytes self.token
 
 /-- [up_core::attributes::owned::{up_core::attributes::owned::UAttributes<TOKEN_CAP, TRACE_CAP>}::token]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/owned.rs', lines 547:4-547:40
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/attributes/owned.rs', lines 547:4-547:40
     Name pattern: [up_core::attributes::owned::{up_core::attributes::owned::UAttributes<@TOKEN_CAP, @TRACE_CAP>}::token]
     Visibility: public -/
 @[rust_fun
@@ -680,7 +680,7 @@ def up_core.attributes.owned.UAttributes.impl.token
   up_core.attributes.owned.UAttributes.impl.expose_token self
 
 /-- [up_core::attributes::owned::{up_core::attributes::owned::UAttributes<TOKEN_CAP, TRACE_CAP>}::sink]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/owned.rs', lines 460:4-460:45
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/attributes/owned.rs', lines 460:4-460:45
     Name pattern: [up_core::attributes::owned::{up_core::attributes::owned::UAttributes<@TOKEN_CAP, @TRACE_CAP>}::sink]
     Visibility: public -/
 @[rust_fun
@@ -695,7 +695,7 @@ def up_core.attributes.owned.UAttributes.impl.sink
   | some _ => ok self.sink
 
 /-- [up_core::attributes::owned::{up_core::attributes::owned::UAttributes<TOKEN_CAP, TRACE_CAP>}::source]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/owned.rs', lines 451:4-451:47
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/attributes/owned.rs', lines 451:4-451:47
     Name pattern: [up_core::attributes::owned::{up_core::attributes::owned::UAttributes<@TOKEN_CAP, @TRACE_CAP>}::source]
     Visibility: public -/
 @[rust_fun
@@ -710,7 +710,7 @@ def up_core.attributes.owned.UAttributes.impl.source
   | some _ => ok self.source
 
 /-- [up_core::attributes::owned::{up_core::attributes::owned::UAttributes<TOKEN_CAP, TRACE_CAP>}::as_attributes_ref]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/owned.rs', lines 420:4-420:57
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/attributes/owned.rs', lines 420:4-420:57
     Name pattern: [up_core::attributes::owned::{up_core::attributes::owned::UAttributes<@TOKEN_CAP, @TRACE_CAP>}::as_attributes_ref]
     Visibility: public -/
 @[rust_fun
@@ -741,7 +741,7 @@ def up_core.attributes.owned.UAttributes.impl.as_attributes_ref
     }
 
 /-- [up_core::status::{up_core::status::UStatusCode}::OK]
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/status.rs', lines 364:4-364:22
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/status.rs', lines 364:4-364:22
     Name pattern: [up_core::status::{up_core::status::UStatusCode}::OK]
     Visibility: public -/
 @[global_simps, irreducible, rust_const
@@ -750,7 +750,7 @@ def up_core.status.UStatusCode.impl.OK : Result up_core.status.UStatusCode :=
   up_core.status.UStatusCode.impl.from_code up_core.status.UCode.Ok
 
 /-- [up_core::status::{up_core::status::UStatusCode}::INVALID_ARGUMENT]
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/status.rs', lines 370:4-370:36
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/status.rs', lines 370:4-370:36
     Name pattern: [up_core::status::{up_core::status::UStatusCode}::INVALID_ARGUMENT]
     Visibility: public -/
 @[global_simps, irreducible, rust_const
@@ -761,7 +761,7 @@ def up_core.status.UStatusCode.impl.INVALID_ARGUMENT
     up_core.status.UCode.InvalidArgument
 
 /-- [up_core::status::{up_core::status::UStatusCode}::RESOURCE_EXHAUSTED]
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/status.rs', lines 380:4-380:38
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/status.rs', lines 380:4-380:38
     Name pattern: [up_core::status::{up_core::status::UStatusCode}::RESOURCE_EXHAUSTED]
     Visibility: public -/
 @[global_simps, irreducible, rust_const
@@ -772,7 +772,7 @@ def up_core.status.UStatusCode.impl.RESOURCE_EXHAUSTED
     up_core.status.UCode.ResourceExhausted
 
 /-- [up_core::status::{up_core::status::UStatusCode}::OUT_OF_RANGE]
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/status.rs', lines 386:4-386:32
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/status.rs', lines 386:4-386:32
     Name pattern: [up_core::status::{up_core::status::UStatusCode}::OUT_OF_RANGE]
     Visibility: public -/
 @[global_simps, irreducible, rust_const
@@ -782,7 +782,7 @@ def up_core.status.UStatusCode.impl.OUT_OF_RANGE
   up_core.status.UStatusCode.impl.from_code up_core.status.UCode.OutOfRange
 
 /-- [up_core::status::{up_core::status::UStatusCode}::UNIMPLEMENTED]
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/status.rs', lines 388:4-388:33
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/status.rs', lines 388:4-388:33
     Name pattern: [up_core::status::{up_core::status::UStatusCode}::UNIMPLEMENTED]
     Visibility: public -/
 @[global_simps, irreducible, rust_const
@@ -792,7 +792,7 @@ def up_core.status.UStatusCode.impl.UNIMPLEMENTED
   up_core.status.UStatusCode.impl.from_code up_core.status.UCode.Unimplemented
 
 /-- [up_core::status::{up_core::status::UStatusCode}::from_raw]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/status.rs', lines 400:4-400:43
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/status.rs', lines 400:4-400:43
     Name pattern: [up_core::status::{up_core::status::UStatusCode}::from_raw]
     Visibility: public -/
 @[rust_fun "up_core::status::{up_core::status::UStatusCode}::from_raw"]
@@ -801,7 +801,7 @@ def up_core.status.UStatusCode.impl.from_raw
   ok { raw }
 
 /-- [up_core::status::{up_core::status::UStatusCode}::raw_code]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/status.rs', lines 412:4-412:38
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/status.rs', lines 412:4-412:38
     Name pattern: [up_core::status::{up_core::status::UStatusCode}::raw_code]
     Visibility: public -/
 @[rust_fun "up_core::status::{up_core::status::UStatusCode}::raw_code"]
@@ -810,7 +810,7 @@ def up_core.status.UStatusCode.impl.raw_code
   ok self.raw
 
 /-- [up_core::status::{impl core::cmp::PartialEq<up_core::status::UStatusCode> for up_core::status::UStatusCode}::eq]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/status.rs', lines 509:4-509:38
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/status.rs', lines 509:4-509:38
     Name pattern: [up_core::status::{core::cmp::PartialEq<up_core::status::UStatusCode, up_core::status::UStatusCode>}::eq]
     Visibility: public -/
 @[rust_fun
@@ -822,7 +822,7 @@ def up_core.status.UStatusCode.Insts.CoreCmpPartialEqUStatusCode.eq
   ok (self.raw = other.raw)
 
 /-- Trait implementation: [up_core::status::{impl core::cmp::PartialEq<up_core::status::UStatusCode> for up_core::status::UStatusCode}]
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/status.rs', lines 508:0-508:30
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/status.rs', lines 508:0-508:30
     Name pattern: [core::cmp::PartialEq<up_core::status::UStatusCode, up_core::status::UStatusCode>] -/
 @[reducible, rust_trait_impl
   "core::cmp::PartialEq<up_core::status::UStatusCode, up_core::status::UStatusCode>"]
@@ -834,7 +834,7 @@ impl_def up_core.status.UStatusCode.Insts.CoreCmpPartialEqUStatusCode :
 }
 
 /-- [up_core::status::{up_core::status::UStatus<'a>}::with_details]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/status.rs', lines 913:4-917:13
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/status.rs', lines 913:4-917:13
     Name pattern: [up_core::status::{up_core::status::UStatus<'a>}::with_details]
     Visibility: public -/
 @[rust_fun "up_core::status::{up_core::status::UStatus<'a>}::with_details"]
@@ -851,7 +851,7 @@ def up_core.status.UStatus.impl.with_details
     }
 
 /-- [up_core::status::{up_core::status::UStatus<'a>}::code]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/status.rs', lines 927:4-927:42
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/status.rs', lines 927:4-927:42
     Name pattern: [up_core::status::{up_core::status::UStatus<'a>}::code]
     Visibility: public -/
 @[rust_fun "up_core::status::{up_core::status::UStatus<'a>}::code"]
@@ -860,7 +860,7 @@ def up_core.status.UStatus.impl.code
   ok self.status_code
 
 /-- [up_core::status::{up_core::status::UStatus<'a>}::message]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/status.rs', lines 951:4-951:49
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/status.rs', lines 951:4-951:49
     Name pattern: [up_core::status::{up_core::status::UStatus<'a>}::message]
     Visibility: public -/
 @[rust_fun "up_core::status::{up_core::status::UStatus<'a>}::message"]
@@ -869,7 +869,7 @@ def up_core.status.UStatus.impl.message
   ok self.developer_message
 
 /-- [up_core::status::{up_core::status::UStatus<'a>}::details]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/status.rs', lines 957:4-957:48
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/status.rs', lines 957:4-957:48
     Name pattern: [up_core::status::{up_core::status::UStatus<'a>}::details]
     Visibility: public -/
 @[rust_fun "up_core::status::{up_core::status::UStatus<'a>}::details"]
@@ -878,7 +878,7 @@ def up_core.status.UStatus.impl.details
   ok self.detail_payloads
 
 /-- [up_core::uri::authority::is_utf8_cont]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uri/authority.rs', lines 9:0-9:33
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/uri/authority.rs', lines 9:0-9:33
     Name pattern: [up_core::uri::authority::is_utf8_cont] -/
 @[rust_fun "up_core::uri::authority::is_utf8_cont"]
 def up_core.uri.authority.is_utf8_cont (byte : Std.U8) : Result Bool := do
@@ -886,7 +886,7 @@ def up_core.uri.authority.is_utf8_cont (byte : Std.U8) : Result Bool := do
   ok (i = 128#u8)
 
 /-- [up_core::uri::authority::is_valid_utf8_range]: loop body 0:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uri/authority.rs', lines 18:4-95:1
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/uri/authority.rs', lines 18:4-95:1
     Name pattern: [up_core::uri::authority::is_valid_utf8_range] -/
 @[rust_loop_body, rust_fun "up_core::uri::authority::is_valid_utf8_range"]
 def up_core.uri.authority.is_valid_utf8_range_loop.body
@@ -1067,7 +1067,7 @@ def up_core.uri.authority.is_valid_utf8_range_loop.body
   else ok (done true)
 
 /-- [up_core::uri::authority::is_valid_utf8_range]: loop 0:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uri/authority.rs', lines 18:4-95:1
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/uri/authority.rs', lines 18:4-95:1
     Name pattern: [up_core::uri::authority::is_valid_utf8_range] -/
 @[rust_loop, rust_fun "up_core::uri::authority::is_valid_utf8_range"]
 def up_core.uri.authority.is_valid_utf8_range_loop
@@ -1080,7 +1080,7 @@ def up_core.uri.authority.is_valid_utf8_range_loop
     idx
 
 /-- [up_core::uri::authority::is_valid_utf8_range]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uri/authority.rs', lines 13:0-13:82
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/uri/authority.rs', lines 13:0-13:82
     Name pattern: [up_core::uri::authority::is_valid_utf8_range] -/
 @[rust_fun "up_core::uri::authority::is_valid_utf8_range"]
 def up_core.uri.authority.is_valid_utf8_range
@@ -1096,7 +1096,7 @@ def up_core.uri.authority.is_valid_utf8_range
     else up_core.uri.authority.is_valid_utf8_range_loop bytes stop start
 
 /-- [up_core::uri::authority::is_valid_utf8]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uri/authority.rs', lines 97:0-97:49
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/uri/authority.rs', lines 97:0-97:49
     Name pattern: [up_core::uri::authority::is_valid_utf8] -/
 @[rust_fun "up_core::uri::authority::is_valid_utf8"]
 def up_core.uri.authority.is_valid_utf8
@@ -1105,7 +1105,7 @@ def up_core.uri.authority.is_valid_utf8
   up_core.uri.authority.is_valid_utf8_range bytes 0#usize i
 
 /-- [up_core::uri::write_byte]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uri/mod.rs', lines 184:0-184:92
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/uri/mod.rs', lines 184:0-184:92
     Name pattern: [up_core::uri::write_byte] -/
 @[rust_fun "up_core::uri::write_byte"]
 def up_core.uri.write_byte
@@ -1127,7 +1127,7 @@ def up_core.uri.write_byte
     ok (true, buf1)
 
 /-- [up_core::uri::byte_or]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uri/mod.rs', lines 168:0-168:69
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/uri/mod.rs', lines 168:0-168:69
     Name pattern: [up_core::uri::byte_or] -/
 @[rust_fun "up_core::uri::byte_or"]
 def up_core.uri.byte_or
@@ -1142,14 +1142,14 @@ def up_core.uri.byte_or
   | some value => ok value
 
 /-- [up_core::uri::MAX_AUTHORITY_LEN]
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uri/mod.rs', lines 51:0-51:34
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/uri/mod.rs', lines 51:0-51:34
     Name pattern: [up_core::uri::MAX_AUTHORITY_LEN]
     Visibility: public -/
 @[global_simps, irreducible, rust_const "up_core::uri::MAX_AUTHORITY_LEN"]
 def up_core.uri.MAX_AUTHORITY_LEN : Std.Usize := 128#usize
 
 /-- [up_core::uri::authority::copy_authority_range]: loop body 0:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uri/authority.rs', lines 116:4-123:5
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/uri/authority.rs', lines 116:4-123:5
     Name pattern: [up_core::uri::authority::copy_authority_range] -/
 @[rust_loop_body, rust_fun "up_core::uri::authority::copy_authority_range"]
 def up_core.uri.authority.copy_authority_range_loop.body
@@ -1174,7 +1174,7 @@ def up_core.uri.authority.copy_authority_range_loop.body
   else ok (done (buf, copied))
 
 /-- [up_core::uri::authority::copy_authority_range]: loop 0:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uri/authority.rs', lines 116:4-123:5
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/uri/authority.rs', lines 116:4-123:5
     Name pattern: [up_core::uri::authority::copy_authority_range] -/
 @[rust_loop, rust_fun "up_core::uri::authority::copy_authority_range"]
 def up_core.uri.authority.copy_authority_range_loop
@@ -1189,7 +1189,7 @@ def up_core.uri.authority.copy_authority_range_loop
     (buf, idx, copied)
 
 /-- [up_core::uri::authority::copy_authority_range]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uri/authority.rs', lines 101:0-105:37
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/uri/authority.rs', lines 101:0-105:37
     Name pattern: [up_core::uri::authority::copy_authority_range] -/
 @[rust_fun "up_core::uri::authority::copy_authority_range"]
 def up_core.uri.authority.copy_authority_range
@@ -1224,7 +1224,7 @@ def up_core.uri.authority.copy_authority_range
         else ok (core.result.Result.Err up_core.uri.UUriError.AuthorityTooLong)
 
 /-- [up_core::uri::authority::{up_core::uri::AuthorityName}::from_utf8_bytes]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uri/authority.rs', lines 169:4-169:67
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/uri/authority.rs', lines 169:4-169:67
     Name pattern: [up_core::uri::authority::{up_core::uri::AuthorityName}::from_utf8_bytes]
     Visibility: public -/
 @[rust_fun
@@ -1245,7 +1245,7 @@ def up_core.uri.authority.AuthorityName.impl.from_utf8_bytes
   else ok (core.result.Result.Err up_core.uri.UUriError.InvalidUtf8)
 
 /-- [up_core::uri::authority::{up_core::uri::AuthorityName}::as_bytes]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uri/authority.rs', lines 241:4-241:35
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/uri/authority.rs', lines 241:4-241:35
     Name pattern: [up_core::uri::authority::{up_core::uri::AuthorityName}::as_bytes]
     Visibility: public -/
 @[rust_fun "up_core::uri::authority::{up_core::uri::AuthorityName}::as_bytes"]
@@ -1261,7 +1261,7 @@ def up_core.uri.authority.AuthorityName.impl.as_bytes
   | some bytes => ok bytes
 
 /-- [up_core::uri::{up_core::uri::EntityId}::from_parts]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uri/mod.rs', lines 281:4-281:67
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/uri/mod.rs', lines 281:4-281:67
     Name pattern: [up_core::uri::{up_core::uri::EntityId}::from_parts]
     Visibility: public -/
 @[rust_fun "up_core::uri::{up_core::uri::EntityId}::from_parts"]
@@ -1276,7 +1276,7 @@ def up_core.uri.EntityId.impl.from_parts
   ok { packed }
 
 /-- [up_core::uri::{up_core::uri::EntityId}::type_id]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uri/mod.rs', lines 311:4-311:38
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/uri/mod.rs', lines 311:4-311:38
     Name pattern: [up_core::uri::{up_core::uri::EntityId}::type_id]
     Visibility: public -/
 @[rust_fun "up_core::uri::{up_core::uri::EntityId}::type_id"]
@@ -1286,7 +1286,7 @@ def up_core.uri.EntityId.impl.type_id
   ok (UScalar.cast .U16 i)
 
 /-- [up_core::uri::{up_core::uri::EntityId}::instance_id]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uri/mod.rs', lines 317:4-317:42
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/uri/mod.rs', lines 317:4-317:42
     Name pattern: [up_core::uri::{up_core::uri::EntityId}::instance_id]
     Visibility: public -/
 @[rust_fun "up_core::uri::{up_core::uri::EntityId}::instance_id"]
@@ -1298,7 +1298,7 @@ def up_core.uri.EntityId.impl.instance_id
   ok (core.num.U16.from_le_bytes (Array.make 2#usize [ b2, b3 ]))
 
 /-- [up_core::uri::{up_core::uri::UUri}::authority_bytes]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uri/mod.rs', lines 547:4-547:42
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/uri/mod.rs', lines 547:4-547:42
     Name pattern: [up_core::uri::{up_core::uri::UUri}::authority_bytes]
     Visibility: public -/
 @[rust_fun "up_core::uri::{up_core::uri::UUri}::authority_bytes"]
@@ -1307,7 +1307,7 @@ def up_core.uri.UUri.impl.authority_bytes
   up_core.uri.authority.AuthorityName.impl.as_bytes self.authority_field
 
 /-- [up_core::uri::{up_core::uri::UUri}::uentity_type_id]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uri/mod.rs', lines 565:4-565:46
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/uri/mod.rs', lines 565:4-565:46
     Name pattern: [up_core::uri::{up_core::uri::UUri}::uentity_type_id]
     Visibility: public -/
 @[rust_fun "up_core::uri::{up_core::uri::UUri}::uentity_type_id"]
@@ -1316,7 +1316,7 @@ def up_core.uri.UUri.impl.uentity_type_id
   up_core.uri.EntityId.impl.type_id self.entity_field
 
 /-- [up_core::uri::{up_core::uri::UUri}::uentity_instance_id]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uri/mod.rs', lines 571:4-571:50
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/uri/mod.rs', lines 571:4-571:50
     Name pattern: [up_core::uri::{up_core::uri::UUri}::uentity_instance_id]
     Visibility: public -/
 @[rust_fun "up_core::uri::{up_core::uri::UUri}::uentity_instance_id"]
@@ -1325,7 +1325,7 @@ def up_core.uri.UUri.impl.uentity_instance_id
   up_core.uri.EntityId.impl.instance_id self.entity_field
 
 /-- [up_core::uri::{up_core::uri::UUri}::uentity_major_version]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uri/mod.rs', lines 577:4-577:51
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/uri/mod.rs', lines 577:4-577:51
     Name pattern: [up_core::uri::{up_core::uri::UUri}::uentity_major_version]
     Visibility: public -/
 @[rust_fun "up_core::uri::{up_core::uri::UUri}::uentity_major_version"]
@@ -1334,7 +1334,7 @@ def up_core.uri.UUri.impl.uentity_major_version
   ok self.major_field
 
 /-- [up_core::uri::{up_core::uri::UUri}::resource_id]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uri/mod.rs', lines 583:4-583:42
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/uri/mod.rs', lines 583:4-583:42
     Name pattern: [up_core::uri::{up_core::uri::UUri}::resource_id]
     Visibility: public -/
 @[rust_fun "up_core::uri::{up_core::uri::UUri}::resource_id"]
@@ -1343,7 +1343,7 @@ def up_core.uri.UUri.impl.resource_id
   ok self.resource_field
 
 /-- [up_core::uuid::{up_core::uuid::UUID}::from_words]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uuid/mod.rs', lines 301:4-301:55
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/uuid/mod.rs', lines 301:4-301:55
     Name pattern: [up_core::uuid::{up_core::uuid::UUID}::from_words]
     Visibility: public -/
 @[rust_fun "up_core::uuid::{up_core::uuid::UUID}::from_words"]
@@ -1376,7 +1376,7 @@ def up_core.uuid.UUID.impl.from_words
     }
 
 /-- [up_core::uuid::{up_core::uuid::UUID}::msb]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uuid/mod.rs', lines 314:4-314:34
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/uuid/mod.rs', lines 314:4-314:34
     Name pattern: [up_core::uuid::{up_core::uuid::UUID}::msb]
     Visibility: public -/
 @[rust_fun "up_core::uuid::{up_core::uuid::UUID}::msb"]
@@ -1394,7 +1394,7 @@ def up_core.uuid.UUID.impl.msb
     (Array.make 8#usize [ i, i1, i2, i3, i4, i5, i6, i7 ]))
 
 /-- [up_core::uuid::{up_core::uuid::UUID}::lsb]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uuid/mod.rs', lines 321:4-321:34
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/uuid/mod.rs', lines 321:4-321:34
     Name pattern: [up_core::uuid::{up_core::uuid::UUID}::lsb]
     Visibility: public -/
 @[rust_fun "up_core::uuid::{up_core::uuid::UUID}::lsb"]
@@ -1412,7 +1412,7 @@ def up_core.uuid.UUID.impl.lsb
     (Array.make 8#usize [ i, i1, i2, i3, i4, i5, i6, i7 ]))
 
 /-- [up_core::uuid::{up_core::uuid::UUID}::version]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uuid/mod.rs', lines 340:4-340:37
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/uuid/mod.rs', lines 340:4-340:37
     Name pattern: [up_core::uuid::{up_core::uuid::UUID}::version]
     Visibility: public -/
 @[rust_fun "up_core::uuid::{up_core::uuid::UUID}::version"]
@@ -1424,7 +1424,7 @@ def up_core.uuid.UUID.impl.version
   ok (UScalar.cast .U8 i2)
 
 /-- [up_core::uuid::{up_core::uuid::UUID}::variant]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uuid/mod.rs', lines 346:4-346:37
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/uuid/mod.rs', lines 346:4-346:37
     Name pattern: [up_core::uuid::{up_core::uuid::UUID}::variant]
     Visibility: public -/
 @[rust_fun "up_core::uuid::{up_core::uuid::UUID}::variant"]
@@ -1435,7 +1435,7 @@ def up_core.uuid.UUID.impl.variant
   ok (UScalar.cast .U8 i1)
 
 /-- [up_core::uuid::{up_core::uuid::UUID}::is_uprotocol]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uuid/mod.rs', lines 352:4-352:44
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/49c07c4/safety-core/crates/up-core/src/uuid/mod.rs', lines 352:4-352:44
     Name pattern: [up_core::uuid::{up_core::uuid::UUID}::is_uprotocol]
     Visibility: public -/
 @[rust_fun "up_core::uuid::{up_core::uuid::UUID}::is_uprotocol"]
@@ -2031,7 +2031,7 @@ def attributes.DecodedAttributes.Insts.CoreCmpEq : core.cmp.Eq
 }
 
 /-- [up_wire_protobuf_core::attributes::{up_wire_protobuf_core::attributes::DecodedMessage<'a>}::attributes]:
-    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 408:4-410:5
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 409:4-411:5
     Visibility: public -/
 def attributes.DecodedMessage.impl.attributes
   (self : attributes.DecodedMessage) :
@@ -2040,14 +2040,14 @@ def attributes.DecodedMessage.impl.attributes
   ok self.attributes
 
 /-- [up_wire_protobuf_core::attributes::{up_wire_protobuf_core::attributes::DecodedMessage<'a>}::payload]:
-    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 414:4-416:5
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 415:4-417:5
     Visibility: public -/
 def attributes.DecodedMessage.impl.payload
   (self : attributes.DecodedMessage) : Result (Option (Slice Std.U8)) := do
   ok self.payload
 
 /-- [up_wire_protobuf_core::attributes::{up_wire_protobuf_core::attributes::DecodedMessage<'a>}::as_umessage]:
-    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 425:4-434:5
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 426:4-435:5
     Visibility: public -/
 def attributes.DecodedMessage.impl.as_umessage
   (self : attributes.DecodedMessage) :
@@ -2062,7 +2062,7 @@ def attributes.DecodedMessage.impl.as_umessage
   | core.result.Result.Err error => ok (core.result.Result.Err error)
 
 /-- [up_wire_protobuf_core::attributes::{impl core::cmp::PartialEq<up_wire_protobuf_core::attributes::DecodedMessage<'_0>> for up_wire_protobuf_core::attributes::DecodedMessage<'_0>}::eq]:
-    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 438:4-440:5
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 439:4-441:5
     Visibility: public -/
 def attributes.DecodedMessage.Insts.CoreCmpPartialEqDecodedMessage.eq
   (self : attributes.DecodedMessage) (other : attributes.DecodedMessage) :
@@ -2076,7 +2076,7 @@ def attributes.DecodedMessage.Insts.CoreCmpPartialEqDecodedMessage.eq
   else ok false
 
 /-- Trait implementation: [up_wire_protobuf_core::attributes::{impl core::cmp::PartialEq<up_wire_protobuf_core::attributes::DecodedMessage<'_0>> for up_wire_protobuf_core::attributes::DecodedMessage<'_0>}]
-    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 437:0-441:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 438:0-442:1 -/
 @[reducible]
 impl_def attributes.DecodedMessage.Insts.CoreCmpPartialEqDecodedMessage :
   core.cmp.PartialEq attributes.DecodedMessage attributes.DecodedMessage := {
@@ -2086,7 +2086,7 @@ impl_def attributes.DecodedMessage.Insts.CoreCmpPartialEqDecodedMessage :
 }
 
 /-- Trait implementation: [up_wire_protobuf_core::attributes::{impl core::cmp::Eq for up_wire_protobuf_core::attributes::DecodedMessage<'_0>}]
-    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 443:0-443:33 -/
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 444:0-444:33 -/
 @[reducible]
 def attributes.DecodedMessage.Insts.CoreCmpEq : core.cmp.Eq
   attributes.DecodedMessage := {
@@ -2095,7 +2095,7 @@ def attributes.DecodedMessage.Insts.CoreCmpEq : core.cmp.Eq
 }
 
 /-- [up_wire_protobuf_core::attributes::add_len]:
-    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 458:0-463:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 459:0-464:1 -/
 def attributes.add_len
   (total : Std.Usize) (delta : Std.Usize) :
   Result (core.result.Result Std.Usize message.EncodeError)
@@ -2201,7 +2201,7 @@ def uuid.uuid_message
            ], 18#usize)
 
 /-- [up_wire_protobuf_core::attributes::opt_uuid_len]:
-    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 467:0-476:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 468:0-477:1 -/
 def attributes.opt_uuid_len
   (id : Option up_core.uuid.UUID) : Result Std.Usize := do
   match id with
@@ -2396,7 +2396,7 @@ def message.put_block
       | some body => message.put_bytes out2 body source
 
 /-- [up_wire_protobuf_core::attributes::put_opt_uuid]:
-    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 479:0-490:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 480:0-491:1 -/
 def attributes.put_opt_uuid
   (out : Slice Std.U8) (offset : Std.Usize) (key : Std.U8)
   (id : Option up_core.uuid.UUID) :
@@ -2499,7 +2499,7 @@ def message.block_len_for
     ok (some i1)
 
 /-- [up_wire_protobuf_core::attributes::opt_uuri_len]:
-    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 494:0-504:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 495:0-505:1 -/
 def attributes.opt_uuri_len
   (address : Option up_core.uri.UUri) : Result (Option Std.Usize) := do
   match address with
@@ -2606,7 +2606,7 @@ def uri.write_uuri_at
             uri.put_scalar out4 offset2 uri.RESOURCE_ID_KEY i7
 
 /-- [up_wire_protobuf_core::attributes::put_opt_uuri]:
-    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 508:0-527:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 509:0-528:1 -/
 def attributes.put_opt_uuri
   (out : Slice Std.U8) (offset : Std.Usize) (key : Std.U8)
   (address : Option up_core.uri.UUri) :
@@ -2633,7 +2633,7 @@ def attributes.put_opt_uuri
           | some body_start => uri.write_uuri_at value out2 body_start
 
 /-- [up_wire_protobuf_core::status::sign_extend_i32]:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 393:0-397:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 389:0-393:1 -/
 def status.sign_extend_i32 (raw : Std.I32) : Result Std.U64 := do
   let a ← lift (core.num.I32.to_le_bytes raw)
   let b0 ← Array.index_usize a 0#usize
@@ -2647,7 +2647,7 @@ def status.sign_extend_i32 (raw : Std.I32) : Result Std.U64 := do
     (Array.make 8#usize [ b0, b1, b2, b3, sign, sign, sign, sign ]))
 
 /-- [up_wire_protobuf_core::attributes::int32_scalar_len]:
-    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 531:0-539:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 532:0-540:1 -/
 def attributes.int32_scalar_len (value : Std.I32) : Result Std.Usize := do
   if value = 0#i32
   then ok 0#usize
@@ -2657,7 +2657,7 @@ def attributes.int32_scalar_len (value : Std.I32) : Result Std.Usize := do
     ok (core.num.Usize.wrapping_add size 1#usize)
 
 /-- [up_wire_protobuf_core::attributes::put_int32_scalar]:
-    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 542:0-550:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 543:0-551:1 -/
 def attributes.put_int32_scalar
   (out : Slice Std.U8) (offset : Std.Usize) (key : Std.U8) (value : Std.I32) :
   Result ((Option Std.Usize) × (Slice Std.U8))
@@ -2673,7 +2673,7 @@ def attributes.put_int32_scalar
       message.put_varint out1 next i
 
 /-- [up_wire_protobuf_core::attributes::opt_varint_len]:
-    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 553:0-562:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 554:0-563:1 -/
 def attributes.opt_varint_len (value : Option Std.U64) : Result Std.Usize := do
   match value with
   | none => ok 0#usize
@@ -2682,7 +2682,7 @@ def attributes.opt_varint_len (value : Option Std.U64) : Result Std.Usize := do
     ok (core.num.Usize.wrapping_add size 1#usize)
 
 /-- [up_wire_protobuf_core::attributes::put_opt_varint]:
-    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 565:0-575:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 566:0-576:1 -/
 def attributes.put_opt_varint
   (out : Slice Std.U8) (offset : Std.Usize) (key : Std.U8)
   (value : Option Std.U64) :
@@ -2912,7 +2912,7 @@ def message.is_valid_utf8_range
     else message.is_valid_utf8_range_loop bytes stop start
 
 /-- [up_wire_protobuf_core::attributes::opt_utf8_len]:
-    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 579:0-592:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 580:0-593:1 -/
 def attributes.opt_utf8_len
   (text : Option (Slice Std.U8)) :
   Result (core.result.Result Std.Usize message.EncodeError)
@@ -2931,7 +2931,7 @@ def attributes.opt_utf8_len
     else ok (core.result.Result.Err message.EncodeError.InvalidUtf8)
 
 /-- [up_wire_protobuf_core::attributes::put_opt_block]:
-    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 595:0-600:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 596:0-601:1 -/
 def attributes.put_opt_block
   (out : Slice Std.U8) (offset : Std.Usize) (key : Std.U8)
   (data : Option (Slice Std.U8)) :
@@ -2942,7 +2942,7 @@ def attributes.put_opt_block
   | some bytes => message.put_block out offset key bytes
 
 /-- [up_wire_protobuf_core::attributes::kind_wire_i32]:
-    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 603:0-608:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 604:0-609:1 -/
 def attributes.kind_wire_i32
   (kind : Option up_core.attributes.kind.UMessageType) : Result Std.I32 := do
   match kind with
@@ -2950,7 +2950,7 @@ def attributes.kind_wire_i32
   | some k => up_core.attributes.kind.UMessageType.impl.to_i32 k
 
 /-- [up_wire_protobuf_core::attributes::opt_u32_to_u64]:
-    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 611:0-616:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 612:0-617:1 -/
 def attributes.opt_u32_to_u64
   (value : Option Std.U32) : Result (Option Std.U64) := do
   match value with
@@ -2959,7 +2959,7 @@ def attributes.opt_u32_to_u64
               ok (some i)
 
 /-- [up_wire_protobuf_core::attributes::opt_commstatus_to_u64]:
-    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 619:0-624:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 620:0-625:1 -/
 def attributes.opt_commstatus_to_u64
   (value : Option up_core.status.UStatusCode) : Result (Option Std.U64) := do
   match value with
@@ -2970,7 +2970,7 @@ def attributes.opt_commstatus_to_u64
     ok (some i1)
 
 /-- [up_wire_protobuf_core::attributes::opt_encoding_to_u64]:
-    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 627:0-632:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 628:0-633:1 -/
 def attributes.opt_encoding_to_u64
   (value : Option up_core.attributes.encoding.EncodingId) :
   Result (Option Std.U64)
@@ -2981,7 +2981,7 @@ def attributes.opt_encoding_to_u64
               ok (some i)
 
 /-- [up_wire_protobuf_core::attributes::encoded_uattributes_len]:
-    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 636:0-667:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 637:0-668:1 -/
 def attributes.encoded_uattributes_len
   (value : up_core.attributes.header.UAttributesRef) :
   Result (core.result.Result Std.Usize message.EncodeError)
@@ -3031,7 +3031,7 @@ def attributes.encoded_uattributes_len
   | core.result.Result.Err _ => ok r
 
 /-- [up_wire_protobuf_core::attributes::write_uattributes_at]:
-    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 671:0-726:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 672:0-727:1 -/
 def attributes.write_uattributes_at
   (value : up_core.attributes.header.UAttributesRef) (out : Slice Std.U8)
   (initial_offset : Std.Usize) :
@@ -3110,7 +3110,7 @@ def attributes.write_uattributes_at
                           attributes.ATTR_ENCODING_KEY o13
 
 /-- [up_wire_protobuf_core::attributes::encode_uattributes]:
-    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 762:0-777:1
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 763:0-778:1
     Visibility: public -/
 def attributes.encode_uattributes
   (value : up_core.attributes.header.UAttributesRef) (out : Slice Std.U8) :
@@ -3131,7 +3131,7 @@ def attributes.encode_uattributes
   | core.result.Result.Err _ => ok (r, out)
 
 /-- [up_wire_protobuf_core::attributes::encode_umessage]:
-    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 815:0-868:1
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 816:0-869:1
     Visibility: public -/
 def attributes.encode_umessage
   (value : up_core.attributes.header.UMessage) (out : Slice Std.U8) :
@@ -3836,7 +3836,7 @@ def varint.read_uint32
          ok (core.result.Result.Ok (i, size))
 
 /-- [up_wire_protobuf_core::attributes::read_uint32_field]:
-    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 871:0-889:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 872:0-890:1 -/
 def attributes.read_uint32_field
   (wire_type : Std.U8) (bytes : Slice Std.U8) (start : Std.Usize) :
   Result (core.result.Result (Std.U32 × Std.Usize) message.DecodeError)
@@ -4319,7 +4319,7 @@ def message.read_block
         ok (core.result.Result.Ok (first, i))
 
 /-- [up_wire_protobuf_core::attributes::read_uuid_field]:
-    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 893:0-914:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 894:0-915:1 -/
 def attributes.read_uuid_field
   (prev : Option up_core.uuid.UUID) (wire_type : Std.U8) (bytes : Slice Std.U8)
   (start : Std.Usize) :
@@ -4601,7 +4601,7 @@ def uri.merge_uri_fields
   | some _ => ok { merged4 with fifth := frag.fifth }
 
 /-- [up_wire_protobuf_core::attributes::read_uri_submessage]:
-    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 918:0-939:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 919:0-940:1 -/
 def attributes.read_uri_submessage
   (descriptor : uri.UriDescriptor) (prev : Option uri.UriFields)
   (wire_type : Std.U8) (bytes : Slice Std.U8) (start : Std.Usize)
@@ -4626,7 +4626,7 @@ def attributes.read_uri_submessage
   | core.result.Result.Err error => ok (core.result.Result.Err error)
 
 /-- [up_wire_protobuf_core::attributes::read_utf8_field]:
-    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 944:0-959:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 945:0-960:1 -/
 def attributes.read_utf8_field
   (wire_type : Std.U8) (bytes : Slice Std.U8) (start : Std.Usize)
   (base : Std.Usize) :
@@ -4655,7 +4655,7 @@ def uri.low_u16 (value : Std.U32) : Result Std.U16 := do
   ok (core.num.U16.from_le_bytes (Array.make 2#usize [ b0, b1 ]))
 
 /-- [up_wire_protobuf_core::status::signed_code]:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 381:0-389:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 377:0-385:1 -/
 def status.signed_code (value : Std.U64) : Result (Option Std.I32) := do
   if value < 2147483648#u64
   then
@@ -4682,7 +4682,7 @@ def status.signed_code (value : Std.U64) : Result (Option Std.I32) := do
     else ok none
 
 /-- [up_wire_protobuf_core::status::read_code]:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 449:0-468:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 445:0-464:1 -/
 def status.read_code
   (wire_type : Std.U8) (bytes : Slice Std.U8) (start : Std.Usize) :
   Result (core.result.Result (Std.I32 × Std.Usize) message.DecodeError)
@@ -4709,7 +4709,7 @@ def status.read_code
           ok (core.result.Result.Ok (code, i))
 
 /-- [up_wire_protobuf_core::attributes::read_attributes_field]:
-    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 963:0-1075:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 964:0-1076:1 -/
 def attributes.read_attributes_field
   (descriptor : uri.UriDescriptor) (acc : attributes.AttrFields)
   (key : tag.WireTag) (bytes : Slice Std.U8) (start : Std.Usize)
@@ -4865,7 +4865,7 @@ def attributes.read_attributes_field
                           ok (r, acc)
 
 /-- [up_wire_protobuf_core::attributes::read_attributes_into]: loop body 0:
-    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 1086:4-1101:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 1087:4-1102:1 -/
 @[rust_loop_body]
 def attributes.read_attributes_into_loop.body
   (descriptor : uri.UriDescriptor) (bytes : Slice Std.U8) (base : Std.Usize)
@@ -4899,7 +4899,7 @@ def attributes.read_attributes_into_loop.body
           ok (done (core.result.Result.Err error, acc1))
 
 /-- [up_wire_protobuf_core::attributes::read_attributes_into]: loop 0:
-    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 1086:4-1101:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 1087:4-1102:1 -/
 @[rust_loop]
 def attributes.read_attributes_into_loop
   (descriptor : uri.UriDescriptor) (acc : attributes.AttrFields)
@@ -4913,7 +4913,7 @@ def attributes.read_attributes_into_loop
     (acc, offset)
 
 /-- [up_wire_protobuf_core::attributes::read_attributes_into]:
-    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 1079:0-1101:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 1080:0-1102:1 -/
 @[reducible]
 def attributes.read_attributes_into
   (descriptor : uri.UriDescriptor) (acc : attributes.AttrFields)
@@ -4924,7 +4924,7 @@ def attributes.read_attributes_into
   attributes.read_attributes_into_loop descriptor acc bytes base 0#usize
 
 /-- [up_wire_protobuf_core::attributes::resolve_span]:
-    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 1104:0-1115:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 1105:0-1116:1 -/
 def attributes.resolve_span
   (bytes : Slice Std.U8) (span : Option (Std.Usize × Std.Usize)) :
   Result (core.result.Result (Option (Slice Std.U8)) message.DecodeError)
@@ -5031,7 +5031,7 @@ def uri.convert_uri_fields
             | core.result.Result.Err error => ok (core.result.Result.Err error)
 
 /-- [up_wire_protobuf_core::attributes::convert_opt_uri]:
-    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 1119:0-1131:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 1120:0-1132:1 -/
 def attributes.convert_opt_uri
   (descriptor : uri.UriDescriptor) (outer_bytes : Slice Std.U8)
   (fields : Option uri.UriFields) :
@@ -5046,7 +5046,7 @@ def attributes.convert_opt_uri
     | core.result.Result.Err error => ok (core.result.Result.Err error)
 
 /-- [up_wire_protobuf_core::attributes::finalize_attributes]:
-    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 1136:0-1171:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 1137:0-1172:1 -/
 def attributes.finalize_attributes
   (descriptor : uri.UriDescriptor) (outer_bytes : Slice Std.U8)
   (fields : attributes.AttrFields) :
@@ -5102,7 +5102,7 @@ def message.DecodeError.impl.to_status_code
     up_core.status.UStatusCode.impl.INVALID_ARGUMENT
 
 /-- [up_wire_protobuf_core::attributes::finalize_into_owned_attributes]:
-    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 1175:0-1225:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 1176:0-1226:1 -/
 def attributes.finalize_into_owned_attributes
   {TOKEN_CAP : Std.Usize} {TRACE_CAP : Std.Usize}
   (descriptor : uri.UriDescriptor) (outer_bytes : Slice Std.U8)
@@ -5254,7 +5254,7 @@ def attributes.finalize_into_owned_attributes
     ok (core.result.Result.Err uc, out)
 
 /-- [up_wire_protobuf_core::attributes::decode_uattributes_into]:
-    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 1229:0-1239:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 1230:0-1240:1 -/
 def attributes.decode_uattributes_into
   {TOKEN_CAP : Std.Usize} {TRACE_CAP : Std.Usize}
   (descriptor : uri.UriDescriptor) (bytes : Slice Std.U8)
@@ -5273,7 +5273,7 @@ def attributes.decode_uattributes_into
     ok (core.result.Result.Err uc, out)
 
 /-- [up_wire_protobuf_core::attributes::decode_uattributes]:
-    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 1264:0-1273:1
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 1265:0-1274:1
     Visibility: public -/
 def attributes.decode_uattributes
   (descriptor : uri.UriDescriptor) (bytes : Slice Std.U8) :
@@ -5288,7 +5288,7 @@ def attributes.decode_uattributes
   | core.result.Result.Err error => ok (core.result.Result.Err error)
 
 /-- [up_wire_protobuf_core::attributes::read_message_fields]: loop body 0:
-    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 1285:4-1323:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 1286:4-1324:1 -/
 @[rust_loop_body]
 def attributes.read_message_fields_loop.body
   (descriptor : uri.UriDescriptor) (bytes : Slice Std.U8)
@@ -5358,7 +5358,7 @@ def attributes.read_message_fields_loop.body
               ok (done (core.result.Result.Err error, attrs))
 
 /-- [up_wire_protobuf_core::attributes::read_message_fields]: loop 0:
-    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 1285:4-1323:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 1286:4-1324:1 -/
 @[rust_loop]
 def attributes.read_message_fields_loop
   (descriptor : uri.UriDescriptor) (attrs : attributes.AttrFields)
@@ -5374,7 +5374,7 @@ def attributes.read_message_fields_loop
     (attrs, payload_span, offset)
 
 /-- [up_wire_protobuf_core::attributes::read_message_fields]:
-    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 1278:0-1323:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 1279:0-1324:1 -/
 @[reducible]
 def attributes.read_message_fields
   (descriptor : uri.UriDescriptor) (attrs : attributes.AttrFields)
@@ -5385,7 +5385,7 @@ def attributes.read_message_fields
   attributes.read_message_fields_loop descriptor attrs bytes none 0#usize
 
 /-- [up_wire_protobuf_core::attributes::decode_umessage]:
-    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 1338:0-1384:1
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 1339:0-1385:1
     Visibility: public -/
 def attributes.decode_umessage
   (descriptor : uri.UriDescriptor) (bytes : Slice Std.U8) :
@@ -5933,7 +5933,7 @@ def codec.ProtobufStatusCodec.Insts.CoreCmpEq (MSG_CAP : Std.Usize) :
 }
 
 /-- [up_wire_protobuf_core::status::read_any_field]:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 400:0-423:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 396:0-419:1 -/
 def status.read_any_field
   (field_number : Std.U32) (wire_type : Std.U8) (bytes : Slice Std.U8)
   (start : Std.Usize) :
@@ -5962,7 +5962,7 @@ def status.read_any_field
     else message.skip_unknown field_number wire_type bytes start
 
 /-- [up_wire_protobuf_core::status::check_any]: loop body 0:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 430:4-445:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 426:4-441:1 -/
 @[rust_loop_body]
 def status.check_any_loop.body
   (bytes : Slice Std.U8) (offset : Std.Usize) :
@@ -5994,7 +5994,7 @@ def status.check_any_loop.body
           ok (done (core.result.Result.Err error))
 
 /-- [up_wire_protobuf_core::status::check_any]: loop 0:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 430:4-445:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 426:4-441:1 -/
 @[rust_loop]
 def status.check_any_loop
   (bytes : Slice Std.U8) (offset : Std.Usize) :
@@ -6005,7 +6005,7 @@ def status.check_any_loop
     offset
 
 /-- [up_wire_protobuf_core::status::check_any]:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 428:0-445:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 424:0-441:1 -/
 @[reducible]
 def status.check_any
   (bytes : Slice Std.U8) :
@@ -6014,7 +6014,7 @@ def status.check_any
   status.check_any_loop bytes 0#usize
 
 /-- [up_wire_protobuf_core::status::read_detail]:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 472:0-492:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 468:0-488:1 -/
 def status.read_detail
   (seen : status.StatusFields) (wire_type : Std.U8) (bytes : Slice Std.U8)
   (start : Std.Usize) :
@@ -6038,7 +6038,7 @@ def status.read_detail
   | core.result.Result.Err error => ok (core.result.Result.Err error)
 
 /-- [up_wire_protobuf_core::status::read_status_field]:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 496:0-531:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 492:0-527:1 -/
 def status.read_status_field
   (seen : status.StatusFields) (field_number : Std.U32) (wire_type : Std.U8)
   (bytes : Slice Std.U8) (start : Std.Usize) :
@@ -6077,7 +6077,7 @@ def status.read_status_field
         | core.result.Result.Err error => ok (core.result.Result.Err error)
 
 /-- [up_wire_protobuf_core::status::read_fields]: loop body 0:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 585:4-603:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 581:4-599:1 -/
 @[rust_loop_body]
 def status.read_fields_loop.body
   (bytes : Slice Std.U8) (seen : status.StatusFields) (offset : Std.Usize) :
@@ -6112,7 +6112,7 @@ def status.read_fields_loop.body
           ok (done (core.result.Result.Err error))
 
 /-- [up_wire_protobuf_core::status::read_fields]: loop 0:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 585:4-603:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 581:4-599:1 -/
 @[rust_loop]
 def status.read_fields_loop
   (bytes : Slice Std.U8) (seen : status.StatusFields) (offset : Std.Usize) :
@@ -6123,7 +6123,7 @@ def status.read_fields_loop
     (seen, offset)
 
 /-- [up_wire_protobuf_core::status::read_fields]:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 578:0-603:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 574:0-599:1 -/
 @[reducible]
 def status.read_fields
   (bytes : Slice Std.U8) :
@@ -6134,7 +6134,7 @@ def status.read_fields
     0#usize
 
 /-- [up_wire_protobuf_core::status::decode_status]:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 567:0-575:1
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 563:0-571:1
     Visibility: public -/
 def status.decode_status
   (bytes : Slice Std.U8) :
@@ -6226,7 +6226,7 @@ def codec.ProtobufStatusCodec.Insts.Up_coreWireWireCodecOwnedStatus.decode_into
     ok (core.result.Result.Err uc, out)
 
 /-- [up_wire_protobuf_core::status::write_details]: loop body 0:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 722:4-731:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 718:4-727:1 -/
 @[rust_loop_body]
 def status.write_details_loop.body
   {T : Type _} (DetailSliceInst : status.DetailSlice T) (details : T)
@@ -6246,7 +6246,7 @@ def status.write_details_loop.body
   else ok (done (some offset, out))
 
 /-- [up_wire_protobuf_core::status::write_details]: loop 0:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 722:4-731:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 718:4-727:1 -/
 @[rust_loop]
 def status.write_details_loop
   {T : Type _} (DetailSliceInst : status.DetailSlice T) (details : T)
@@ -6260,7 +6260,7 @@ def status.write_details_loop
     (out, offset, index)
 
 /-- [up_wire_protobuf_core::status::write_details]:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 714:0-731:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 710:0-727:1 -/
 @[reducible]
 def status.write_details
   {T : Type _} (DetailSliceInst : status.DetailSlice T) (details : T)
@@ -6271,7 +6271,7 @@ def status.write_details
     0#usize
 
 /-- [up_wire_protobuf_core::status::measure_details]: loop body 0:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 702:4-711:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 698:4-707:1 -/
 @[rust_loop_body]
 def status.measure_details_loop.body
   {T : Type _} (DetailSliceInst : status.DetailSlice T) (details : T)
@@ -6290,7 +6290,7 @@ def status.measure_details_loop.body
   else ok (done (core.result.Result.Ok total))
 
 /-- [up_wire_protobuf_core::status::measure_details]: loop 0:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 702:4-711:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 698:4-707:1 -/
 @[rust_loop]
 def status.measure_details_loop
   {T : Type _} (DetailSliceInst : status.DetailSlice T) (details : T)
@@ -6303,7 +6303,7 @@ def status.measure_details_loop
     (total, index)
 
 /-- [up_wire_protobuf_core::status::measure_details]:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 695:0-711:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 691:0-707:1 -/
 @[reducible]
 def status.measure_details
   {T : Type _} (DetailSliceInst : status.DetailSlice T) (details : T)
@@ -6314,7 +6314,7 @@ def status.measure_details
     0#usize
 
 /-- [up_wire_protobuf_core::status::write_detail]:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 667:0-669:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 663:0-665:1 -/
 def status.write_detail
   (detail : Slice Std.U8) (out : Slice Std.U8) (offset : Std.Usize) :
   Result ((Option Std.Usize) × (Slice Std.U8))
@@ -6322,7 +6322,7 @@ def status.write_detail
   message.put_block out offset 26#u8 detail
 
 /-- [up_wire_protobuf_core::status::{impl up_wire_protobuf_core::status::DetailSlice for &'_0 [&'_1 [u8]]}::write_detail_at]:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 686:4-691:5 -/
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 682:4-687:5 -/
 def
   Shared0SliceShared1SliceU8.Insts.Up_wire_protobuf_coreStatusDetailSlice.write_detail_at
   (self : Slice (Slice Std.U8)) (index : Std.Usize) (out : Slice Std.U8)
@@ -6337,7 +6337,7 @@ def
   | some detail => status.write_detail detail out offset
 
 /-- [up_wire_protobuf_core::status::detail_len]:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 627:0-639:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 623:0-635:1 -/
 def status.detail_len
   (detail : Slice Std.U8) (index : Std.Usize) (total : Std.Usize) :
   Result (core.result.Result Std.Usize message.EncodeError)
@@ -6359,7 +6359,7 @@ def status.detail_len
         reason))
 
 /-- [up_wire_protobuf_core::status::{impl up_wire_protobuf_core::status::DetailSlice for &'_0 [&'_1 [u8]]}::detail_len_at]:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 679:4-684:5 -/
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 675:4-680:5 -/
 def
   Shared0SliceShared1SliceU8.Insts.Up_wire_protobuf_coreStatusDetailSlice.detail_len_at
   (self : Slice (Slice Std.U8)) (index : Std.Usize) (total : Std.Usize) :
@@ -6373,7 +6373,7 @@ def
   | some detail => status.detail_len detail index total
 
 /-- Trait implementation: [up_wire_protobuf_core::status::{impl up_wire_protobuf_core::status::DetailSlice for &'_0 [&'_1 [u8]]}]
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 678:0-692:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 674:0-688:1 -/
 @[reducible]
 def Shared0SliceShared1SliceU8.Insts.Up_wire_protobuf_coreStatusDetailSlice :
   status.DetailSlice (Slice (Slice Std.U8)) := {
@@ -6384,7 +6384,7 @@ def Shared0SliceShared1SliceU8.Insts.Up_wire_protobuf_coreStatusDetailSlice :
 }
 
 /-- [up_wire_protobuf_core::status::write_head]:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 643:0-663:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 639:0-659:1 -/
 def status.write_head
   (code : up_core.status.UStatusCode) (text : Option (Slice Std.U8))
   (out : Slice Std.U8) :
@@ -6419,7 +6419,7 @@ def status.write_head
       | some _ => ok (o, out1)
 
 /-- [up_wire_protobuf_core::status::head_len]:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 606:0-623:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 602:0-619:1 -/
 def status.head_len
   (code : up_core.status.UStatusCode) (text : Option (Slice Std.U8)) :
   Result (core.result.Result Std.Usize message.EncodeError)
@@ -6444,7 +6444,7 @@ def status.head_len
       ok (core.result.Result.Ok length1)
 
 /-- [up_wire_protobuf_core::status::encode_status]:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 767:0-795:1
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 763:0-791:1
     Visibility: public -/
 def status.encode_status
   (value : up_core.status.UStatus) (out : Slice Std.U8) :
@@ -7008,7 +7008,7 @@ def codec.OwnedMessage.impl.EMPTY (TOKEN_CAP : Std.Usize) (TRACE_CAP :
   codec.OwnedMessage.impl.empty TOKEN_CAP TRACE_CAP PAYLOAD_CAP
 
 /-- [up_wire_protobuf_core::codec::{up_wire_protobuf_core::codec::OwnedMessage<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>}::attributes]:
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 544:4-546:5
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 545:4-547:5
     Visibility: public -/
 def codec.OwnedMessage.impl.attributes
   {TOKEN_CAP : Std.Usize} {TRACE_CAP : Std.Usize} {PAYLOAD_CAP : Std.Usize}
@@ -7018,7 +7018,7 @@ def codec.OwnedMessage.impl.attributes
   ok self.attributes
 
 /-- [up_wire_protobuf_core::codec::{up_wire_protobuf_core::codec::OwnedMessage<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>}::payload]:
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 550:4-555:5
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 551:4-556:5
     Visibility: public -/
 def codec.OwnedMessage.impl.payload
   {TOKEN_CAP : Std.Usize} {TRACE_CAP : Std.Usize} {PAYLOAD_CAP : Std.Usize}
@@ -7033,7 +7033,7 @@ def codec.OwnedMessage.impl.payload
   else ok none
 
 /-- [up_wire_protobuf_core::codec::{up_wire_protobuf_core::codec::OwnedMessage<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>}::as_umessage]:
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 558:4-563:5
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 559:4-564:5
     Visibility: public -/
 def codec.OwnedMessage.impl.as_umessage
   {TOKEN_CAP : Std.Usize} {TRACE_CAP : Std.Usize} {PAYLOAD_CAP : Std.Usize}
@@ -7046,7 +7046,7 @@ def codec.OwnedMessage.impl.as_umessage
   ok { attributes := (some ur), payload := o }
 
 /-- [up_wire_protobuf_core::codec::{up_wire_protobuf_core::codec::OwnedMessage<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>}::copy_from_umessage]:
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 577:4-603:5
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 578:4-604:5
     Visibility: public -/
 def codec.OwnedMessage.impl.copy_from_umessage
   {TOKEN_CAP : Std.Usize} {TRACE_CAP : Std.Usize} {PAYLOAD_CAP : Std.Usize}
@@ -7162,7 +7162,7 @@ def codec.OwnedMessage.impl.copy_from_umessage
           ok (core.result.Result.Err uc, { self with attributes := u })
 
 /-- [up_wire_protobuf_core::codec::{impl core::cmp::PartialEq<up_wire_protobuf_core::codec::OwnedMessage<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>> for up_wire_protobuf_core::codec::OwnedMessage<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>}::eq]:
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 609:4-614:5
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 610:4-615:5
     Visibility: public -/
 def codec.OwnedMessage.Insts.CoreCmpPartialEqOwnedMessage.eq
   {TOKEN_CAP : Std.Usize} {TRACE_CAP : Std.Usize} {PAYLOAD_CAP : Std.Usize}
@@ -7184,7 +7184,7 @@ def codec.OwnedMessage.Insts.CoreCmpPartialEqOwnedMessage.eq
   else ok false
 
 /-- Trait implementation: [up_wire_protobuf_core::codec::{impl core::cmp::PartialEq<up_wire_protobuf_core::codec::OwnedMessage<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>> for up_wire_protobuf_core::codec::OwnedMessage<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>}]
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 606:0-615:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 607:0-616:1 -/
 @[reducible]
 impl_def codec.OwnedMessage.Insts.CoreCmpPartialEqOwnedMessage (TOKEN_CAP :
   Std.Usize) (TRACE_CAP : Std.Usize) (PAYLOAD_CAP : Std.Usize) :
@@ -7197,7 +7197,7 @@ impl_def codec.OwnedMessage.Insts.CoreCmpPartialEqOwnedMessage (TOKEN_CAP :
 }
 
 /-- Trait implementation: [up_wire_protobuf_core::codec::{impl core::cmp::Eq for up_wire_protobuf_core::codec::OwnedMessage<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>}]
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 617:0-620:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 618:0-621:1 -/
 @[reducible]
 def codec.OwnedMessage.Insts.CoreCmpEq (TOKEN_CAP : Std.Usize) (TRACE_CAP :
   Std.Usize) (PAYLOAD_CAP : Std.Usize) : core.cmp.Eq (codec.OwnedMessage
@@ -7207,7 +7207,7 @@ def codec.OwnedMessage.Insts.CoreCmpEq (TOKEN_CAP : Std.Usize) (TRACE_CAP :
 }
 
 /-- [up_wire_protobuf_core::codec::{impl core::clone::Clone for up_wire_protobuf_core::codec::ProtobufMessageCodec<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>}::clone]:
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 670:15-670:20
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 671:15-671:20
     Visibility: public -/
 def codec.ProtobufMessageCodec.Insts.CoreCloneClone.clone
   {TOKEN_CAP : Std.Usize} {TRACE_CAP : Std.Usize} {PAYLOAD_CAP : Std.Usize}
@@ -7217,7 +7217,7 @@ def codec.ProtobufMessageCodec.Insts.CoreCloneClone.clone
   ok self
 
 /-- Trait implementation: [up_wire_protobuf_core::codec::{impl core::clone::Clone for up_wire_protobuf_core::codec::ProtobufMessageCodec<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>}]
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 670:15-670:20 -/
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 671:15-671:20 -/
 @[reducible]
 def codec.ProtobufMessageCodec.Insts.CoreCloneClone (TOKEN_CAP : Std.Usize)
   (TRACE_CAP : Std.Usize) (PAYLOAD_CAP : Std.Usize) : core.clone.Clone
@@ -7226,7 +7226,7 @@ def codec.ProtobufMessageCodec.Insts.CoreCloneClone (TOKEN_CAP : Std.Usize)
 }
 
 /-- Trait implementation: [up_wire_protobuf_core::codec::{impl core::marker::Copy for up_wire_protobuf_core::codec::ProtobufMessageCodec<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>}]
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 670:9-670:13 -/
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 671:9-671:13 -/
 @[reducible]
 def codec.ProtobufMessageCodec.Insts.CoreMarkerCopy (TOKEN_CAP : Std.Usize)
   (TRACE_CAP : Std.Usize) (PAYLOAD_CAP : Std.Usize) : core.marker.Copy
@@ -7236,7 +7236,7 @@ def codec.ProtobufMessageCodec.Insts.CoreMarkerCopy (TOKEN_CAP : Std.Usize)
 }
 
 /-- [up_wire_protobuf_core::codec::{up_wire_protobuf_core::codec::ProtobufMessageCodec<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>}::new]:
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 690:4-692:5
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 691:4-693:5
     Visibility: public -/
 def codec.ProtobufMessageCodec.impl.new
   (TOKEN_CAP : Std.Usize) (TRACE_CAP : Std.Usize) (PAYLOAD_CAP : Std.Usize)
@@ -7246,7 +7246,7 @@ def codec.ProtobufMessageCodec.impl.new
   ok { descriptor }
 
 /-- [up_wire_protobuf_core::codec::{up_wire_protobuf_core::codec::ProtobufMessageCodec<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>}::CURRENT]
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 684:4-684:64
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 685:4-685:64
     Visibility: public -/
 @[global_simps, irreducible]
 def codec.ProtobufMessageCodec.impl.CURRENT (TOKEN_CAP : Std.Usize) (TRACE_CAP
@@ -7256,7 +7256,7 @@ def codec.ProtobufMessageCodec.impl.CURRENT (TOKEN_CAP : Std.Usize) (TRACE_CAP
     uri.UriDescriptor.Current
 
 /-- [up_wire_protobuf_core::codec::{up_wire_protobuf_core::codec::ProtobufMessageCodec<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>}::PACKED_ADAPTER]
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 687:4-687:77
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 688:4-688:77
     Visibility: public -/
 @[global_simps, irreducible]
 def codec.ProtobufMessageCodec.impl.PACKED_ADAPTER (TOKEN_CAP : Std.Usize)
@@ -7266,7 +7266,7 @@ def codec.ProtobufMessageCodec.impl.PACKED_ADAPTER (TOKEN_CAP : Std.Usize)
     uri.UriDescriptor.PackedAdapter
 
 /-- [up_wire_protobuf_core::codec::{up_wire_protobuf_core::codec::ProtobufMessageCodec<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>}::descriptor]:
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 695:4-697:5
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 696:4-698:5
     Visibility: public -/
 def codec.ProtobufMessageCodec.impl.descriptor
   {TOKEN_CAP : Std.Usize} {TRACE_CAP : Std.Usize} {PAYLOAD_CAP : Std.Usize}
@@ -7276,7 +7276,7 @@ def codec.ProtobufMessageCodec.impl.descriptor
   ok self.descriptor
 
 /-- [up_wire_protobuf_core::codec::{impl core::cmp::PartialEq<up_wire_protobuf_core::codec::ProtobufMessageCodec<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>> for up_wire_protobuf_core::codec::ProtobufMessageCodec<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>}::eq]:
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 703:4-705:5
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 704:4-706:5
     Visibility: public -/
 def codec.ProtobufMessageCodec.Insts.CoreCmpPartialEqProtobufMessageCodec.eq
   {TOKEN_CAP : Std.Usize} {TRACE_CAP : Std.Usize} {PAYLOAD_CAP : Std.Usize}
@@ -7288,7 +7288,7 @@ def codec.ProtobufMessageCodec.Insts.CoreCmpPartialEqProtobufMessageCodec.eq
     other.descriptor
 
 /-- Trait implementation: [up_wire_protobuf_core::codec::{impl core::cmp::PartialEq<up_wire_protobuf_core::codec::ProtobufMessageCodec<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>> for up_wire_protobuf_core::codec::ProtobufMessageCodec<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>}]
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 700:0-706:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 701:0-707:1 -/
 @[reducible]
 impl_def codec.ProtobufMessageCodec.Insts.CoreCmpPartialEqProtobufMessageCodec
   (TOKEN_CAP : Std.Usize) (TRACE_CAP : Std.Usize) (PAYLOAD_CAP : Std.Usize) :
@@ -7303,7 +7303,7 @@ impl_def codec.ProtobufMessageCodec.Insts.CoreCmpPartialEqProtobufMessageCodec
 }
 
 /-- Trait implementation: [up_wire_protobuf_core::codec::{impl core::cmp::Eq for up_wire_protobuf_core::codec::ProtobufMessageCodec<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>}]
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 708:0-711:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 709:0-712:1 -/
 @[reducible]
 def codec.ProtobufMessageCodec.Insts.CoreCmpEq (TOKEN_CAP : Std.Usize)
   (TRACE_CAP : Std.Usize) (PAYLOAD_CAP : Std.Usize) : core.cmp.Eq
@@ -7314,7 +7314,7 @@ def codec.ProtobufMessageCodec.Insts.CoreCmpEq (TOKEN_CAP : Std.Usize)
 }
 
 /-- [up_wire_protobuf_core::codec::{impl up_core::wire::WireCodec<up_wire_protobuf_core::codec::OwnedMessage<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>> for up_wire_protobuf_core::codec::ProtobufMessageCodec<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>}::decode_into]:
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 749:4-784:5
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 750:4-785:5
     Visibility: public -/
 def
   codec.ProtobufMessageCodec.Insts.Up_coreWireWireCodecOwnedMessage.decode_into
@@ -7388,7 +7388,7 @@ def
     ok (core.result.Result.Err uc, out)
 
 /-- [up_wire_protobuf_core::codec::{impl up_core::wire::WireCodec<up_wire_protobuf_core::codec::OwnedMessage<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>> for up_wire_protobuf_core::codec::ProtobufMessageCodec<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>}::encode]:
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 732:4-747:5
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 733:4-748:5
     Visibility: public -/
 def codec.ProtobufMessageCodec.Insts.Up_coreWireWireCodecOwnedMessage.encode
   {TOKEN_CAP : Std.Usize} {TRACE_CAP : Std.Usize} {PAYLOAD_CAP : Std.Usize}
@@ -7412,7 +7412,7 @@ def codec.ProtobufMessageCodec.Insts.Up_coreWireWireCodecOwnedMessage.encode
     ok (core.result.Result.Err uc, out)
 
 /-- [up_wire_protobuf_core::codec::{impl up_core::wire::WireCodec<up_wire_protobuf_core::codec::OwnedMessage<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>> for up_wire_protobuf_core::codec::ProtobufMessageCodec<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>}::wire_format]:
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 728:4-730:5
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 729:4-731:5
     Visibility: public -/
 def
   codec.ProtobufMessageCodec.Insts.Up_coreWireWireCodecOwnedMessage.wire_format
@@ -7423,7 +7423,7 @@ def
   ok codec.PROTOBUF_WIRE_FORMAT_ID
 
 /-- Trait implementation: [up_wire_protobuf_core::codec::{impl up_core::wire::WireCodec<up_wire_protobuf_core::codec::OwnedMessage<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>> for up_wire_protobuf_core::codec::ProtobufMessageCodec<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>}]
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 723:0-785:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 724:0-786:1 -/
 @[reducible]
 def codec.ProtobufMessageCodec.Insts.Up_coreWireWireCodecOwnedMessage
   (TOKEN_CAP : Std.Usize) (TRACE_CAP : Std.Usize) (PAYLOAD_CAP : Std.Usize) :
@@ -7562,7 +7562,7 @@ def status.StatusFields.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- [up_wire_protobuf_core::status::find_detail]: loop body 0:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 346:4-365:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 342:4-361:1 -/
 @[rust_loop_body]
 def status.find_detail_loop.body
   (bytes : Slice Std.U8) (cursor : Std.Usize) :
@@ -7596,7 +7596,7 @@ def status.find_detail_loop.body
         | core.result.Result.Err _ => ok (done none)
 
 /-- [up_wire_protobuf_core::status::find_detail]: loop 0:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 346:4-365:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 342:4-361:1 -/
 @[rust_loop]
 def status.find_detail_loop
   (bytes : Slice Std.U8) (cursor : Std.Usize) :
@@ -7607,7 +7607,7 @@ def status.find_detail_loop
     cursor
 
 /-- [up_wire_protobuf_core::status::find_detail]:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 344:0-365:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 340:0-361:1 -/
 @[reducible]
 def status.find_detail
   (bytes : Slice Std.U8) (offset : Std.Usize) :
@@ -7616,7 +7616,7 @@ def status.find_detail
   status.find_detail_loop bytes offset
 
 /-- [up_wire_protobuf_core::status::next_detail]:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 369:0-377:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 365:0-373:1 -/
 def status.next_detail
   (bytes : Slice Std.U8) (offset : Std.Usize) :
   Result (Option ((Slice Std.U8) × Std.Usize))
@@ -7782,7 +7782,7 @@ def status.DecodedStatus.impl.to_status
          ok (none, slots1)
 
 /-- [up_wire_protobuf_core::status::details_iter_eq]: loop body 0:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 218:4-237:5 -/
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 218:4-233:5 -/
 @[rust_loop_body]
 def status.details_iter_eq_loop.body
   (left : Slice Std.U8) (right : Slice Std.U8) (remaining : Std.Usize)
@@ -7814,7 +7814,7 @@ def status.details_iter_eq_loop.body
   else ok (done equal)
 
 /-- [up_wire_protobuf_core::status::details_iter_eq]: loop 0:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 218:4-237:5 -/
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 218:4-233:5 -/
 @[rust_loop]
 def status.details_iter_eq_loop
   (left : Slice Std.U8) (right : Slice Std.U8) (remaining : Std.Usize)
@@ -7828,7 +7828,7 @@ def status.details_iter_eq_loop
     (remaining, left_offset, right_offset, equal)
 
 /-- [up_wire_protobuf_core::status::details_iter_eq]:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 213:0-239:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 213:0-235:1 -/
 @[reducible]
 def status.details_iter_eq
   (left : Slice Std.U8) (right : Slice Std.U8) (count : Std.Usize) :
@@ -7837,7 +7837,7 @@ def status.details_iter_eq
   status.details_iter_eq_loop left right count 0#usize 0#usize true
 
 /-- [up_wire_protobuf_core::status::{impl core::cmp::PartialEq<up_wire_protobuf_core::status::DecodedStatus<'_0>> for up_wire_protobuf_core::status::DecodedStatus<'_0>}::eq]:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 242:4-247:5
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 238:4-243:5
     Visibility: public -/
 def status.DecodedStatus.Insts.CoreCmpPartialEqDecodedStatus.eq
   (self : status.DecodedStatus) (other : status.DecodedStatus) :
@@ -7863,7 +7863,7 @@ def status.DecodedStatus.Insts.CoreCmpPartialEqDecodedStatus.eq
   else ok false
 
 /-- Trait implementation: [up_wire_protobuf_core::status::{impl core::cmp::PartialEq<up_wire_protobuf_core::status::DecodedStatus<'_0>> for up_wire_protobuf_core::status::DecodedStatus<'_0>}]
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 241:0-248:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 237:0-244:1 -/
 @[reducible]
 impl_def status.DecodedStatus.Insts.CoreCmpPartialEqDecodedStatus :
   core.cmp.PartialEq status.DecodedStatus status.DecodedStatus := {
@@ -7873,7 +7873,7 @@ impl_def status.DecodedStatus.Insts.CoreCmpPartialEqDecodedStatus :
 }
 
 /-- Trait implementation: [up_wire_protobuf_core::status::{impl core::cmp::Eq for up_wire_protobuf_core::status::DecodedStatus<'_0>}]
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 250:0-250:32 -/
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 246:0-246:32 -/
 @[reducible]
 def status.DecodedStatus.Insts.CoreCmpEq : core.cmp.Eq status.DecodedStatus
   := {
@@ -7881,7 +7881,7 @@ def status.DecodedStatus.Insts.CoreCmpEq : core.cmp.Eq status.DecodedStatus
 }
 
 /-- [up_wire_protobuf_core::status::{impl core::clone::Clone for up_wire_protobuf_core::status::StatusDetails<'a>}::clone]:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 268:9-268:14
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 264:9-264:14
     Visibility: public -/
 def status.StatusDetails.Insts.CoreCloneClone.clone
   (self : status.StatusDetails) : Result status.StatusDetails := do
@@ -7891,7 +7891,7 @@ def status.StatusDetails.Insts.CoreCloneClone.clone
   ok { input := s, offset := i, remaining := i1 }
 
 /-- Trait implementation: [up_wire_protobuf_core::status::{impl core::clone::Clone for up_wire_protobuf_core::status::StatusDetails<'a>}]
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 268:9-268:14 -/
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 264:9-264:14 -/
 @[reducible]
 def status.StatusDetails.Insts.CoreCloneClone : core.clone.Clone
   status.StatusDetails := {
@@ -7899,7 +7899,7 @@ def status.StatusDetails.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- [up_wire_protobuf_core::status::{up_wire_protobuf_core::status::StatusDetails<'a>}::next_item]:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 280:4-291:5
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 276:4-287:5
     Visibility: public -/
 def status.StatusDetails.impl.next_item
   (self : status.StatusDetails) :
@@ -7917,14 +7917,14 @@ def status.StatusDetails.impl.next_item
       ok (some detail, { self with offset := stop, remaining := i })
 
 /-- [up_wire_protobuf_core::status::{up_wire_protobuf_core::status::StatusDetails<'a>}::remaining]:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 295:4-297:5
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 291:4-293:5
     Visibility: public -/
 def status.StatusDetails.impl.remaining
   (self : status.StatusDetails) : Result Std.Usize := do
   ok self.remaining
 
 /-- [up_wire_protobuf_core::status::{up_wire_protobuf_core::status::StatusDetails<'a>}::size_hint_bounds]:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 301:4-303:5
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 297:4-299:5
     Visibility: public -/
 def status.StatusDetails.impl.size_hint_bounds
   (self : status.StatusDetails) :

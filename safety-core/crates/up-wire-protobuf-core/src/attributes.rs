@@ -405,6 +405,7 @@ pub struct DecodedMessage<'a> {
 
 impl<'a> DecodedMessage<'a> {
     /// Borrow the decoded `UAttributes` header.
+    #[must_use]
     pub const fn attributes(&self) -> &DecodedAttributes<'a> {
         &self.attributes
     }
