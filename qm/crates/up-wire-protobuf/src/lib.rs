@@ -1,21 +1,27 @@
 // SPDX-License-Identifier: Apache-2.0
 //! QM Protobuf [`up_rust::AttributesCodec`] adapter over the proved `#![no_std]`
-//! [`up_wire_protobuf_core::ProtobufAttributesCodec`].
+//! [`up_wire_protobuf_core`] borrowed `UAttributes` codecs.
 //!
 //! > `PRODUCTION = NO-GO` · `SILICON_QUALIFICATION = NO-GO` · `ASIL-B = NO-GO`
 //! > `QEMU_EMULATED_ONLY` · `PRODUCT_QUALIFICATION_PASS = false`
 //!
-//! `up-wire-protobuf` bridges hosted `std` [`up_rust::UAttributes`] headers to the allocation-free
-//! safety-core protobuf codec without duplicating wire logic. [`ProtobufAttributesCodec`]
-//! implements [`up_rust::WireEncoder<up_rust::UAttributes>`] and
+//! `up-wire-protobuf` bridges hosted `std` [`up_rust::UAttributes`] headers directly to the
+//! allocation-free safety-core borrowed encoders and decoders
+//! ([`up_wire_protobuf_core::encode_uattributes`] and
+//! [`up_wire_protobuf_core::decode_uattributes`]) without duplicating wire logic or staging
+//! credentials in temporary stack buffers. [`ProtobufAttributesCodec`] implements
+//! [`up_rust::WireEncoder<up_rust::UAttributes>`] and
 //! [`up_rust::WireDecoder<up_rust::UAttributes>`], which satisfies [`up_rust::AttributesCodec`] via
 //! `up-rust`'s blanket implementation and can be passed directly as `Arc<dyn AttributesCodec>` to
 //! wire-agnostic transports.
 //!
 //! Every decoded header is validated against both uProtocol header rules and QM
 //! [`up_rust::AuthToken`] validation rules (length `1..=4096`, strict UTF-8, no control or
-//! bidirectional-control characters, no leading or trailing whitespace). Invalid tokens and
-//! oversized fields are refused fail-closed and are never silently dropped or truncated.
+//! bidirectional-control characters, no leading or trailing whitespace). Protobuf string fields
+//! are UTF-8 checked on every wire occurrence and merged with last-value-wins semantics; the final
+//! decoded token and traceparent are checked against the 4,096-byte QM limits and policy rules,
+//! and invalid or oversized effective values are refused fail-closed and are never silently dropped
+//! or truncated.
 //!
 //! ```
 //! use std::sync::Arc;
@@ -46,17 +52,14 @@
 //! ```
 #![forbid(unsafe_code)]
 
-use up_rust::up_core::{self, UAttributes as CoreAttributes, WireCodec};
+use up_rust::up_core;
 use up_rust::{
     MAX_TOKEN_BYTES, MAX_TRACEPARENT_LEN, UAttributes, UCode, UStatus, UStatusCode, WireDecoder,
     WireEncoder, WireFormatId,
 };
+use up_wire_protobuf_core::{decode_uattributes, encode_uattributes};
 
-pub use up_wire_protobuf_core;
 pub use up_wire_protobuf_core::{PROTOBUF_WIRE_FORMAT_ID, UriDescriptor};
-
-type CoreAttributesCodec =
-    up_wire_protobuf_core::ProtobufAttributesCodec<MAX_TOKEN_BYTES, MAX_TRACEPARENT_LEN>;
 
 /// Upper bound on encoded `UAttributes` fixed fields (tags `1..=9` and `12`):
 /// - `id` (field 1): `1 + 1 + 18` (`MAX_UUID_LEN`) = `20`
@@ -77,15 +80,6 @@ const MAX_FIXED_FIELDS_LEN: usize = 387;
 /// varint for any protobuf `< 2^31` byte string.
 const MAX_TEXT_FIELD_OVERHEAD: usize = 6;
 
-/// RAII staging header that logically clears credential and traceparent storage on drop.
-struct CoreHeaderGuard(CoreAttributes<MAX_TOKEN_BYTES, MAX_TRACEPARENT_LEN>);
-
-impl Drop for CoreHeaderGuard {
-    fn drop(&mut self) {
-        self.0.clear();
-    }
-}
-
 fn max_encoded_len(value: &UAttributes) -> Option<usize> {
     let token_len = value.token().map_or(0, <[u8]>::len);
     let trace_len = value.traceparent().map_or(0, <[u8]>::len);
@@ -94,6 +88,12 @@ fn max_encoded_len(value: &UAttributes) -> Option<usize> {
         .checked_add(MAX_TEXT_FIELD_OVERHEAD)?
         .checked_add(trace_len)?
         .checked_add(MAX_TEXT_FIELD_OVERHEAD)
+}
+
+fn wipe_slice(bytes: &mut [u8]) {
+    bytes.fill(0);
+    let _ = core::hint::black_box(&mut *bytes);
+    core::sync::atomic::compiler_fence(core::sync::atomic::Ordering::SeqCst);
 }
 
 fn status_from_core_code(code: UStatusCode) -> UStatus {
@@ -109,9 +109,10 @@ fn status_from_core_code(code: UStatusCode) -> UStatus {
     UStatus::fail(code, message)
 }
 
-/// Hosted QM Protobuf codec for [`up_rust::UAttributes`], wrapping the proved safety-core
-/// [`up_wire_protobuf_core::ProtobufAttributesCodec`] at full QM credential and traceparent bounds
-/// (`4,096` bytes each).
+/// Hosted QM Protobuf codec for [`up_rust::UAttributes`], delegating directly to the proved
+/// safety-core borrowed [`up_wire_protobuf_core::encode_uattributes`] and
+/// [`up_wire_protobuf_core::decode_uattributes`] codecs at full QM credential and traceparent
+/// bounds (`4,096` bytes each).
 ///
 /// Implements [`WireEncoder<UAttributes>`] and [`WireDecoder<UAttributes>`], automatically
 /// satisfying [`up_rust::AttributesCodec`].
@@ -123,7 +124,7 @@ fn status_from_core_code(code: UStatusCode) -> UStatus {
 #[must_use]
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
 pub struct ProtobufAttributesCodec {
-    inner: CoreAttributesCodec,
+    descriptor: UriDescriptor,
 }
 
 impl ProtobufAttributesCodec {
@@ -135,14 +136,12 @@ impl ProtobufAttributesCodec {
 
     /// Constructs a QM `UAttributes` codec bound to an explicit [`UriDescriptor`].
     pub const fn new(descriptor: UriDescriptor) -> Self {
-        Self {
-            inner: CoreAttributesCodec::new(descriptor),
-        }
+        Self { descriptor }
     }
 
     /// Returns the explicit [`UriDescriptor`] configured for this codec.
     pub const fn descriptor(self) -> UriDescriptor {
-        self.inner.descriptor()
+        self.descriptor
     }
 
     /// Returns the Protobuf [`WireFormatId`] (`WireFormatId(2)`).
@@ -159,14 +158,12 @@ impl Default for ProtobufAttributesCodec {
 
 impl WireEncoder<UAttributes> for ProtobufAttributesCodec {
     fn encode(&self, value: &UAttributes, out: &mut Vec<u8>) -> Result<(), UStatus> {
-        if self.inner.descriptor() == UriDescriptor::PackedAdapter {
+        if self.descriptor == UriDescriptor::PackedAdapter {
             return Err(status_from_core_code(UStatusCode::UNIMPLEMENTED));
         }
 
         value.validate(value.encoding().is_some())?;
-
-        let mut core = CoreHeaderGuard(CoreAttributes::EMPTY);
-        core.0.copy_from_raw_ref(&value.as_attributes_ref())?;
+        let view = value.as_attributes_ref();
 
         let prev_len = out.len();
         let Some(room) = max_encoded_len(value) else {
@@ -181,6 +178,12 @@ impl WireEncoder<UAttributes> for ProtobufAttributesCodec {
                 "output buffer length overflow while encoding protobuf UAttributes",
             ));
         };
+        if out.try_reserve(room).is_err() {
+            return Err(UStatus::fail(
+                UCode::ResourceExhausted,
+                "output buffer allocation failed while encoding protobuf UAttributes",
+            ));
+        }
         out.resize(grown_len, 0);
         let Some(dst) = out.get_mut(prev_len..) else {
             out.truncate(prev_len);
@@ -190,10 +193,10 @@ impl WireEncoder<UAttributes> for ProtobufAttributesCodec {
             ));
         };
 
-        match self.inner.encode(&core.0, dst) {
+        match encode_uattributes(&view, dst) {
             Ok(written) => {
                 let Some(final_len) = prev_len.checked_add(written) else {
-                    dst.fill(0);
+                    wipe_slice(dst);
                     out.truncate(prev_len);
                     return Err(UStatus::fail(
                         UCode::Internal,
@@ -203,10 +206,10 @@ impl WireEncoder<UAttributes> for ProtobufAttributesCodec {
                 out.truncate(final_len);
                 Ok(())
             }
-            Err(code) => {
-                dst.fill(0);
+            Err(error) => {
+                wipe_slice(dst);
                 out.truncate(prev_len);
-                Err(status_from_core_code(code))
+                Err(status_from_core_code(error.to_status_code()))
             }
         }
     }
@@ -214,11 +217,21 @@ impl WireEncoder<UAttributes> for ProtobufAttributesCodec {
 
 impl WireDecoder<UAttributes> for ProtobufAttributesCodec {
     fn decode(&self, bytes: &[u8]) -> Result<UAttributes, UStatus> {
-        let mut core = CoreHeaderGuard(CoreAttributes::EMPTY);
-        self.inner
-            .decode_into(bytes, &mut core.0)
-            .map_err(status_from_core_code)?;
-        let attrs = UAttributes::try_from(&core.0)?;
+        let decoded = decode_uattributes(self.descriptor, bytes)
+            .map_err(|error| status_from_core_code(error.to_status_code()))?;
+        let view = decoded
+            .as_attributes_ref()
+            .map_err(|error| status_from_core_code(error.to_status_code()))?;
+        if view
+            .token
+            .is_some_and(|token| token.len() > MAX_TOKEN_BYTES)
+            || view
+                .traceparent
+                .is_some_and(|traceparent| traceparent.len() > MAX_TRACEPARENT_LEN)
+        {
+            return Err(status_from_core_code(UStatusCode::RESOURCE_EXHAUSTED));
+        }
+        let attrs = UAttributes::try_from(&view)?;
         Ok(attrs)
     }
 }

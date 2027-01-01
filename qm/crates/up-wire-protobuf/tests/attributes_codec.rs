@@ -548,3 +548,178 @@ fn decode_enforces_wire_structural_bounds_and_packed_adapter_migration() -> Test
     assert_eq!(codec.decode(&canonical), Ok(decoded));
     Ok(())
 }
+
+fn append_wire_string_field(out: &mut Vec<u8>, tag_byte: u8, bytes: &[u8]) -> TestResult {
+    out.push(tag_byte);
+    let len = u64::try_from(bytes.len())?;
+    let (varint, vlen) = up_wire_protobuf_core::write_varint(len);
+    out.extend_from_slice(varint.get(..vlen).ok_or("varint slice")?);
+    out.extend_from_slice(bytes);
+    Ok(())
+}
+
+#[test]
+fn decode_preserves_capacity_resource_exhausted_and_rejected_credential_paths() -> TestResult {
+    let codec = ProtobufAttributesCodec::CURRENT;
+    let id = v7(0x0190_e4c3_1a2b, 77);
+    let reply = make_uri("vcu-caller", 0x10A, 1, 0)?;
+    let method = make_uri("vcu-svc", 0x20B, 1, 5)?;
+    let topic = make_uri("vcu-1", 0x10AB, 1, 0x8001)?;
+    let base_request = UAttributesRef::request_typed(
+        id,
+        ReplyAddress::new(&reply)?,
+        MethodAddress::new(&method)?,
+        TtlMs::new(5_000).ok_or("non-zero ttl")?,
+    )?;
+    let base_wire = encode_core_ref(&base_request)?;
+
+    // 1. Exact 4,096-byte token and traceparent boundaries succeed and round-trip.
+    let exact_token = vec![b't'; MAX_TOKEN_BYTES];
+    let mut exact_trace = b"01-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01-".to_vec();
+    exact_trace.resize(MAX_TRACEPARENT_LEN, b'z');
+    let exact_req = base_request
+        .clone()
+        .with_token(&exact_token)
+        .with_traceparent(&exact_trace);
+    let exact_wire = encode_core_ref(&exact_req)?;
+    let decoded_exact = codec.decode(&exact_wire)?;
+    assert_eq!(decoded_exact.token(), Some(exact_token.as_slice()));
+    assert_eq!(decoded_exact.traceparent(), Some(exact_trace.as_slice()));
+    let mut reencoded_exact = Vec::new();
+    codec.encode(&decoded_exact, &mut reencoded_exact)?;
+    assert_eq!(reencoded_exact, exact_wire);
+
+    // 2. Oversized (4,097-byte) token returns `RESOURCE_EXHAUSTED` before hosted import, even when
+    //    the token bytes also violate AuthToken policy or appear on a non-Request header.
+    let mut oversized_policy_bad_token = b"bad\ntoken".to_vec();
+    oversized_policy_bad_token.resize(MAX_TOKEN_BYTES.saturating_add(1), b'x');
+    let req_oversized_bad = base_request.clone().with_token(&oversized_policy_bad_token);
+    assert_eq!(
+        codec
+            .decode(&encode_core_ref(&req_oversized_bad)?)
+            .err()
+            .and_then(|err| err.canonical_code()),
+        Some(UCode::ResourceExhausted)
+    );
+
+    let pub_oversized_token = UAttributesRef::publish(id, TopicAddress::new(&topic)?)?
+        .with_token(&oversized_policy_bad_token);
+    assert_eq!(
+        codec
+            .decode(&encode_core_ref(&pub_oversized_token)?)
+            .err()
+            .and_then(|err| err.canonical_code()),
+        Some(UCode::ResourceExhausted)
+    );
+
+    // 3. Oversized (4,097-byte) traceparent returns `RESOURCE_EXHAUSTED` before hosted import,
+    //    even if syntactically invalid W3C traceparent.
+    let oversized_bad_trace = vec![b'x'; MAX_TRACEPARENT_LEN.saturating_add(1)];
+    let pub_oversized_bad_trace = UAttributesRef::publish(id, TopicAddress::new(&topic)?)?
+        .with_traceparent(&oversized_bad_trace);
+    assert_eq!(
+        codec
+            .decode(&encode_core_ref(&pub_oversized_bad_trace)?)
+            .err()
+            .and_then(|err| err.canonical_code()),
+        Some(UCode::ResourceExhausted)
+    );
+
+    // 4. Repeated field 10 (`token`) follows protobuf last-value-wins semantics after per-occurrence
+    //    strict UTF-8 checks:
+    //    (a) oversized or policy-invalid earlier token superseded by valid final token succeeds.
+    let mut superseded_oversized = base_wire.clone();
+    append_wire_string_field(&mut superseded_oversized, 0x52, &oversized_policy_bad_token)?;
+    append_wire_string_field(&mut superseded_oversized, 0x52, b"Bearer final.valid.token")?;
+    let decoded_superseded = codec.decode(&superseded_oversized)?;
+    assert_eq!(
+        decoded_superseded.token(),
+        Some(&b"Bearer final.valid.token"[..])
+    );
+
+    //    (b) valid earlier token superseded by policy-invalid final token fails with INVALID_ARGUMENT.
+    let mut final_invalid = base_wire.clone();
+    append_wire_string_field(&mut final_invalid, 0x52, b"Bearer first.valid.token")?;
+    append_wire_string_field(&mut final_invalid, 0x52, b"bad\nfinal")?;
+    assert_eq!(
+        codec
+            .decode(&final_invalid)
+            .err()
+            .and_then(|err| err.canonical_code()),
+        Some(UCode::InvalidArgument)
+    );
+
+    //    (c) valid earlier token superseded by 4,097-byte final token fails with RESOURCE_EXHAUSTED.
+    let mut final_oversized = base_wire.clone();
+    append_wire_string_field(&mut final_oversized, 0x52, b"Bearer first.valid.token")?;
+    append_wire_string_field(&mut final_oversized, 0x52, &oversized_policy_bad_token)?;
+    assert_eq!(
+        codec
+            .decode(&final_oversized)
+            .err()
+            .and_then(|err| err.canonical_code()),
+        Some(UCode::ResourceExhausted)
+    );
+
+    //    (d) invalid UTF-8 earlier token is still refused fail-closed even when superseded.
+    let mut invalid_utf8_then_valid = base_wire;
+    append_wire_string_field(&mut invalid_utf8_then_valid, 0x52, &[0xFF, 0xFE])?;
+    append_wire_string_field(&mut invalid_utf8_then_valid, 0x52, b"Bearer valid.after")?;
+    assert_eq!(
+        codec
+            .decode(&invalid_utf8_then_valid)
+            .err()
+            .and_then(|err| err.canonical_code()),
+        Some(UCode::InvalidArgument)
+    );
+
+    // 5. PackedAdapter decode enforces identical rejected-credential and 4,096-byte bounds.
+    let mut id_wire = [0u8; 20];
+    let id_len = up_wire_protobuf_core::encode_uuid(&id, &mut id_wire)?;
+    let mut packed_req_base = Vec::new();
+    packed_req_base.push(0x0A); // id
+    packed_req_base.push(u8::try_from(id_len)?);
+    packed_req_base.extend_from_slice(id_wire.get(..id_len).ok_or("uuid slice")?);
+    packed_req_base.extend_from_slice(&[0x10, 0x03]); // type = Request (3)
+    let packed_reply = [
+        0x0A, 0x03, b'v', b'c', b'u', // authority="vcu"
+        0x10, 0x81, 0x80, 0x08, // packed ue_id
+        0x18, 0x01, // major = 1
+        0x20, 0x00, // resource = 0 (ReplyAddress)
+    ];
+    packed_req_base.push(0x1A); // source
+    packed_req_base.push(u8::try_from(packed_reply.len())?);
+    packed_req_base.extend_from_slice(&packed_reply);
+    let packed_method = [
+        0x0A, 0x03, b's', b'v', b'c', // authority="svc"
+        0x10, 0x82, 0x80, 0x08, // packed ue_id
+        0x18, 0x01, // major = 1
+        0x20, 0x07, // resource = 7 (MethodAddress)
+    ];
+    packed_req_base.push(0x22); // sink
+    packed_req_base.push(u8::try_from(packed_method.len())?);
+    packed_req_base.extend_from_slice(&packed_method);
+    packed_req_base.extend_from_slice(&[0x28, 0x05]); // priority = CS4 (5)
+    packed_req_base.extend_from_slice(&[0x30, 0xE8, 0x07]); // ttl = 1000
+
+    let mut packed_bad_tok = packed_req_base.clone();
+    append_wire_string_field(&mut packed_bad_tok, 0x52, b"bad\ntoken")?;
+    assert_eq!(
+        ProtobufAttributesCodec::PACKED_ADAPTER
+            .decode(&packed_bad_tok)
+            .err()
+            .and_then(|err| err.canonical_code()),
+        Some(UCode::InvalidArgument)
+    );
+
+    let mut packed_over_tok = packed_req_base;
+    append_wire_string_field(&mut packed_over_tok, 0x52, &oversized_policy_bad_token)?;
+    assert_eq!(
+        ProtobufAttributesCodec::PACKED_ADAPTER
+            .decode(&packed_over_tok)
+            .err()
+            .and_then(|err| err.canonical_code()),
+        Some(UCode::ResourceExhausted)
+    );
+    Ok(())
+}
