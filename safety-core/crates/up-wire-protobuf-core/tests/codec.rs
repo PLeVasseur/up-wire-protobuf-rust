@@ -1,14 +1,17 @@
 // SPDX-License-Identifier: Apache-2.0
 //! `up_core::WireCodec` composition tests with `encode_framed`, `decode_framed`, and `NoEnvelope`.
 
+use up_core::time::TtlMs;
 use up_core::wire::{decode_framed, encode_framed};
 use up_core::{
-    AuthorityName, EntityId, NoEnvelope, UCode, UStatus, UStatusCode, UUri, WireCodec,
+    AuthorityName, EncodingId, EntityId, MethodAddress, NoEnvelope, ReplyAddress, TopicAddress,
+    UAttributes, UAttributesRef, UCode, UMessage, UPriority, UStatus, UStatusCode, UUri, WireCodec,
     WireEnvelope, UUID,
 };
 use up_wire_protobuf_core::{
-    encode_status, OwnedStatus, ProtobufStatusCodec, ProtobufUUriCodec, ProtobufUuidCodec,
-    UriDescriptor, MAX_UUID_LEN, MAX_UURI_LEN, PROTOBUF_WIRE_FORMAT_ID,
+    encode_status, OwnedMessage, OwnedStatus, ProtobufAttributesCodec, ProtobufMessageCodec,
+    ProtobufStatusCodec, ProtobufUUriCodec, ProtobufUuidCodec, UriDescriptor, MAX_UUID_LEN,
+    MAX_UURI_LEN, PROTOBUF_WIRE_FORMAT_ID,
 };
 
 #[test]
@@ -323,4 +326,190 @@ fn uuri_codec_packed_adapter_and_refusal_atomicity() {
         Err(UStatusCode::RESOURCE_EXHAUSTED)
     );
     assert!(short.iter().all(|b| *b == 0));
+}
+
+#[test]
+fn attributes_codec_round_trips_and_enforces_bounds_atomically() {
+    let codec = ProtobufAttributesCodec::<32, 64>::CURRENT;
+    assert_eq!(codec.wire_format(), PROTOBUF_WIRE_FORMAT_ID);
+    assert_eq!(codec.descriptor(), UriDescriptor::Current);
+    assert_eq!(
+        codec,
+        ProtobufAttributesCodec::<32, 64>::new(UriDescriptor::Current)
+    );
+    assert_ne!(codec, ProtobufAttributesCodec::<32, 64>::PACKED_ADAPTER);
+
+    let id = UUID::from_words(0x0190_e4c3_1a2b_7c3d, 0x8e4f_5a6b_7c8d_9e0f);
+    let reply = UUri::local(0x10A, 1, 1, 0).expect("reply");
+    let method = UUri::local(0x20B, 2, 1, 5).expect("method");
+    let trace = b"00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01";
+    let view = UAttributesRef::request_typed(
+        id,
+        ReplyAddress::new(&reply).expect("reply"),
+        MethodAddress::new(&method).expect("method"),
+        TtlMs::new(2500).expect("ttl"),
+    )
+    .expect("request")
+    .with_priority(UPriority::CS6)
+    .with_permission_level(4)
+    .with_token(b"bearer-xyz")
+    .with_traceparent(trace)
+    .with_encoding(EncodingId(2));
+
+    let mut owned = UAttributes::<32, 64>::EMPTY;
+    owned.copy_from_raw_ref(&view).expect("fits");
+
+    let mut wire = [0xA5u8; 256];
+    let written = encode_framed(&codec, &NoEnvelope, &owned, &mut wire).expect("encodes");
+    assert!(wire[written..].iter().all(|&b| b == 0));
+
+    let mut decoded = UAttributes::<32, 64>::EMPTY;
+    assert_eq!(
+        decode_framed(&codec, &NoEnvelope, &wire[..written], &mut decoded),
+        Ok(())
+    );
+    assert_eq!(decoded, owned);
+
+    // Outer envelope round-trip (simulating up-wire-e2e).
+    let mut e2e = [0xA5u8; 256];
+    let e2e_len = encode_framed(&codec, &TestXorEnvelope, &owned, &mut e2e).expect("e2e encodes");
+    assert_eq!(e2e_len, written + 3);
+    let mut e2e_out = UAttributes::<32, 64>::EMPTY;
+    assert_eq!(
+        decode_framed(&codec, &TestXorEnvelope, &e2e[..e2e_len], &mut e2e_out),
+        Ok(())
+    );
+    assert_eq!(e2e_out, owned);
+
+    // PackedAdapter refuses encode with UNIMPLEMENTED and decodes Stage-5 nested URIs.
+    let packed = ProtobufAttributesCodec::<32, 64>::PACKED_ADAPTER;
+    assert_eq!(
+        encode_framed(&packed, &NoEnvelope, &owned, &mut wire),
+        Err(UStatusCode::UNIMPLEMENTED)
+    );
+    assert!(wire.iter().all(|&b| b == 0));
+
+    let stage5_attr = [
+        0x10, 0x01, // Publish
+        0x1A, 0x0A, 0x0A, 0x00, 0x10, 0x81, 0x80, 0x04, 0x18, 0x01, 0x20, 0x00,
+    ];
+    let mut packed_out = UAttributes::<32, 64>::EMPTY;
+    assert_eq!(
+        decode_framed(&packed, &NoEnvelope, &stage5_attr, &mut packed_out),
+        Ok(())
+    );
+    assert_eq!(packed_out.kind(), Some(up_core::UMessageType::Publish));
+    assert_eq!(
+        packed_out.source(),
+        Some(&UUri::local(1, 1, 1, 0).expect("valid"))
+    );
+
+    // Refusals leave `out` untouched: unknown message type -> INVALID_ARGUMENT; token overflow -> RESOURCE_EXHAUSTED.
+    let mut sentinel = UAttributes::<4, 4>::EMPTY;
+    sentinel
+        .copy_from_raw_ref(&UAttributesRef::empty().with_ttl(77))
+        .expect("fits");
+    let small = ProtobufAttributesCodec::<4, 4>::CURRENT;
+    assert_eq!(
+        decode_framed(&small, &NoEnvelope, &[0x10, 99], &mut sentinel),
+        Err(UStatusCode::INVALID_ARGUMENT)
+    );
+    assert_eq!(sentinel.ttl(), 77);
+    assert_eq!(
+        decode_framed(&small, &NoEnvelope, b"\x52\x05hello", &mut sentinel),
+        Err(UStatusCode::RESOURCE_EXHAUSTED)
+    );
+    assert_eq!(sentinel.ttl(), 77);
+}
+
+#[test]
+fn message_codec_round_trips_over_no_envelope_and_outer_envelope() {
+    let codec = ProtobufMessageCodec::<32, 64, 64>::CURRENT;
+    assert_eq!(codec.wire_format(), PROTOBUF_WIRE_FORMAT_ID);
+    assert_eq!(codec.descriptor(), UriDescriptor::Current);
+    assert_eq!(
+        codec,
+        ProtobufMessageCodec::<32, 64, 64>::new(UriDescriptor::Current)
+    );
+    assert_ne!(codec, ProtobufMessageCodec::<32, 64, 64>::PACKED_ADAPTER);
+
+    let id = UUID::from_words(0x0190_e4c3_1a2b_7c3d, 0x8e4f_5a6b_7c8d_9e0f);
+    let topic = UUri::local(0x10AB, 1, 1, 0x8001).expect("topic");
+    let borrowed = UMessage::publish(id, TopicAddress::new(&topic).expect("topic"))
+        .expect("publish")
+        .with_priority(UPriority::CS4)
+        .with_payload(EncodingId(2), b"sensor=21.5");
+
+    let mut owned = OwnedMessage::<32, 64, 64>::EMPTY;
+    assert_eq!(owned.copy_from_umessage(&borrowed), Ok(()));
+    assert_eq!(owned.as_umessage(), borrowed);
+
+    let mut wire = [0xA5u8; 256];
+    let written = encode_framed(&codec, &NoEnvelope, &owned, &mut wire).expect("encodes");
+    assert!(wire[written..].iter().all(|&b| b == 0));
+
+    let mut decoded = OwnedMessage::<32, 64, 64>::EMPTY;
+    assert_eq!(
+        decode_framed(&codec, &NoEnvelope, &wire[..written], &mut decoded),
+        Ok(())
+    );
+    assert_eq!(decoded, owned);
+    assert_eq!(decoded.payload(), Some(&b"sensor=21.5"[..]));
+
+    // Outer E2E-style envelope composition.
+    let mut e2e = [0xA5u8; 256];
+    let e2e_len = encode_framed(&codec, &TestXorEnvelope, &owned, &mut e2e).expect("e2e encodes");
+    assert_eq!(e2e_len, written + 3);
+    let mut e2e_out = OwnedMessage::<32, 64, 64>::EMPTY;
+    assert_eq!(
+        decode_framed(&codec, &TestXorEnvelope, &e2e[..e2e_len], &mut e2e_out),
+        Ok(())
+    );
+    assert_eq!(e2e_out, owned);
+
+    // Corrupting the envelope fails closed with DATA_LOSS before decoding and leaves destination untouched.
+    e2e[e2e_len - 1] ^= 0xFF;
+    assert_eq!(
+        decode_framed(&codec, &TestXorEnvelope, &e2e[..e2e_len], &mut e2e_out),
+        Err(UStatusCode::DATA_LOSS)
+    );
+    assert_eq!(e2e_out, owned);
+
+    // PackedAdapter fails closed on encode and decodes Stage-5 message cleanly.
+    let packed = ProtobufMessageCodec::<32, 64, 64>::PACKED_ADAPTER;
+    assert_eq!(
+        encode_framed(&packed, &NoEnvelope, &owned, &mut wire),
+        Err(UStatusCode::UNIMPLEMENTED)
+    );
+    let stage5_msg = [
+        0x0A, 0x0E, 0x10, 0x01, 0x1A, 0x0A, 0x0A, 0x00, 0x10, 0x81, 0x80, 0x04, 0x18, 0x01, 0x20,
+        0x00, 0x12, 0x02, 0xCA, 0xFE,
+    ];
+    let mut packed_out = OwnedMessage::<32, 64, 64>::EMPTY;
+    assert_eq!(
+        decode_framed(&packed, &NoEnvelope, &stage5_msg, &mut packed_out),
+        Ok(())
+    );
+    assert_eq!(packed_out.payload(), Some(&[0xCA, 0xFE][..]));
+    assert_eq!(
+        packed_out.attributes().source(),
+        Some(&UUri::local(1, 1, 1, 0).expect("valid"))
+    );
+
+    // Payload overflow leaves destination completely untouched (including attributes!).
+    let small = ProtobufMessageCodec::<8, 8, 4>::CURRENT;
+    let mut kept = OwnedMessage::<8, 8, 4>::EMPTY;
+    let init_msg = UMessage::new(UAttributesRef::empty().with_ttl(55), Some(b"ok"));
+    assert_eq!(kept.copy_from_umessage(&init_msg), Ok(()));
+    assert_eq!(
+        decode_framed(
+            &small,
+            &NoEnvelope,
+            b"\x0A\x02\x30\x09\x12\x0512345",
+            &mut kept
+        ),
+        Err(UStatusCode::RESOURCE_EXHAUSTED)
+    );
+    assert_eq!(kept.attributes().ttl(), 55);
+    assert_eq!(kept.payload(), Some(&b"ok"[..]));
 }

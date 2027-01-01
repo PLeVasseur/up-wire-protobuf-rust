@@ -266,7 +266,8 @@ theorem detail_len_spec (detail : Slice U8) (index total : Usize) :
       | .Err .MessageTooLong => False
       | .Err (.DetailTooLong i) => i = index ∧ 2 ^ 31 ≤ detail.length
       | .Err (.InvalidDetail i e) => i = index ∧
-          anyValidGD (absBytes detail) = .error (absErr e) ⦄ := by
+          anyValidGD (absBytes detail) = .error (absErr e)
+      | .Err .InvalidUtf8 => False ⦄ := by
   unfold status.detail_len
   step with block_len_spec as ⟨o, ho⟩
   cases o with
@@ -500,6 +501,7 @@ theorem measure_details_loop_spec (details : Slice (Slice U8)) (count : Usize)
           simp [detailValid, ha, succeeded]
         simp only [bind_ok, WP.spec_ok]
         exact ⟨by simp, by simp, fun _ => by simp only [List.map_cons, List.all_cons, this, Bool.false_and]⟩
+      | InvalidUtf8 => exact absurd hr id
   · have hge : details.val.length ≤ idx.val := by
       have : count.val ≤ idx.val := by scalar_tac
       simp only [Slice.length] at hcnt; omega

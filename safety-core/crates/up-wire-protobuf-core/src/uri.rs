@@ -129,7 +129,7 @@ impl UriDescriptor {
 }
 
 /// Extract the low 16 bits of a 32-bit word without raw narrowing casts.
-const fn low_u16(value: u32) -> u16 {
+pub(crate) const fn low_u16(value: u32) -> u16 {
     let [b0, b1, _, _] = value.to_le_bytes();
     u16::from_le_bytes([b0, b1])
 }
@@ -142,7 +142,7 @@ const fn low_u8_of_u32(value: u32) -> u8 {
 
 /// Encoded byte length of one optional zero-elided unsigned scalar field
 /// (`UPProtocol.Wires.Protobuf.scalar`).
-fn scalar_len(value: u64) -> usize {
+pub(crate) fn scalar_len(value: u64) -> usize {
     if value == 0 {
         0
     } else {
@@ -154,7 +154,7 @@ fn scalar_len(value: u64) -> usize {
 
 /// Write one optional zero-elided unsigned scalar field
 /// (`UPProtocol.Wires.Protobuf.scalar`).
-fn put_scalar(out: &mut [u8], offset: usize, key: u8, value: u64) -> Option<usize> {
+pub(crate) fn put_scalar(out: &mut [u8], offset: usize, key: u8, value: u64) -> Option<usize> {
     if value == 0 {
         return Some(offset);
     }
@@ -166,7 +166,7 @@ fn put_scalar(out: &mut [u8], offset: usize, key: u8, value: u64) -> Option<usiz
 
 /// Total canonical encoded byte length of `value`
 /// (`UPProtocol.Wires.Protobuf.uri`).
-fn encoded_uuri_len(value: &UUri) -> Option<usize> {
+pub(crate) fn encoded_uuri_len(value: &UUri) -> Option<usize> {
     let host = value.authority_bytes();
     let host_len = if host.is_empty() {
         0
@@ -188,6 +188,40 @@ fn encoded_uuri_len(value: &UUri) -> Option<usize> {
             .wrapping_add(major_len)
             .wrapping_add(resource_len),
     )
+}
+
+/// Write `value` starting at `initial_offset` in `out` using the canonical
+/// current descriptor (`UPProtocol.Wires.Protobuf.uri`).
+pub(crate) fn write_uuri_at(value: &UUri, out: &mut [u8], initial_offset: usize) -> Option<usize> {
+    let host = value.authority_bytes();
+    let mut offset = initial_offset;
+    if !host.is_empty() {
+        let Some(next) = put_block(out, offset, AUTHORITY_KEY, host) else {
+            return None;
+        };
+        offset = next;
+    }
+    let Some(offset) = put_scalar(out, offset, TYPE_ID_KEY, u64::from(value.uentity_type_id()))
+    else {
+        return None;
+    };
+    let Some(offset) = put_scalar(
+        out,
+        offset,
+        INSTANCE_ID_KEY,
+        u64::from(value.uentity_instance_id()),
+    ) else {
+        return None;
+    };
+    let Some(offset) = put_scalar(
+        out,
+        offset,
+        MAJOR_VERSION_KEY,
+        u64::from(value.uentity_major_version()),
+    ) else {
+        return None;
+    };
+    put_scalar(out, offset, RESOURCE_ID_KEY, u64::from(value.resource_id()))
 }
 
 /// Write `value` at the start of `out` using the canonical current descriptor.
@@ -267,12 +301,51 @@ pub fn encode_uuri(value: &UUri, out: &mut [u8]) -> Result<usize, EncodeError> {
 /// Raw decoded `UUri` field occurrences before descriptor conversion
 /// (`UPProtocol.Wires.Protobuf.Fields`).
 #[derive(Copy, Clone)]
-struct UriFields {
+pub(crate) struct UriFields {
     host_span: Option<(usize, usize)>,
     entity: Option<u32>,
     third: Option<u32>,
     fourth: Option<u32>,
     fifth: Option<u32>,
+}
+
+/// Merge a newly scanned `UUri` submessage fragment `frag` (whose `host_span`,
+/// if present, is relative to `base_offset` in the outer message buffer) into
+/// `acc`, preserving earlier field occurrences when absent from `frag`.
+pub(crate) fn merge_uri_fields(
+    acc: Option<UriFields>,
+    frag: UriFields,
+    base_offset: usize,
+) -> UriFields {
+    let mut merged = match acc {
+        Some(prev) => prev,
+        None => UriFields {
+            host_span: None,
+            entity: None,
+            third: None,
+            fourth: None,
+            fifth: None,
+        },
+    };
+    if let Some((first, stop)) = frag.host_span {
+        merged.host_span = Some((
+            base_offset.wrapping_add(first),
+            base_offset.wrapping_add(stop),
+        ));
+    }
+    if let Some(v) = frag.entity {
+        merged.entity = Some(v);
+    }
+    if let Some(v) = frag.third {
+        merged.third = Some(v);
+    }
+    if let Some(v) = frag.fourth {
+        merged.fourth = Some(v);
+    }
+    if let Some(v) = frag.fifth {
+        merged.fifth = Some(v);
+    }
+    merged
 }
 
 /// Read one width-checked numeric `UUri` scalar whose body starts at `start`.
@@ -350,7 +423,10 @@ fn read_uri_field(
 
 /// Scan all wire fields of a `UUri` message under `descriptor`
 /// (`UPProtocol.Wires.Protobuf.fields?` under the GD-1 bound).
-fn read_uri_fields(descriptor: UriDescriptor, bytes: &[u8]) -> Result<UriFields, DecodeError> {
+pub(crate) fn read_uri_fields(
+    descriptor: UriDescriptor,
+    bytes: &[u8],
+) -> Result<UriFields, DecodeError> {
     let mut seen = UriFields {
         host_span: None,
         entity: None,
@@ -405,7 +481,7 @@ fn build_authority(bytes: &[u8], span: (usize, usize)) -> Result<AuthorityName, 
 
 /// Finalize scanned `UUri` fields under `descriptor`
 /// (`UPProtocol.Wires.Protobuf.convert?`), enforcing [`MAX_AUTHORITY_LEN`].
-fn convert_uri_fields(
+pub(crate) fn convert_uri_fields(
     descriptor: UriDescriptor,
     bytes: &[u8],
     fields: UriFields,

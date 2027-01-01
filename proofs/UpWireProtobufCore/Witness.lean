@@ -830,4 +830,631 @@ theorem protobuf_uuri_codec_decode_into_packed_w :
     type_of% (protobuf_uuri_codec_decode_into_refines uuriCodecPacked uuriStage5Msg uuri1) :=
   protobuf_uuri_codec_decode_into_refines uuriCodecPacked uuriStage5Msg uuri1
 
+/-! ## Concrete witnesses for `up-core::attributes`, `attributes.rs`, and `MessageCodec` -/
+
+/-- A concrete empty `BoundedText 16`. -/
+def bounded0 : up_core.attributes.text.BoundedText 16#usize :=
+  { length := 0#u32, bytes := Array.repeat 16#usize 0#u8 }
+/-- A concrete empty `TokenSlot 16`. -/
+def tokenSlot0 : up_core.attributes.text.TokenSlot 16#usize :=
+  { present := false, text := bounded0 }
+/-- A concrete empty `TraceParent 16`. -/
+def traceParent0 : up_core.attributes.trace.TraceParent 16#usize :=
+  { text := bounded0 }
+/-- A concrete empty `UAttributesRef`. -/
+def attrsRef0 : up_core.attributes.header.UAttributesRef :=
+  { kind := none, id := none, source := none, sink := none, priority := 0#i32, ttl := 0#u32,
+    permission_level := none, token := none, request_id := none, commstatus := none,
+    traceparent := none, encoding := none }
+/-- A concrete empty `OwnedAttributes 16 16`. -/
+def ownedAttrs0 : up_core.attributes.owned.UAttributes 16#usize 16#usize :=
+  { kind := none, id := none, source := none, sink := none, priority := 0#i32, ttl := 0#u32,
+    permission_level := none, token := tokenSlot0, request_id := none, commstatus := none,
+    traceparent := none, encoding := none }
+/-- A concrete empty `DecodedAttributes`. -/
+def decAttrs0 : attributes.DecodedAttributes :=
+  { id := none, kind_raw := 0#i32, source := none, sink := none, priority := 0#i32, ttl := 0#u32,
+    permission_level := none, commstatus := none, request_id := none, token := none,
+    traceparent := none, encoding := none }
+/-- A concrete empty `DecodedMessage`. -/
+def decMsg0 : attributes.DecodedMessage :=
+  { attributes := decAttrs0, payload := none }
+/-- A concrete empty `UMessage`. -/
+def umsg0 : up_core.attributes.header.UMessage :=
+  { attributes := some attrsRef0, payload := none }
+/-- A concrete empty `OwnedMessage 16 16 32`. -/
+def ownedMsg0 : codec.OwnedMessage 16#usize 16#usize 32#usize :=
+  { attributes := ownedAttrs0, payload_buf := Array.repeat 32#usize 0#u8, payload_len := 0#usize,
+    has_payload := false }
+/-- A concrete protobuf `UAttributes` message (field 2 = 1 `Publish`, field 6 = 1000 `ttl`). -/
+def attrsMsg : Slice U8 :=
+  Slice.from [16#u8, 1#u8, 48#u8, 232#u8, 7#u8] (by scalar_tac)
+/-- A concrete protobuf `UMessage` carrying `attrsMsg` and payload `"m"`. -/
+def wireMsg : Slice U8 :=
+  Slice.from [10#u8, 5#u8, 16#u8, 1#u8, 48#u8, 232#u8, 7#u8, 18#u8, 1#u8, 109#u8] (by scalar_tac)
+/-- Concrete `ProtobufAttributesCodec` for canonical current descriptor. -/
+def attrsCodecCurrent : codec.ProtobufAttributesCodec 16#usize 16#usize := { descriptor := .Current }
+/-- Concrete `ProtobufAttributesCodec` for Stage-5 `PackedAdapter`. -/
+def attrsCodecPacked : codec.ProtobufAttributesCodec 16#usize 16#usize := { descriptor := .PackedAdapter }
+/-- Concrete `ProtobufMessageCodec` for canonical current descriptor. -/
+def msgCodecCurrent : codec.ProtobufMessageCodec 16#usize 16#usize 32#usize := { descriptor := .Current }
+/-- Concrete `ProtobufMessageCodec` for Stage-5 `PackedAdapter`. -/
+def msgCodecPacked : codec.ProtobufMessageCodec 16#usize 16#usize 32#usize := { descriptor := .PackedAdapter }
+
+theorem attrsRef0_rel : UAttributesRefRel attrsRef0 {} :=
+  ⟨rfl, rfl, trivial, trivial, by decide, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+theorem ownedAttrs0_rel : OwnedAttributesRel ownedAttrs0 {} :=
+  ⟨rfl, rfl, trivial, trivial, by decide, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+theorem decAttrs0_rel : DecodedAttributesRel decAttrs0 {} :=
+  ⟨rfl, by decide, trivial, trivial, by decide, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+theorem decMsg0_rel : DecodedMessageRel decMsg0 { attributes := {}, payload := none } :=
+  ⟨decAttrs0_rel, rfl⟩
+
+theorem umsg0_rel : UMessageRel umsg0 { attributes := {}, payload := none } :=
+  ⟨attrsRef0_rel, rfl⟩
+
+theorem ownedMsg0_rel : OwnedMessageRel ownedMsg0 { attributes := {}, payload := none } :=
+  ⟨ownedAttrs0_rel, by decide, rfl⟩
+
+/-! ## `up-core::attributes` + `platform` + `transport` witnesses -/
+
+theorem usize_to_u32_w : type_of% (usize_to_u32_refines 16#usize) :=
+  usize_to_u32_refines 16#usize
+
+theorem umessagetype_to_i32_w :
+    type_of% (umessagetype_to_i32_refines up_core.attributes.kind.UMessageType.Publish) :=
+  umessagetype_to_i32_refines up_core.attributes.kind.UMessageType.Publish
+
+theorem umessagetype_from_i32_w : type_of% (umessagetype_from_i32_refines 1#i32) :=
+  umessagetype_from_i32_refines 1#i32
+
+theorem refusal_code_invalid_argument_w : type_of% refusal_code_invalid_argument_refines :=
+  refusal_code_invalid_argument_refines
+
+theorem refusal_code_resource_exhausted_w : type_of% refusal_code_resource_exhausted_refines :=
+  refusal_code_resource_exhausted_refines
+
+theorem refusal_code_to_status_code_w :
+    type_of% (refusal_code_to_status_code_refines up_core.status.RefusalCode.impl.INVALID_ARGUMENT) :=
+  refusal_code_to_status_code_refines up_core.status.RefusalCode.impl.INVALID_ARGUMENT
+
+theorem uattributes_error_refusal_code_w :
+    type_of% (uattributes_error_refusal_code_refines up_core.attributes.UAttributesError.TokenTooLong) :=
+  uattributes_error_refusal_code_refines up_core.attributes.UAttributesError.TokenTooLong
+
+theorem uattributes_error_to_status_code_w :
+    type_of% (uattributes_error_to_status_code_refines up_core.attributes.UAttributesError.UnknownMessageType) :=
+  uattributes_error_to_status_code_refines up_core.attributes.UAttributesError.UnknownMessageType
+
+theorem transport_copy_into_w : type_of% (transport_copy_into_refines out8 0#usize block2) :=
+  transport_copy_into_refines out8 0#usize block2
+
+theorem authority_copy_from_w : type_of% (authority_copy_from_refines emptyAuth emptyAuth) :=
+  authority_copy_from_refines emptyAuth emptyAuth
+
+theorem uuri_copy_from_w : type_of% (uuri_copy_from_refines uuri1 uuri1 specUUri1 uuri1_rel) :=
+  uuri_copy_from_refines uuri1 uuri1 specUUri1 uuri1_rel
+
+theorem copy_uuri_into_w :
+    type_of% (copy_uuri_into_refines none (some uuri1) (some specUUri1) uuri1_rel) :=
+  copy_uuri_into_refines none (some uuri1) (some specUUri1) uuri1_rel
+
+theorem max_text_len_w : type_of% max_text_len_refines :=
+  max_text_len_refines
+
+theorem bounded_zero_w : type_of% (bounded_zero_refines 16#usize) :=
+  bounded_zero_refines 16#usize
+
+theorem bounded_as_bytes_w : type_of% (bounded_as_bytes_refines bounded0) :=
+  bounded_as_bytes_refines bounded0
+
+theorem bounded_clear_w : type_of% (bounded_clear_refines bounded0) :=
+  bounded_clear_refines bounded0
+
+theorem bounded_copy_from_bytes_w : type_of% (bounded_copy_from_bytes_refines bounded0 strM) :=
+  bounded_copy_from_bytes_refines bounded0 strM
+
+theorem token_slot_empty_w : type_of% (token_slot_empty_refines 16#usize) :=
+  token_slot_empty_refines 16#usize
+
+theorem token_slot_as_bytes_w : type_of% (token_slot_as_bytes_refines tokenSlot0) :=
+  token_slot_as_bytes_refines tokenSlot0
+
+theorem token_slot_put_into_w :
+    type_of% (token_slot_put_into_refines tokenSlot0 (some strM) (fun s hs => by
+      cases Option.some.inj hs; exact ⟨by simp [strM], by simp [strM]⟩)) :=
+  token_slot_put_into_refines tokenSlot0 (some strM) (fun s hs => by
+    cases Option.some.inj hs; exact ⟨by simp [strM], by simp [strM]⟩)
+
+theorem traceparent_as_bytes_w : type_of% (traceparent_as_bytes_refines traceParent0) :=
+  traceparent_as_bytes_refines traceParent0
+
+theorem traceparent_put_into_w :
+    type_of% (traceparent_put_into_refines (some traceParent0) (some strM) (fun s hs => by
+      cases Option.some.inj hs; exact ⟨by simp [strM], by simp [strM]⟩)) :=
+  traceparent_put_into_refines (some traceParent0) (some strM) (fun s hs => by
+    cases Option.some.inj hs; exact ⟨by simp [strM], by simp [strM]⟩)
+
+theorem uattributes_ref_empty_w : type_of% uattributes_ref_empty_refines :=
+  uattributes_ref_empty_refines
+
+theorem text_too_long_w : type_of% (text_too_long_refines (some strM) 16#usize) :=
+  text_too_long_refines (some strM) 16#usize
+
+theorem uattributes_empty_raw_w : type_of% (uattributes_empty_raw_refines 16#usize 16#usize) :=
+  uattributes_empty_raw_refines 16#usize 16#usize
+
+theorem uattributes_empty_w : type_of% (uattributes_empty_refines 16#usize 16#usize) :=
+  uattributes_empty_refines 16#usize 16#usize
+
+theorem uattributes_fits_ref_w :
+    type_of% (uattributes_fits_ref_refines 16#usize 16#usize attrsRef0 {} attrsRef0_rel) :=
+  uattributes_fits_ref_refines 16#usize 16#usize attrsRef0 {} attrsRef0_rel
+
+theorem uattributes_copy_fields_from_ref_w :
+    type_of% (uattributes_copy_fields_from_ref_refines ownedAttrs0 attrsRef0 {} attrsRef0_rel
+      (fun _ h => by cases h) (fun _ h => by cases h)) :=
+  uattributes_copy_fields_from_ref_refines ownedAttrs0 attrsRef0 {} attrsRef0_rel
+    (fun _ h => by cases h) (fun _ h => by cases h)
+
+theorem uattributes_copy_from_raw_ref_w :
+    type_of% (uattributes_copy_from_raw_ref_refines ownedAttrs0 attrsRef0 {} attrsRef0_rel) :=
+  uattributes_copy_from_raw_ref_refines ownedAttrs0 attrsRef0 {} attrsRef0_rel
+
+theorem uattributes_source_w :
+    type_of% (uattributes_source_refines ownedAttrs0 {} ownedAttrs0_rel) :=
+  uattributes_source_refines ownedAttrs0 {} ownedAttrs0_rel
+
+theorem uattributes_sink_w :
+    type_of% (uattributes_sink_refines ownedAttrs0 {} ownedAttrs0_rel) :=
+  uattributes_sink_refines ownedAttrs0 {} ownedAttrs0_rel
+
+theorem uattributes_expose_token_w :
+    type_of% (uattributes_expose_token_refines ownedAttrs0 {} ownedAttrs0_rel) :=
+  uattributes_expose_token_refines ownedAttrs0 {} ownedAttrs0_rel
+
+theorem uattributes_token_w :
+    type_of% (uattributes_token_refines ownedAttrs0 {} ownedAttrs0_rel) :=
+  uattributes_token_refines ownedAttrs0 {} ownedAttrs0_rel
+
+theorem uattributes_traceparent_w :
+    type_of% (uattributes_traceparent_refines ownedAttrs0 {} ownedAttrs0_rel) :=
+  uattributes_traceparent_refines ownedAttrs0 {} ownedAttrs0_rel
+
+theorem uattributes_as_attributes_ref_w :
+    type_of% (uattributes_as_attributes_ref_refines ownedAttrs0 {} ownedAttrs0_rel) :=
+  uattributes_as_attributes_ref_refines ownedAttrs0 {} ownedAttrs0_rel
+
+/-! ## New helpers in `message.rs`, `uuid.rs`, `uri.rs` witnesses -/
+
+theorem block_len_for_w : type_of% (block_len_for_refines 5#usize) :=
+  block_len_for_refines 5#usize
+
+theorem read_uuid_into_w : type_of% (read_uuid_into_refines uuidMsg 0#u64 0#u64) :=
+  read_uuid_into_refines uuidMsg 0#u64 0#u64
+
+theorem write_uuri_at_w :
+    type_of% (write_uuri_at_refines uuri1 specUUri1 uuri1_rel out32 0#usize (by simp)) :=
+  write_uuri_at_refines uuri1 specUUri1 uuri1_rel out32 0#usize (by simp)
+
+theorem merge_uri_fields_w :
+    type_of% (merge_uri_fields_refines .current uuriMsg uuriMsg none uriFields0 0#usize none {}
+      trivial (uriFields0_rel .current uuriMsg) (by simp) (by simp [absRange_full])) :=
+  merge_uri_fields_refines .current uuriMsg uuriMsg none uriFields0 0#usize none {}
+    trivial (uriFields0_rel .current uuriMsg) (by simp) (by simp [absRange_full])
+
+/-! ## `attributes.rs` witnesses -/
+
+theorem attr_id_key_w : type_of% attr_id_key_refines := attr_id_key_refines
+theorem attr_type_key_w : type_of% attr_type_key_refines := attr_type_key_refines
+theorem attr_source_key_w : type_of% attr_source_key_refines := attr_source_key_refines
+theorem attr_sink_key_w : type_of% attr_sink_key_refines := attr_sink_key_refines
+theorem attr_priority_key_w : type_of% attr_priority_key_refines := attr_priority_key_refines
+theorem attr_ttl_key_w : type_of% attr_ttl_key_refines := attr_ttl_key_refines
+theorem attr_permission_level_key_w : type_of% attr_permission_level_key_refines := attr_permission_level_key_refines
+theorem attr_commstatus_key_w : type_of% attr_commstatus_key_refines := attr_commstatus_key_refines
+theorem attr_reqid_key_w : type_of% attr_reqid_key_refines := attr_reqid_key_refines
+theorem attr_token_key_w : type_of% attr_token_key_refines := attr_token_key_refines
+theorem attr_traceparent_key_w : type_of% attr_traceparent_key_refines := attr_traceparent_key_refines
+theorem attr_encoding_key_w : type_of% attr_encoding_key_refines := attr_encoding_key_refines
+theorem msg_attributes_key_w : type_of% msg_attributes_key_refines := msg_attributes_key_refines
+theorem msg_payload_key_w : type_of% msg_payload_key_refines := msg_payload_key_refines
+theorem encoding_limit_w : type_of% encoding_limit_refines := encoding_limit_refines
+
+theorem attr_fields_empty_w : type_of% (attr_fields_empty_refines .current attrsMsg) :=
+  attr_fields_empty_refines .current attrsMsg
+
+theorem decoded_attributes_id_w :
+    type_of% (decoded_attributes_id_refines decAttrs0 {} decAttrs0_rel) :=
+  decoded_attributes_id_refines decAttrs0 {} decAttrs0_rel
+
+theorem decoded_attributes_kind_raw_w :
+    type_of% (decoded_attributes_kind_raw_refines decAttrs0 {} decAttrs0_rel) :=
+  decoded_attributes_kind_raw_refines decAttrs0 {} decAttrs0_rel
+
+theorem decoded_attributes_kind_w :
+    type_of% (decoded_attributes_kind_refines decAttrs0 {} decAttrs0_rel) :=
+  decoded_attributes_kind_refines decAttrs0 {} decAttrs0_rel
+
+theorem decoded_attributes_source_w :
+    type_of% (decoded_attributes_source_refines decAttrs0 {} decAttrs0_rel) :=
+  decoded_attributes_source_refines decAttrs0 {} decAttrs0_rel
+
+theorem decoded_attributes_sink_w :
+    type_of% (decoded_attributes_sink_refines decAttrs0 {} decAttrs0_rel) :=
+  decoded_attributes_sink_refines decAttrs0 {} decAttrs0_rel
+
+theorem decoded_attributes_priority_w :
+    type_of% (decoded_attributes_priority_refines decAttrs0 {} decAttrs0_rel) :=
+  decoded_attributes_priority_refines decAttrs0 {} decAttrs0_rel
+
+theorem decoded_attributes_ttl_w :
+    type_of% (decoded_attributes_ttl_refines decAttrs0 {} decAttrs0_rel) :=
+  decoded_attributes_ttl_refines decAttrs0 {} decAttrs0_rel
+
+theorem decoded_attributes_permission_level_w :
+    type_of% (decoded_attributes_permission_level_refines decAttrs0 {} decAttrs0_rel) :=
+  decoded_attributes_permission_level_refines decAttrs0 {} decAttrs0_rel
+
+theorem decoded_attributes_commstatus_w :
+    type_of% (decoded_attributes_commstatus_refines decAttrs0 {} decAttrs0_rel) :=
+  decoded_attributes_commstatus_refines decAttrs0 {} decAttrs0_rel
+
+theorem decoded_attributes_request_id_w :
+    type_of% (decoded_attributes_request_id_refines decAttrs0 {} decAttrs0_rel) :=
+  decoded_attributes_request_id_refines decAttrs0 {} decAttrs0_rel
+
+theorem decoded_attributes_token_bytes_w :
+    type_of% (decoded_attributes_token_bytes_refines decAttrs0 {} decAttrs0_rel) :=
+  decoded_attributes_token_bytes_refines decAttrs0 {} decAttrs0_rel
+
+theorem decoded_attributes_token_w :
+    type_of% (decoded_attributes_token_refines decAttrs0 {} decAttrs0_rel) :=
+  decoded_attributes_token_refines decAttrs0 {} decAttrs0_rel
+
+theorem decoded_attributes_traceparent_bytes_w :
+    type_of% (decoded_attributes_traceparent_bytes_refines decAttrs0 {} decAttrs0_rel) :=
+  decoded_attributes_traceparent_bytes_refines decAttrs0 {} decAttrs0_rel
+
+theorem decoded_attributes_traceparent_w :
+    type_of% (decoded_attributes_traceparent_refines decAttrs0 {} decAttrs0_rel) :=
+  decoded_attributes_traceparent_refines decAttrs0 {} decAttrs0_rel
+
+theorem decoded_attributes_encoding_w :
+    type_of% (decoded_attributes_encoding_refines decAttrs0 {} decAttrs0_rel) :=
+  decoded_attributes_encoding_refines decAttrs0 {} decAttrs0_rel
+
+theorem decoded_attributes_as_attributes_ref_w :
+    type_of% (decoded_attributes_as_attributes_ref_refines decAttrs0 {} decAttrs0_rel) :=
+  decoded_attributes_as_attributes_ref_refines decAttrs0 {} decAttrs0_rel
+
+theorem opt_uuid_eq_w : type_of% (opt_uuid_eq_refines (some uuidV7) (some uuidV7)) :=
+  opt_uuid_eq_refines (some uuidV7) (some uuidV7)
+
+theorem uuri_eq_w : type_of% (uuri_eq_refines uuri1 uuri1 specUUri1 specUUri1 uuri1_rel uuri1_rel) :=
+  uuri_eq_refines uuri1 uuri1 specUUri1 specUUri1 uuri1_rel uuri1_rel
+
+theorem opt_uuri_eq_w :
+    type_of% (opt_uuri_eq_refines (some uuri1) (some uuri1) (some specUUri1) (some specUUri1) uuri1_rel uuri1_rel) :=
+  opt_uuri_eq_refines (some uuri1) (some uuri1) (some specUUri1) (some specUUri1) uuri1_rel uuri1_rel
+
+theorem opt_u32_eq_w :
+    type_of% (opt_u32_eq_refines (some 7#u32) (some 7#u32) (some ⟨7, by decide⟩) (some ⟨7, by decide⟩) rfl rfl) :=
+  opt_u32_eq_refines (some 7#u32) (some 7#u32) (some ⟨7, by decide⟩) (some ⟨7, by decide⟩) rfl rfl
+
+theorem opt_status_code_eq_w : type_of% (opt_status_code_eq_refines (some code5) (some code5)) :=
+  opt_status_code_eq_refines (some code5) (some code5)
+
+theorem opt_encoding_eq_w :
+    type_of% (opt_encoding_eq_refines (some 1#u16) (some 1#u16) (some ⟨1, by decide⟩) (some ⟨1, by decide⟩) rfl rfl) :=
+  opt_encoding_eq_refines (some 1#u16) (some 1#u16) (some ⟨1, by decide⟩) (some ⟨1, by decide⟩) rfl rfl
+
+theorem opt_kind_eq_w :
+    type_of% (opt_kind_eq_refines (some up_core.attributes.kind.UMessageType.Publish) none) :=
+  opt_kind_eq_refines (some up_core.attributes.kind.UMessageType.Publish) none
+
+theorem attributes_ref_eq_w :
+    type_of% (attributes_ref_eq_refines attrsRef0 attrsRef0 {} {} attrsRef0_rel attrsRef0_rel) :=
+  attributes_ref_eq_refines attrsRef0 attrsRef0 {} {} attrsRef0_rel attrsRef0_rel
+
+theorem decoded_attributes_eq_w :
+    type_of% (decoded_attributes_eq_refines decAttrs0 decAttrs0 {} {} decAttrs0_rel decAttrs0_rel) :=
+  decoded_attributes_eq_refines decAttrs0 decAttrs0 {} {} decAttrs0_rel decAttrs0_rel
+
+theorem decoded_message_attributes_w :
+    type_of% (decoded_message_attributes_refines decMsg0 { attributes := {}, payload := none } decMsg0_rel) :=
+  decoded_message_attributes_refines decMsg0 { attributes := {}, payload := none } decMsg0_rel
+
+theorem decoded_message_payload_w :
+    type_of% (decoded_message_payload_refines decMsg0 { attributes := {}, payload := none } decMsg0_rel) :=
+  decoded_message_payload_refines decMsg0 { attributes := {}, payload := none } decMsg0_rel
+
+theorem decoded_message_as_umessage_w :
+    type_of% (decoded_message_as_umessage_refines decMsg0 { attributes := {}, payload := none } decMsg0_rel) :=
+  decoded_message_as_umessage_refines decMsg0 { attributes := {}, payload := none } decMsg0_rel
+
+theorem decoded_message_eq_w :
+    type_of% (decoded_message_eq_refines decMsg0 decMsg0
+      { attributes := {}, payload := none } { attributes := {}, payload := none } decMsg0_rel decMsg0_rel) :=
+  decoded_message_eq_refines decMsg0 decMsg0
+    { attributes := {}, payload := none } { attributes := {}, payload := none } decMsg0_rel decMsg0_rel
+
+theorem add_len_w : type_of% (add_len_refines 10#usize 5#usize) :=
+  add_len_refines 10#usize 5#usize
+
+theorem opt_uuid_len_w : type_of% (opt_uuid_len_refines (some uuidV7)) :=
+  opt_uuid_len_refines (some uuidV7)
+
+theorem put_opt_uuid_w :
+    type_of% (put_opt_uuid_refines out32 0#usize 10#u8 (some uuidV7) (by simp)) :=
+  put_opt_uuid_refines out32 0#usize 10#u8 (some uuidV7) (by simp)
+
+theorem opt_uuri_len_w : type_of% (opt_uuri_len_refines (some uuri1) (some specUUri1) uuri1_rel) :=
+  opt_uuri_len_refines (some uuri1) (some specUUri1) uuri1_rel
+
+theorem put_opt_uuri_w :
+    type_of% (put_opt_uuri_refines out32 0#usize 26#u8 (some uuri1) (some specUUri1) uuri1_rel (by simp)) :=
+  put_opt_uuri_refines out32 0#usize 26#u8 (some uuri1) (some specUUri1) uuri1_rel (by simp)
+
+theorem int32_scalar_len_w : type_of% (int32_scalar_len_refines 1#i32) :=
+  int32_scalar_len_refines 1#i32
+
+theorem put_int32_scalar_w :
+    type_of% (put_int32_scalar_refines out32 0#usize 16#u8 1#i32 (by simp)) :=
+  put_int32_scalar_refines out32 0#usize 16#u8 1#i32 (by simp)
+
+theorem opt_varint_len_w : type_of% (opt_varint_len_refines (some 7#u64)) :=
+  opt_varint_len_refines (some 7#u64)
+
+theorem put_opt_varint_w :
+    type_of% (put_opt_varint_refines out32 0#usize 56#u8 (some 7#u64) (by simp)) :=
+  put_opt_varint_refines out32 0#usize 56#u8 (some 7#u64) (by simp)
+
+theorem opt_utf8_len_w : type_of% (opt_utf8_len_refines (some strM)) :=
+  opt_utf8_len_refines (some strM)
+
+theorem put_opt_block_w :
+    type_of% (put_opt_block_refines out32 0#usize 82#u8 (some strM) (by simp)
+      (fun bs hbs => by cases Option.some.inj hbs; simp [strM])) :=
+  put_opt_block_refines out32 0#usize 82#u8 (some strM) (by simp)
+    (fun bs hbs => by cases Option.some.inj hbs; simp [strM])
+
+theorem kind_wire_i32_w :
+    type_of% (kind_wire_i32_refines (some up_core.attributes.kind.UMessageType.Publish)) :=
+  kind_wire_i32_refines (some up_core.attributes.kind.UMessageType.Publish)
+
+theorem opt_u32_to_u64_w : type_of% (opt_u32_to_u64_refines (some 7#u32)) :=
+  opt_u32_to_u64_refines (some 7#u32)
+
+theorem opt_commstatus_to_u64_w : type_of% (opt_commstatus_to_u64_refines (some code5)) :=
+  opt_commstatus_to_u64_refines (some code5)
+
+theorem opt_encoding_to_u64_w : type_of% (opt_encoding_to_u64_refines (some 1#u16)) :=
+  opt_encoding_to_u64_refines (some 1#u16)
+
+theorem encoded_uattributes_len_w :
+    type_of% (encoded_uattributes_len_refines attrsRef0 {} attrsRef0_rel) :=
+  encoded_uattributes_len_refines attrsRef0 {} attrsRef0_rel
+
+theorem write_uattributes_at_w :
+    type_of% (write_uattributes_at_refines attrsRef0 {} attrsRef0_rel (by decide) out32 0#usize (by simp)) :=
+  write_uattributes_at_refines attrsRef0 {} attrsRef0_rel (by decide) out32 0#usize (by simp)
+
+theorem encode_uattributes_w :
+    type_of% (encode_uattributes_refines attrsRef0 {} attrsRef0_rel out32) :=
+  encode_uattributes_refines attrsRef0 {} attrsRef0_rel out32
+
+theorem encode_umessage_w :
+    type_of% (encode_umessage_refines umsg0 { attributes := {}, payload := none } umsg0_rel out32) :=
+  encode_umessage_refines umsg0 { attributes := {}, payload := none } umsg0_rel out32
+
+theorem read_uint32_field_w :
+    type_of% (read_uint32_field_refines 0#u8 attrsMsg 1#usize (by simp [attrsMsg])) :=
+  read_uint32_field_refines 0#u8 attrsMsg 1#usize (by simp [attrsMsg])
+
+theorem read_uuid_field_w :
+    type_of% (read_uuid_field_refines none 2#u8 block2 0#usize (by simp [block2])) :=
+  read_uuid_field_refines none 2#u8 block2 0#usize (by simp [block2])
+
+theorem read_uri_submessage_w :
+    type_of% (read_uri_submessage_refines .Current block2 none none trivial 2#u8 block2 0#usize 0#usize
+      (by simp [block2]) (by simp) (by simp [absRange_full])) :=
+  read_uri_submessage_refines .Current block2 none none trivial 2#u8 block2 0#usize 0#usize
+    (by simp [block2]) (by simp) (by simp [absRange_full])
+
+theorem read_utf8_field_w :
+    type_of% (read_utf8_field_refines block2 2#u8 block2 0#usize 0#usize
+      (by simp [block2]) (by simp) (by simp [absRange_full])) :=
+  read_utf8_field_refines block2 2#u8 block2 0#usize 0#usize
+    (by simp [block2]) (by simp) (by simp [absRange_full])
+
+theorem read_attributes_field_w :
+    type_of% (read_attributes_field_refines .Current attrsMsg attributes.AttrFields.impl.EMPTY {}
+      { field_num := 2#u32, kind := 0#u8, raw := 16#u64 } attrsMsg 1#usize 0#usize
+      (by simp [attrsMsg]) (by simp) (by simp [absRange_full]) (attr_fields_empty_rel .current attrsMsg)) :=
+  read_attributes_field_refines .Current attrsMsg attributes.AttrFields.impl.EMPTY {}
+    { field_num := 2#u32, kind := 0#u8, raw := 16#u64 } attrsMsg 1#usize 0#usize
+    (by simp [attrsMsg]) (by simp) (by simp [absRange_full]) (attr_fields_empty_rel .current attrsMsg)
+
+theorem read_attributes_into_w :
+    type_of% (read_attributes_into_refines .Current attrsMsg attributes.AttrFields.impl.EMPTY {}
+      attrsMsg 0#usize (by simp) (by simp [absRange_full]) (attr_fields_empty_rel .current attrsMsg)) :=
+  read_attributes_into_refines .Current attrsMsg attributes.AttrFields.impl.EMPTY {}
+    attrsMsg 0#usize (by simp) (by simp [absRange_full]) (attr_fields_empty_rel .current attrsMsg)
+
+theorem resolve_span_w :
+    type_of% (resolve_span_refines block2 (some (1#usize, 3#usize))
+      (fun p hp => by cases Option.some.inj hp; exact ⟨by decide, by simp [block2]⟩)) :=
+  resolve_span_refines block2 (some (1#usize, 3#usize))
+    (fun p hp => by cases Option.some.inj hp; exact ⟨by decide, by simp [block2]⟩)
+
+theorem convert_opt_uri_w :
+    type_of% (convert_opt_uri_refines .Current uuriMsg (some uriFields0) (some {})
+      (uriFields0_rel .current uuriMsg)) :=
+  convert_opt_uri_refines .Current uuriMsg (some uriFields0) (some {})
+    (uriFields0_rel .current uuriMsg)
+
+theorem finalize_attributes_w :
+    type_of% (finalize_attributes_refines .Current attrsMsg attributes.AttrFields.impl.EMPTY {}
+      (attr_fields_empty_rel .current attrsMsg)) :=
+  finalize_attributes_refines .Current attrsMsg attributes.AttrFields.impl.EMPTY {}
+    (attr_fields_empty_rel .current attrsMsg)
+
+theorem finalize_into_owned_attributes_w :
+    type_of% (finalize_into_owned_attributes_refines .Current attrsMsg attributes.AttrFields.impl.EMPTY {}
+      ownedAttrs0 (attr_fields_empty_rel .current attrsMsg)) :=
+  finalize_into_owned_attributes_refines .Current attrsMsg attributes.AttrFields.impl.EMPTY {}
+    ownedAttrs0 (attr_fields_empty_rel .current attrsMsg)
+
+theorem decode_uattributes_into_w :
+    type_of% (decode_uattributes_into_refines .Current attrsMsg ownedAttrs0) :=
+  decode_uattributes_into_refines .Current attrsMsg ownedAttrs0
+
+theorem decode_uattributes_w :
+    type_of% (decode_uattributes_refines .Current attrsMsg) :=
+  decode_uattributes_refines .Current attrsMsg
+
+theorem decode_uattributes_packed_w :
+    type_of% (decode_uattributes_refines .PackedAdapter attrsMsg) :=
+  decode_uattributes_refines .PackedAdapter attrsMsg
+
+theorem read_message_fields_w :
+    type_of% (read_message_fields_refines .Current wireMsg) :=
+  read_message_fields_refines .Current wireMsg
+
+theorem decode_umessage_w :
+    type_of% (decode_umessage_refines .Current wireMsg) :=
+  decode_umessage_refines .Current wireMsg
+
+theorem decode_umessage_packed_w :
+    type_of% (decode_umessage_refines .PackedAdapter wireMsg) :=
+  decode_umessage_refines .PackedAdapter wireMsg
+
+/-! ## `codec.rs` (`ProtobufAttributesCodec`, `OwnedMessage`, `ProtobufMessageCodec`) witnesses -/
+
+theorem protobuf_attributes_codec_clone_w :
+    type_of% (protobuf_attributes_codec_clone_refines attrsCodecCurrent) :=
+  protobuf_attributes_codec_clone_refines attrsCodecCurrent
+
+theorem protobuf_attributes_codec_new_w :
+    type_of% (protobuf_attributes_codec_new_refines 16#usize 16#usize .PackedAdapter) :=
+  protobuf_attributes_codec_new_refines 16#usize 16#usize .PackedAdapter
+
+theorem protobuf_attributes_codec_current_w :
+    type_of% (protobuf_attributes_codec_current_refines 16#usize 16#usize) :=
+  protobuf_attributes_codec_current_refines 16#usize 16#usize
+
+theorem protobuf_attributes_codec_packed_adapter_w :
+    type_of% (protobuf_attributes_codec_packed_adapter_refines 16#usize 16#usize) :=
+  protobuf_attributes_codec_packed_adapter_refines 16#usize 16#usize
+
+theorem protobuf_attributes_codec_descriptor_w :
+    type_of% (protobuf_attributes_codec_descriptor_refines attrsCodecPacked) :=
+  protobuf_attributes_codec_descriptor_refines attrsCodecPacked
+
+theorem protobuf_attributes_codec_eq_w :
+    type_of% (protobuf_attributes_codec_eq_refines attrsCodecCurrent attrsCodecPacked) :=
+  protobuf_attributes_codec_eq_refines attrsCodecCurrent attrsCodecPacked
+
+theorem protobuf_attributes_codec_wire_format_w :
+    type_of% (protobuf_attributes_codec_wire_format_refines attrsCodecCurrent) :=
+  protobuf_attributes_codec_wire_format_refines attrsCodecCurrent
+
+theorem protobuf_attributes_codec_encode_w :
+    type_of% (protobuf_attributes_codec_encode_refines attrsCodecCurrent ownedAttrs0 {} ownedAttrs0_rel out32) :=
+  protobuf_attributes_codec_encode_refines attrsCodecCurrent ownedAttrs0 {} ownedAttrs0_rel out32
+
+theorem protobuf_attributes_codec_encode_packed_w :
+    type_of% (protobuf_attributes_codec_encode_refines attrsCodecPacked ownedAttrs0 {} ownedAttrs0_rel out32) :=
+  protobuf_attributes_codec_encode_refines attrsCodecPacked ownedAttrs0 {} ownedAttrs0_rel out32
+
+theorem protobuf_attributes_codec_decode_into_w :
+    type_of% (protobuf_attributes_codec_decode_into_refines attrsCodecCurrent attrsMsg ownedAttrs0) :=
+  protobuf_attributes_codec_decode_into_refines attrsCodecCurrent attrsMsg ownedAttrs0
+
+theorem owned_message_empty_w :
+    type_of% (owned_message_empty_refines 16#usize 16#usize 32#usize) :=
+  owned_message_empty_refines 16#usize 16#usize 32#usize
+
+theorem owned_message_EMPTY_w :
+    type_of% (owned_message_EMPTY_refines 16#usize 16#usize 32#usize) :=
+  owned_message_EMPTY_refines 16#usize 16#usize 32#usize
+
+theorem owned_message_attributes_w :
+    type_of% (owned_message_attributes_refines ownedMsg0 { attributes := {}, payload := none } ownedMsg0_rel) :=
+  owned_message_attributes_refines ownedMsg0 { attributes := {}, payload := none } ownedMsg0_rel
+
+theorem owned_message_payload_w :
+    type_of% (owned_message_payload_refines ownedMsg0 { attributes := {}, payload := none } ownedMsg0_rel) :=
+  owned_message_payload_refines ownedMsg0 { attributes := {}, payload := none } ownedMsg0_rel
+
+theorem owned_message_as_umessage_w :
+    type_of% (owned_message_as_umessage_refines ownedMsg0 { attributes := {}, payload := none } ownedMsg0_rel) :=
+  owned_message_as_umessage_refines ownedMsg0 { attributes := {}, payload := none } ownedMsg0_rel
+
+theorem owned_message_copy_from_umessage_w :
+    type_of% (owned_message_copy_from_umessage_refines ownedMsg0 umsg0
+      { attributes := {}, payload := none } umsg0_rel) :=
+  owned_message_copy_from_umessage_refines ownedMsg0 umsg0
+    { attributes := {}, payload := none } umsg0_rel
+
+theorem owned_message_eq_w :
+    type_of% (owned_message_eq_refines ownedMsg0 ownedMsg0
+      { attributes := {}, payload := none } { attributes := {}, payload := none }
+      ownedMsg0_rel ownedMsg0_rel) :=
+  owned_message_eq_refines ownedMsg0 ownedMsg0
+    { attributes := {}, payload := none } { attributes := {}, payload := none }
+    ownedMsg0_rel ownedMsg0_rel
+
+theorem protobuf_message_codec_clone_w :
+    type_of% (protobuf_message_codec_clone_refines msgCodecCurrent) :=
+  protobuf_message_codec_clone_refines msgCodecCurrent
+
+theorem protobuf_message_codec_new_w :
+    type_of% (protobuf_message_codec_new_refines 16#usize 16#usize 32#usize .PackedAdapter) :=
+  protobuf_message_codec_new_refines 16#usize 16#usize 32#usize .PackedAdapter
+
+theorem protobuf_message_codec_current_w :
+    type_of% (protobuf_message_codec_current_refines 16#usize 16#usize 32#usize) :=
+  protobuf_message_codec_current_refines 16#usize 16#usize 32#usize
+
+theorem protobuf_message_codec_packed_adapter_w :
+    type_of% (protobuf_message_codec_packed_adapter_refines 16#usize 16#usize 32#usize) :=
+  protobuf_message_codec_packed_adapter_refines 16#usize 16#usize 32#usize
+
+theorem protobuf_message_codec_descriptor_w :
+    type_of% (protobuf_message_codec_descriptor_refines msgCodecPacked) :=
+  protobuf_message_codec_descriptor_refines msgCodecPacked
+
+theorem protobuf_message_codec_eq_w :
+    type_of% (protobuf_message_codec_eq_refines msgCodecCurrent msgCodecPacked) :=
+  protobuf_message_codec_eq_refines msgCodecCurrent msgCodecPacked
+
+theorem protobuf_message_codec_wire_format_w :
+    type_of% (protobuf_message_codec_wire_format_refines msgCodecCurrent) :=
+  protobuf_message_codec_wire_format_refines msgCodecCurrent
+
+theorem protobuf_message_codec_encode_w :
+    type_of% (protobuf_message_codec_encode_refines msgCodecCurrent ownedMsg0
+      { attributes := {}, payload := none } ownedMsg0_rel out32) :=
+  protobuf_message_codec_encode_refines msgCodecCurrent ownedMsg0
+    { attributes := {}, payload := none } ownedMsg0_rel out32
+
+theorem protobuf_message_codec_encode_packed_w :
+    type_of% (protobuf_message_codec_encode_refines msgCodecPacked ownedMsg0
+      { attributes := {}, payload := none } ownedMsg0_rel out32) :=
+  protobuf_message_codec_encode_refines msgCodecPacked ownedMsg0
+    { attributes := {}, payload := none } ownedMsg0_rel out32
+
+theorem protobuf_message_codec_decode_into_w :
+    type_of% (protobuf_message_codec_decode_into_refines msgCodecCurrent wireMsg ownedMsg0) :=
+  protobuf_message_codec_decode_into_refines msgCodecCurrent wireMsg ownedMsg0
+
+theorem protobuf_message_codec_decode_into_packed_w :
+    type_of% (protobuf_message_codec_decode_into_refines msgCodecPacked wireMsg ownedMsg0) :=
+  protobuf_message_codec_decode_into_refines msgCodecPacked wireMsg ownedMsg0
+
 end UpWireProtobufCore.Witness

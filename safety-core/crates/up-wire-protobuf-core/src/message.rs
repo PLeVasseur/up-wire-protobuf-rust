@@ -130,6 +130,9 @@ pub enum EncodeError {
         /// Why the envelope does not decode.
         reason: DecodeError,
     },
+    /// A protobuf string field (`UAttributes.token` or `UAttributes.traceparent`)
+    /// contains bytes that are not valid UTF-8.
+    InvalidUtf8,
 }
 
 impl EncodeError {
@@ -139,6 +142,7 @@ impl EncodeError {
             Self::OutputTooSmall => UStatusCode::RESOURCE_EXHAUSTED,
             Self::MessageTooLong | Self::DetailTooLong { .. } => UStatusCode::OUT_OF_RANGE,
             Self::InvalidDetail { reason, .. } => reason.to_status_code(),
+            Self::InvalidUtf8 => UStatusCode::INVALID_ARGUMENT,
         }
     }
 }
@@ -151,13 +155,14 @@ impl core::fmt::Display for EncodeError {
             Self::OutputTooSmall => {
                 return f.write_str("output is shorter than the encoded message")
             }
-            Self::MessageTooLong => return f.write_str("status message has 2^31 bytes or more"),
+            Self::MessageTooLong => return f.write_str("message field has 2^31 bytes or more"),
             Self::DetailTooLong { index } => {
                 ("status detail has 2^31 bytes or more at index ", index)
             }
             Self::InvalidDetail { index, .. } => {
                 ("status detail is not a valid Any envelope at index ", index)
             }
+            Self::InvalidUtf8 => return f.write_str("text field is not valid UTF-8"),
         };
         // At most 51 ASCII bytes and 20 decimal digits on supported targets.
         let mut bytes = [0u8; 71];
@@ -388,7 +393,7 @@ pub(crate) fn put_varint(out: &mut [u8], offset: usize, value: u64) -> Option<us
 }
 
 /// Convert a representable slice length (`< 2^31`) to `u64` without raw casts.
-fn representable_len_u64(len: usize) -> Option<u64> {
+pub(crate) fn representable_len_u64(len: usize) -> Option<u64> {
     if len >= 0x8000_0000 {
         return None;
     }
@@ -396,6 +401,17 @@ fn representable_len_u64(len: usize) -> Option<u64> {
         Ok(narrow) => Some(u64::from(narrow)),
         Err(_) => None,
     }
+}
+
+/// Encoded byte length of a length-delimited field (1-byte key + length varint
+/// + `body_len` bytes), or `None` when `body_len` is not a non-negative `int32`.
+pub(crate) fn block_len_for(body_len: usize) -> Option<usize> {
+    let Some(len64) = representable_len_u64(body_len) else {
+        return None;
+    };
+    let (_, header) = write_varint(len64);
+    // Cannot wrap: `header <= 10` and `body_len < 2^31`, so the sum is below `2^32`.
+    Some(body_len.wrapping_add(header).wrapping_add(1))
 }
 
 /// The bytes [`put_block`] writes for `source`, or `None` when its length is

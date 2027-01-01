@@ -6,11 +6,13 @@
 
 use core::hint::black_box;
 use up_core::wire::{decode_framed, encode_framed};
-use up_core::{NoEnvelope, UStatus, UStatusCode, UUri, WireCodec, UUID};
+use up_core::{NoEnvelope, UAttributes, UStatus, UStatusCode, UUri, WireCodec, UUID};
 use up_wire_protobuf_core::{
-    decode_status, decode_uprotocol_uuid, decode_uuid, decode_uuri, encode_status, encode_uuid,
-    encode_uuri, skip, tag, varint, DecodedStatus, OwnedStatus, ProtobufStatusCodec,
-    ProtobufUUriCodec, ProtobufUuidCodec, UriDescriptor, MAX_UURI_LEN,
+    decode_status, decode_uattributes, decode_umessage, decode_uprotocol_uuid, decode_uuid,
+    decode_uuri, encode_status, encode_uattributes, encode_umessage, encode_uuid, encode_uuri,
+    skip, tag, varint, DecodedStatus, OwnedMessage, OwnedStatus, ProtobufAttributesCodec,
+    ProtobufMessageCodec, ProtobufStatusCodec, ProtobufUUriCodec, ProtobufUuidCodec, UriDescriptor,
+    MAX_UURI_LEN,
 };
 
 #[no_mangle]
@@ -171,6 +173,88 @@ pub fn audit_uuri_codec(descriptor: UriDescriptor, s: &[u8], buf: &mut [u8]) {
 }
 
 #[no_mangle]
+#[inline(never)]
+pub fn audit_uattributes(descriptor: UriDescriptor, s: &[u8], out: &mut [u8]) {
+    match black_box(decode_uattributes(descriptor, s)) {
+        Ok(decoded) => {
+            let _ = black_box(decoded.id());
+            let _ = black_box(decoded.kind_raw());
+            let _ = black_box(decoded.kind());
+            let _ = black_box(decoded.source().is_some());
+            let _ = black_box(decoded.sink().is_some());
+            let _ = black_box(decoded.priority());
+            let _ = black_box(decoded.ttl());
+            let _ = black_box(decoded.permission_level());
+            let _ = black_box(decoded.commstatus());
+            let _ = black_box(decoded.request_id());
+            let _ = black_box(decoded.token_bytes());
+            let _ = black_box(decoded.token());
+            let _ = black_box(decoded.traceparent_bytes());
+            let _ = black_box(decoded.traceparent());
+            let _ = black_box(decoded.encoding());
+            let _ = black_box(decoded == decoded);
+            if let Ok(view) = black_box(decoded.as_attributes_ref()) {
+                if let Err(e) = black_box(encode_uattributes(&view, out)) {
+                    let _ = black_box(e.to_status_code());
+                }
+            }
+        }
+        Err(e) => {
+            let _ = black_box(e.to_status_code());
+        }
+    }
+}
+
+#[no_mangle]
+#[inline(never)]
+pub fn audit_umessage(descriptor: UriDescriptor, s: &[u8], out: &mut [u8]) {
+    match black_box(decode_umessage(descriptor, s)) {
+        Ok(decoded) => {
+            let _ = black_box(decoded.attributes().kind_raw());
+            let _ = black_box(decoded.payload());
+            let _ = black_box(decoded == decoded);
+            if let Ok(msg) = black_box(decoded.as_umessage()) {
+                if let Err(e) = black_box(encode_umessage(&msg, out)) {
+                    let _ = black_box(e.to_status_code());
+                }
+            }
+        }
+        Err(e) => {
+            let _ = black_box(e.to_status_code());
+        }
+    }
+}
+
+#[no_mangle]
+#[inline(never)]
+pub fn audit_attributes_codec(descriptor: UriDescriptor, s: &[u8], buf: &mut [u8]) {
+    let codec = ProtobufAttributesCodec::<16, 64>::new(descriptor);
+    let _ = black_box(codec.wire_format());
+    let _ = black_box(codec.descriptor());
+    let _ = black_box(codec == ProtobufAttributesCodec::<16, 64>::CURRENT);
+    let mut owned = UAttributes::<16, 64>::EMPTY;
+    if black_box(decode_framed(&codec, &NoEnvelope, s, &mut owned)).is_ok() {
+        let _ = black_box(encode_framed(&codec, &NoEnvelope, &owned, buf));
+    }
+}
+
+#[no_mangle]
+#[inline(never)]
+pub fn audit_message_codec(descriptor: UriDescriptor, s: &[u8], buf: &mut [u8]) {
+    let codec = ProtobufMessageCodec::<16, 64, 32>::new(descriptor);
+    let _ = black_box(codec.wire_format());
+    let _ = black_box(codec.descriptor());
+    let _ = black_box(codec == ProtobufMessageCodec::<16, 64, 32>::CURRENT);
+    let mut owned = OwnedMessage::<16, 64, 32>::EMPTY;
+    if black_box(decode_framed(&codec, &NoEnvelope, s, &mut owned)).is_ok() {
+        let _ = black_box(owned.attributes().ttl());
+        let _ = black_box(owned.payload());
+        let _ = black_box(owned == owned);
+        let _ = black_box(encode_framed(&codec, &NoEnvelope, &owned, buf));
+    }
+}
+
+#[no_mangle]
 pub fn audit_wire_codecs(id: UUID, code: UStatusCode, msg: Option<&str>, buf: &mut [u8]) {
     let _ = black_box(ProtobufUuidCodec.wire_format());
     if let Ok(written) = black_box(encode_framed(&ProtobufUuidCodec, &NoEnvelope, &id, buf)) {
@@ -247,6 +331,54 @@ pub fn up_audit_entry() {
         v7,
         black_box(UStatusCode::NOT_FOUND),
         black_box(Some("gone")),
+        black_box(&mut out),
+    );
+    let attr_wire = black_box([
+        0x10, 0x01, 0x1A, 0x0A, 0x0A, 0x00, 0x10, 0x81, 0x80, 0x04, 0x18, 0x01, 0x20, 0x00, 0x30,
+        0x64, 0x52, 0x01, b't', 0x60, 0x02,
+    ]);
+    audit_uattributes(
+        black_box(UriDescriptor::Current),
+        black_box(&attr_wire),
+        black_box(&mut out),
+    );
+    audit_uattributes(
+        black_box(UriDescriptor::PackedAdapter),
+        black_box(&attr_wire),
+        black_box(&mut out),
+    );
+    let msg_wire = black_box([
+        0x0A, 0x15, 0x10, 0x01, 0x1A, 0x0A, 0x0A, 0x00, 0x10, 0x81, 0x80, 0x04, 0x18, 0x01, 0x20,
+        0x00, 0x30, 0x64, 0x52, 0x01, b't', 0x60, 0x02, 0x12, 0x02, b'o', b'k',
+    ]);
+    audit_umessage(
+        black_box(UriDescriptor::Current),
+        black_box(&msg_wire),
+        black_box(&mut out),
+    );
+    audit_umessage(
+        black_box(UriDescriptor::PackedAdapter),
+        black_box(&msg_wire),
+        black_box(&mut out),
+    );
+    audit_attributes_codec(
+        black_box(UriDescriptor::Current),
+        black_box(&attr_wire),
+        black_box(&mut out),
+    );
+    audit_attributes_codec(
+        black_box(UriDescriptor::PackedAdapter),
+        black_box(&attr_wire),
+        black_box(&mut out),
+    );
+    audit_message_codec(
+        black_box(UriDescriptor::Current),
+        black_box(&msg_wire),
+        black_box(&mut out),
+    );
+    audit_message_codec(
+        black_box(UriDescriptor::PackedAdapter),
+        black_box(&msg_wire),
         black_box(&mut out),
     );
 }

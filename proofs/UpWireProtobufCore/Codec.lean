@@ -432,6 +432,10 @@ theorem protobuf_status_codec_encode_spec {CAP : Usize} (c : codec.ProtobufStatu
         rw [huc] at hc8; cases hc8
       · refine ⟨Or.inl huc, fun hc8 => ?_, fun _ => hnone⟩
         rw [huc] at hc8; cases hc8
+    | InvalidUtf8 =>
+      simp only [encodeErrorStatusRaw] at huc
+      refine ⟨Or.inl huc, fun hc8 => ?_, fun _ => hne8 (fun h => by cases h)⟩
+      rw [huc] at hc8; cases hc8
 
 /-- `ProtobufStatusCodec::decode_into` decodes detail-free statuses fitting within `MSG_CAP` into
 `out`, and fails closed leaving `out` unchanged on malformed input, details, or message overflow. -/

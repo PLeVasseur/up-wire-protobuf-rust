@@ -42,8 +42,117 @@ def Shared0T.Insts.CoreMarkerCopy (T : Type _) : core.marker.Copy T := {
   cloneInst := Shared0T.Insts.CoreCloneClone T
 }
 
+/-- [up_core::attributes::header::{up_core::attributes::header::UAttributesRef<'_0>}::empty]:
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/header.rs', lines 50:4-50:32
+    Name pattern: [up_core::attributes::header::{up_core::attributes::header::UAttributesRef<'0>}::empty]
+    Visibility: public -/
+@[rust_fun
+  "up_core::attributes::header::{up_core::attributes::header::UAttributesRef<'0>}::empty"]
+def up_core.attributes.header.UAttributesRef.impl.empty
+  : Result up_core.attributes.header.UAttributesRef := do
+  ok
+    {
+      kind := none,
+      id := none,
+      source := none,
+      sink := none,
+      priority := 0#i32,
+      ttl := 0#u32,
+      permission_level := none,
+      token := none,
+      request_id := none,
+      commstatus := none,
+      traceparent := none,
+      encoding := none
+    }
+
+/-- [up_core::attributes::kind::{up_core::attributes::kind::UMessageType}::to_i32]:
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/kind.rs', lines 47:4-47:36
+    Name pattern: [up_core::attributes::kind::{up_core::attributes::kind::UMessageType}::to_i32]
+    Visibility: public -/
+@[rust_fun
+  "up_core::attributes::kind::{up_core::attributes::kind::UMessageType}::to_i32"]
+def up_core.attributes.kind.UMessageType.impl.to_i32
+  (self : up_core.attributes.kind.UMessageType) : Result Std.I32 := do
+  match self with
+  | up_core.attributes.kind.UMessageType.Publish => ok 1#i32
+  | up_core.attributes.kind.UMessageType.Request => ok 2#i32
+  | up_core.attributes.kind.UMessageType.Response => ok 3#i32
+  | up_core.attributes.kind.UMessageType.Notification => ok 4#i32
+
+/-- [up_core::attributes::kind::{up_core::attributes::kind::UMessageType}::from_i32]:
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/kind.rs', lines 133:4-133:85
+    Name pattern: [up_core::attributes::kind::{up_core::attributes::kind::UMessageType}::from_i32]
+    Visibility: public -/
+@[rust_fun
+  "up_core::attributes::kind::{up_core::attributes::kind::UMessageType}::from_i32"]
+def up_core.attributes.kind.UMessageType.impl.from_i32
+  (raw : Std.I32) :
+  Result (core.result.Result (Option up_core.attributes.kind.UMessageType)
+    up_core.attributes.UAttributesError)
+  := do
+  match raw with
+  | 0#iscalar => ok (core.result.Result.Ok none)
+  | 1#iscalar =>
+    ok (core.result.Result.Ok (some
+      up_core.attributes.kind.UMessageType.Publish))
+  | 2#iscalar =>
+    ok (core.result.Result.Ok (some
+      up_core.attributes.kind.UMessageType.Request))
+  | 3#iscalar =>
+    ok (core.result.Result.Ok (some
+      up_core.attributes.kind.UMessageType.Response))
+  | 4#iscalar =>
+    ok (core.result.Result.Ok (some
+      up_core.attributes.kind.UMessageType.Notification))
+  | _ =>
+    ok (core.result.Result.Err
+      up_core.attributes.UAttributesError.UnknownMessageType)
+
+/-- [up_core::status::{up_core::status::RefusalCode}::RESOURCE_EXHAUSTED]
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/status.rs', lines 722:4-722:38
+    Name pattern: [up_core::status::{up_core::status::RefusalCode}::RESOURCE_EXHAUSTED]
+    Visibility: public -/
+@[global_simps, irreducible, rust_const
+  "up_core::status::{up_core::status::RefusalCode}::RESOURCE_EXHAUSTED"]
+def up_core.status.RefusalCode.impl.RESOURCE_EXHAUSTED
+  : up_core.status.RefusalCode :=
+  { refused_code := up_core.status.UCode.ResourceExhausted }
+
+/-- [up_core::status::{up_core::status::RefusalCode}::INVALID_ARGUMENT]
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/status.rs', lines 702:4-702:36
+    Name pattern: [up_core::status::{up_core::status::RefusalCode}::INVALID_ARGUMENT]
+    Visibility: public -/
+@[global_simps, irreducible, rust_const
+  "up_core::status::{up_core::status::RefusalCode}::INVALID_ARGUMENT"]
+def up_core.status.RefusalCode.impl.INVALID_ARGUMENT
+  : up_core.status.RefusalCode :=
+  { refused_code := up_core.status.UCode.InvalidArgument }
+
+/-- [up_core::attributes::{up_core::attributes::UAttributesError}::refusal_code]:
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/mod.rs', lines 98:4-98:50
+    Name pattern: [up_core::attributes::{up_core::attributes::UAttributesError}::refusal_code]
+    Visibility: public -/
+@[rust_fun
+  "up_core::attributes::{up_core::attributes::UAttributesError}::refusal_code"]
+def up_core.attributes.UAttributesError.impl.refusal_code
+  (self : up_core.attributes.UAttributesError) :
+  Result up_core.status.RefusalCode
+  := do
+  match self with
+  | up_core.attributes.UAttributesError.UnknownMessageType =>
+    ok up_core.status.RefusalCode.impl.INVALID_ARGUMENT
+  | up_core.attributes.UAttributesError.UnknownPriority =>
+    ok up_core.status.RefusalCode.impl.INVALID_ARGUMENT
+  | up_core.attributes.UAttributesError.EncodingTooWide =>
+    ok up_core.status.RefusalCode.impl.INVALID_ARGUMENT
+  | up_core.attributes.UAttributesError.TokenTooLong =>
+    ok up_core.status.RefusalCode.impl.RESOURCE_EXHAUSTED
+  | up_core.attributes.UAttributesError.TraceParentTooLong =>
+    ok up_core.status.RefusalCode.impl.RESOURCE_EXHAUSTED
+
 /-- [up_core::status::{up_core::status::UCode}::to_i32]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/f6e85c3/safety-core/crates/up-core/src/status.rs', lines 166:4-166:36
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/status.rs', lines 166:4-166:36
     Name pattern: [up_core::status::{up_core::status::UCode}::to_i32]
     Visibility: public -/
 @[rust_fun "up_core::status::{up_core::status::UCode}::to_i32"]
@@ -69,7 +178,7 @@ def up_core.status.UCode.impl.to_i32
   | up_core.status.UCode.Unauthenticated => ok 16#i32
 
 /-- [up_core::status::{up_core::status::UStatusCode}::from_code]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/f6e85c3/safety-core/crates/up-core/src/status.rs', lines 406:4-406:47
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/status.rs', lines 406:4-406:47
     Name pattern: [up_core::status::{up_core::status::UStatusCode}::from_code]
     Visibility: public -/
 @[rust_fun "up_core::status::{up_core::status::UStatusCode}::from_code"]
@@ -78,8 +187,561 @@ def up_core.status.UStatusCode.impl.from_code
   let i ← up_core.status.UCode.impl.to_i32 code
   ok { raw := i }
 
+/-- [up_core::status::{up_core::status::RefusalCode}::to_status_code]:
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/status.rs', lines 776:4-776:52
+    Name pattern: [up_core::status::{up_core::status::RefusalCode}::to_status_code]
+    Visibility: public -/
+@[rust_fun "up_core::status::{up_core::status::RefusalCode}::to_status_code"]
+def up_core.status.RefusalCode.impl.to_status_code
+  (self : up_core.status.RefusalCode) : Result up_core.status.UStatusCode := do
+  up_core.status.UStatusCode.impl.from_code self.refused_code
+
+/-- [up_core::attributes::{up_core::attributes::UAttributesError}::to_status_code]:
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/mod.rs', lines 110:4-110:52
+    Name pattern: [up_core::attributes::{up_core::attributes::UAttributesError}::to_status_code]
+    Visibility: public -/
+@[rust_fun
+  "up_core::attributes::{up_core::attributes::UAttributesError}::to_status_code"]
+def up_core.attributes.UAttributesError.impl.to_status_code
+  (self : up_core.attributes.UAttributesError) :
+  Result up_core.status.UStatusCode
+  := do
+  let rc ← up_core.attributes.UAttributesError.impl.refusal_code self
+  up_core.status.RefusalCode.impl.to_status_code rc
+
+/-- [up_core::uri::{up_core::uri::UUri}::from_packed_fields]:
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uri/mod.rs', lines 468:4-473:13
+    Name pattern: [up_core::uri::{up_core::uri::UUri}::from_packed_fields]
+    Visibility: public -/
+@[rust_fun "up_core::uri::{up_core::uri::UUri}::from_packed_fields"]
+def up_core.uri.UUri.impl.from_packed_fields
+  (authority : up_core.uri.AuthorityName) (entity_id : up_core.uri.EntityId)
+  (major_version : Std.U8) (resource_id : Std.U16) :
+  Result up_core.uri.UUri
+  := do
+  ok
+    {
+      authority_field := authority,
+      entity_field := entity_id,
+      major_field := major_version,
+      resource_field := resource_id
+    }
+
+/-- [up_core::transport::copy_into]:
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/transport.rs', lines 70:0-70:74
+    Name pattern: [up_core::transport::copy_into] -/
+@[rust_fun "up_core::transport::copy_into"]
+def up_core.transport.copy_into
+  (dst : Slice Std.U8) (offset : Std.Usize) (src : Slice Std.U8) :
+  Result (Bool × (Slice Std.U8))
+  := do
+  let i := Slice.len src
+  let o ← lift (Usize.checked_add offset i)
+  match o with
+  | none => ok (false, dst)
+  | some stop =>
+    let (o1, get_mut_back) ←
+      core.slice.Slice.get_mut (core.slice.index.SliceIndexRangeUsizeSlice
+        Std.U8) dst { start := offset, «end» := stop }
+    match o1 with
+    | none => let dst1 := get_mut_back none
+              ok (false, dst1)
+    | some target =>
+      let target1 ←
+        core.slice.Slice.copy_from_slice core.marker.CopyU8 target src
+      let dst1 := get_mut_back (some target1)
+      ok (true, dst1)
+
+/-- [up_core::uri::authority::{up_core::uri::AuthorityName}::copy_from]:
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uri/authority.rs', lines 227:4-227:50
+    Name pattern: [up_core::uri::authority::{up_core::uri::AuthorityName}::copy_from] -/
+@[rust_fun "up_core::uri::authority::{up_core::uri::AuthorityName}::copy_from"]
+def up_core.uri.authority.AuthorityName.impl.copy_from
+  (self : up_core.uri.AuthorityName) (src : up_core.uri.AuthorityName) :
+  Result up_core.uri.AuthorityName
+  := do
+  let (s, to_slice_mut_back) ← lift (Array.to_slice_mut self.octets)
+  let s1 ← lift (Array.to_slice src.octets)
+  let (_, s2) ← up_core.transport.copy_into s 0#usize s1
+  let a := to_slice_mut_back s2
+  ok { src with octets := a }
+
+/-- [up_core::uri::{up_core::uri::UUri}::copy_from]:
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uri/mod.rs', lines 457:4-457:50
+    Name pattern: [up_core::uri::{up_core::uri::UUri}::copy_from] -/
+@[rust_fun "up_core::uri::{up_core::uri::UUri}::copy_from"]
+def up_core.uri.UUri.impl.copy_from
+  (self : up_core.uri.UUri) (src : up_core.uri.UUri) :
+  Result up_core.uri.UUri
+  := do
+  let an ←
+    up_core.uri.authority.AuthorityName.impl.copy_from self.authority_field
+      src.authority_field
+  ok { src with authority_field := an }
+
+/-- [up_core::uri::{up_core::uri::EntityId}::from_packed]:
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uri/mod.rs', lines 267:4-267:49
+    Name pattern: [up_core::uri::{up_core::uri::EntityId}::from_packed]
+    Visibility: public -/
+@[rust_fun "up_core::uri::{up_core::uri::EntityId}::from_packed"]
+def up_core.uri.EntityId.impl.from_packed
+  (packed : Std.U32) : Result up_core.uri.EntityId := do
+  ok { packed }
+
+/-- [up_core::uri::authority::{up_core::uri::AuthorityName}::empty]:
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uri/authority.rs', lines 143:4-143:32
+    Name pattern: [up_core::uri::authority::{up_core::uri::AuthorityName}::empty]
+    Visibility: public -/
+@[rust_fun "up_core::uri::authority::{up_core::uri::AuthorityName}::empty"]
+def up_core.uri.authority.AuthorityName.impl.empty
+  : Result up_core.uri.AuthorityName := do
+  let a := Array.repeat 128#usize 0#u8
+  ok { octets := a, byte_len := 0#u8 }
+
+/-- [up_core::attributes::owned::copy_uuri_into]:
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/owned.rs', lines 145:0-145:76
+    Name pattern: [up_core::attributes::owned::copy_uuri_into] -/
+@[rust_fun "up_core::attributes::owned::copy_uuri_into"]
+def up_core.attributes.owned.copy_uuri_into
+  (dst : Option up_core.uri.UUri) (address : Option up_core.uri.UUri) :
+  Result (Option up_core.uri.UUri)
+  := do
+  match address with
+  | none => ok none
+  | some src =>
+    let b := core.option.Option.is_none dst
+    let dst1 ←
+      if b
+      then
+        do
+        let an ← up_core.uri.authority.AuthorityName.impl.empty
+        let ei ← up_core.uri.EntityId.impl.from_packed 0#u32
+        let u ← up_core.uri.UUri.impl.from_packed_fields an ei 0#u8 0#u16
+        ok (some u)
+      else ok dst
+    match dst1 with
+    | none => ok none
+    | some target =>
+      let target1 ← up_core.uri.UUri.impl.copy_from target src
+      ok (some target1)
+
+/-- [up_core::attributes::text::MAX_TEXT_LEN]
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/text.rs', lines 7:0-7:36
+    Name pattern: [up_core::attributes::text::MAX_TEXT_LEN] -/
+@[global_simps, irreducible, rust_const
+  "up_core::attributes::text::MAX_TEXT_LEN"]
+def up_core.attributes.text.MAX_TEXT_LEN : Std.Usize := 4294967295#usize
+
+/-- [up_core::attributes::owned::text_too_long]:
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/owned.rs', lines 166:0-166:71
+    Name pattern: [up_core::attributes::owned::text_too_long] -/
+@[rust_fun "up_core::attributes::owned::text_too_long"]
+def up_core.attributes.owned.text_too_long
+  (bytes : Option (Slice Std.U8)) (limit : Std.Usize) : Result Bool := do
+  match bytes with
+  | none => ok false
+  | some text =>
+    let i := Slice.len text
+    if i > limit
+    then ok true
+    else
+      let i1 := Slice.len text
+      ok (i1 > up_core.attributes.text.MAX_TEXT_LEN)
+
+/-- [up_core::attributes::text::{up_core::attributes::text::BoundedText<N>}::ZERO]
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/text.rs', lines 46:4-46:31
+    Name pattern: [up_core::attributes::text::{up_core::attributes::text::BoundedText<@N>}::ZERO] -/
+@[global_simps, irreducible, rust_const
+  "up_core::attributes::text::{up_core::attributes::text::BoundedText<@N>}::ZERO"]
+def up_core.attributes.text.BoundedText.impl.ZERO (N : Std.Usize)
+  : up_core.attributes.text.BoundedText N :=
+  let a := Array.repeat N 0#u8
+  { length := 0#u32, bytes := a }
+
+/-- [up_core::attributes::text::{up_core::attributes::text::TokenSlot<N>}::EMPTY]
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/text.rs', lines 294:4-294:32
+    Name pattern: [up_core::attributes::text::{up_core::attributes::text::TokenSlot<@N>}::EMPTY] -/
+@[global_simps, irreducible, rust_const
+  "up_core::attributes::text::{up_core::attributes::text::TokenSlot<@N>}::EMPTY"]
+def up_core.attributes.text.TokenSlot.impl.EMPTY (N : Std.Usize)
+  : up_core.attributes.text.TokenSlot N :=
+  { present := false, text := (up_core.attributes.text.BoundedText.impl.ZERO N)
+  }
+
+/-- [up_core::attributes::owned::{up_core::attributes::owned::UAttributes<TOKEN_CAP, TRACE_CAP>}::empty_raw]:
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/owned.rs', lines 191:4-191:36
+    Name pattern: [up_core::attributes::owned::{up_core::attributes::owned::UAttributes<@TOKEN_CAP, @TRACE_CAP>}::empty_raw]
+    Visibility: public -/
+@[rust_fun
+  "up_core::attributes::owned::{up_core::attributes::owned::UAttributes<@TOKEN_CAP, @TRACE_CAP>}::empty_raw"]
+def up_core.attributes.owned.UAttributes.impl.empty_raw
+  (TOKEN_CAP : Std.Usize) (TRACE_CAP : Std.Usize) :
+  Result (up_core.attributes.owned.UAttributes TOKEN_CAP TRACE_CAP)
+  := do
+  ok
+    {
+      kind := none,
+      id := none,
+      source := none,
+      sink := none,
+      priority := 0#i32,
+      ttl := 0#u32,
+      permission_level := none,
+      token := (up_core.attributes.text.TokenSlot.impl.EMPTY TOKEN_CAP),
+      request_id := none,
+      commstatus := none,
+      traceparent := none,
+      encoding := none
+    }
+
+/-- [up_core::attributes::owned::{up_core::attributes::owned::UAttributes<TOKEN_CAP, TRACE_CAP>}::EMPTY]
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/owned.rs', lines 183:4-183:25
+    Name pattern: [up_core::attributes::owned::{up_core::attributes::owned::UAttributes<@TOKEN_CAP, @TRACE_CAP>}::EMPTY]
+    Visibility: public -/
+@[global_simps, irreducible, rust_const
+  "up_core::attributes::owned::{up_core::attributes::owned::UAttributes<@TOKEN_CAP, @TRACE_CAP>}::EMPTY"]
+def up_core.attributes.owned.UAttributes.impl.EMPTY (TOKEN_CAP : Std.Usize)
+  (TRACE_CAP : Std.Usize)
+  : Result (up_core.attributes.owned.UAttributes TOKEN_CAP TRACE_CAP) :=
+  up_core.attributes.owned.UAttributes.impl.empty_raw TOKEN_CAP TRACE_CAP
+
+/-- [up_core::attributes::owned::{up_core::attributes::owned::UAttributes<TOKEN_CAP, TRACE_CAP>}::fits_ref]:
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/owned.rs', lines 210:4-210:85
+    Name pattern: [up_core::attributes::owned::{up_core::attributes::owned::UAttributes<@TOKEN_CAP, @TRACE_CAP>}::fits_ref] -/
+@[rust_fun
+  "up_core::attributes::owned::{up_core::attributes::owned::UAttributes<@TOKEN_CAP, @TRACE_CAP>}::fits_ref"]
+def up_core.attributes.owned.UAttributes.impl.fits_ref
+  (TOKEN_CAP : Std.Usize) (TRACE_CAP : Std.Usize)
+  (view : up_core.attributes.header.UAttributesRef) :
+  Result (core.result.Result Unit up_core.attributes.UAttributesError)
+  := do
+  let b ← up_core.attributes.owned.text_too_long view.token TOKEN_CAP
+  if b
+  then
+    ok (core.result.Result.Err
+      up_core.attributes.UAttributesError.TokenTooLong)
+  else
+    let b1 ←
+      up_core.attributes.owned.text_too_long view.traceparent TRACE_CAP
+    if b1
+    then
+      ok (core.result.Result.Err
+        up_core.attributes.UAttributesError.TraceParentTooLong)
+    else ok (core.result.Result.Ok ())
+
+/-- [up_core::platform::usize_to_u32]:
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/platform.rs', lines 223:0-223:50
+    Name pattern: [up_core::platform::usize_to_u32]
+    Visibility: public -/
+@[rust_fun "up_core::platform::usize_to_u32"]
+def up_core.platform.usize_to_u32
+  (n : Std.Usize) : Result (Option Std.U32) := do
+  if n <= 4294967295#usize
+  then let i ← lift (UScalar.cast .U32 n)
+       ok (some i)
+  else ok none
+
+/-- [up_core::attributes::text::{up_core::attributes::text::BoundedText<N>}::copy_from_bytes]:
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/text.rs', lines 87:4-87:57
+    Name pattern: [up_core::attributes::text::{up_core::attributes::text::BoundedText<@N>}::copy_from_bytes] -/
+@[rust_fun
+  "up_core::attributes::text::{up_core::attributes::text::BoundedText<@N>}::copy_from_bytes"]
+def up_core.attributes.text.BoundedText.impl.copy_from_bytes
+  {N : Std.Usize} (self : up_core.attributes.text.BoundedText N)
+  (text : Slice Std.U8) :
+  Result (up_core.attributes.text.BoundedText N)
+  := do
+  let i := Slice.len text
+  if i > N
+  then ok self
+  else
+    let i1 := Slice.len text
+    let o ← up_core.platform.usize_to_u32 i1
+    match o with
+    | none => ok self
+    | some len =>
+      let (storage, to_slice_mut_back) ← lift (Array.to_slice_mut self.bytes)
+      let storage1 ← core.slice.Slice.fill core.clone.CloneU8 storage 0#u8
+      let (_, storage2) ← up_core.transport.copy_into storage1 0#usize text
+      let a := to_slice_mut_back storage2
+      ok { length := len, bytes := a }
+
+/-- [up_core::attributes::text::{up_core::attributes::text::BoundedText<N>}::clear]:
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/text.rs', lines 80:4-80:34
+    Name pattern: [up_core::attributes::text::{up_core::attributes::text::BoundedText<@N>}::clear] -/
+@[rust_fun
+  "up_core::attributes::text::{up_core::attributes::text::BoundedText<@N>}::clear"]
+def up_core.attributes.text.BoundedText.impl.clear
+  {N : Std.Usize} (self : up_core.attributes.text.BoundedText N) :
+  Result (up_core.attributes.text.BoundedText N)
+  := do
+  let (s, to_slice_mut_back) ← lift (Array.to_slice_mut self.bytes)
+  let s1 ← core.slice.Slice.fill core.clone.CloneU8 s 0#u8
+  let a := to_slice_mut_back s1
+  ok { length := 0#u32, bytes := a }
+
+/-- [up_core::attributes::trace::{up_core::attributes::trace::TraceParent<N>}::put_into]:
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/trace.rs', lines 78:4-78:72
+    Name pattern: [up_core::attributes::trace::{up_core::attributes::trace::TraceParent<@N>}::put_into] -/
+@[rust_fun
+  "up_core::attributes::trace::{up_core::attributes::trace::TraceParent<@N>}::put_into"]
+def up_core.attributes.trace.TraceParent.impl.put_into
+  {N : Std.Usize} (dst : Option (up_core.attributes.trace.TraceParent N))
+  (bytes : Option (Slice Std.U8)) :
+  Result (Option (up_core.attributes.trace.TraceParent N))
+  := do
+  match bytes with
+  | none =>
+    match dst with
+    | none => ok none
+    | some stored =>
+      let _ ← up_core.attributes.text.BoundedText.impl.clear stored.text
+      ok none
+  | some text =>
+    let b := core.option.Option.is_none dst
+    let dst1 ←
+      if b
+      then
+        ok (some ({ text := (up_core.attributes.text.BoundedText.impl.ZERO N) }
+          : up_core.attributes.trace.TraceParent N))
+      else ok dst
+    match dst1 with
+    | none => ok none
+    | some stored =>
+      let bt ←
+        up_core.attributes.text.BoundedText.impl.copy_from_bytes stored.text
+          text
+      ok (some { text := bt })
+
+/-- [up_core::attributes::text::{up_core::attributes::text::TokenSlot<N>}::put_into]:
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/text.rs', lines 312:4-312:59
+    Name pattern: [up_core::attributes::text::{up_core::attributes::text::TokenSlot<@N>}::put_into] -/
+@[rust_fun
+  "up_core::attributes::text::{up_core::attributes::text::TokenSlot<@N>}::put_into"]
+def up_core.attributes.text.TokenSlot.impl.put_into
+  {N : Std.Usize} (self : up_core.attributes.text.TokenSlot N)
+  (bytes : Option (Slice Std.U8)) :
+  Result (up_core.attributes.text.TokenSlot N)
+  := do
+  match bytes with
+  | none =>
+    if self.present
+    then
+      let bt ← up_core.attributes.text.BoundedText.impl.clear self.text
+      ok { present := false, text := bt }
+    else ok self
+  | some text =>
+    let bt ←
+      up_core.attributes.text.BoundedText.impl.copy_from_bytes self.text text
+    ok { present := true, text := bt }
+
+/-- [up_core::attributes::owned::{up_core::attributes::owned::UAttributes<TOKEN_CAP, TRACE_CAP>}::copy_fields_from_ref]:
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/owned.rs', lines 220:4-220:65
+    Name pattern: [up_core::attributes::owned::{up_core::attributes::owned::UAttributes<@TOKEN_CAP, @TRACE_CAP>}::copy_fields_from_ref] -/
+@[rust_fun
+  "up_core::attributes::owned::{up_core::attributes::owned::UAttributes<@TOKEN_CAP, @TRACE_CAP>}::copy_fields_from_ref"]
+def up_core.attributes.owned.UAttributes.impl.copy_fields_from_ref
+  {TOKEN_CAP : Std.Usize} {TRACE_CAP : Std.Usize}
+  (self : up_core.attributes.owned.UAttributes TOKEN_CAP TRACE_CAP)
+  (view : up_core.attributes.header.UAttributesRef) :
+  Result (up_core.attributes.owned.UAttributes TOKEN_CAP TRACE_CAP)
+  := do
+  let ts ←
+    up_core.attributes.text.TokenSlot.impl.put_into self.token view.token
+  let o ←
+    up_core.attributes.trace.TraceParent.impl.put_into self.traceparent
+      view.traceparent
+  let o1 ← up_core.attributes.owned.copy_uuri_into self.source view.source
+  let o2 ← up_core.attributes.owned.copy_uuri_into self.sink view.sink
+  ok
+    {
+      kind := view.kind,
+      id := view.id,
+      source := o1,
+      sink := o2,
+      priority := view.priority,
+      ttl := view.ttl,
+      permission_level := view.permission_level,
+      token := ts,
+      request_id := view.request_id,
+      commstatus := view.commstatus,
+      traceparent := o,
+      encoding := view.encoding
+    }
+
+/-- [up_core::attributes::owned::{up_core::attributes::owned::UAttributes<TOKEN_CAP, TRACE_CAP>}::copy_from_raw_ref]:
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/owned.rs', lines 297:4-297:98
+    Name pattern: [up_core::attributes::owned::{up_core::attributes::owned::UAttributes<@TOKEN_CAP, @TRACE_CAP>}::copy_from_raw_ref]
+    Visibility: public -/
+@[rust_fun
+  "up_core::attributes::owned::{up_core::attributes::owned::UAttributes<@TOKEN_CAP, @TRACE_CAP>}::copy_from_raw_ref"]
+def up_core.attributes.owned.UAttributes.impl.copy_from_raw_ref
+  {TOKEN_CAP : Std.Usize} {TRACE_CAP : Std.Usize}
+  (self : up_core.attributes.owned.UAttributes TOKEN_CAP TRACE_CAP)
+  (view : up_core.attributes.header.UAttributesRef) :
+  Result ((core.result.Result Unit up_core.attributes.UAttributesError) ×
+    (up_core.attributes.owned.UAttributes TOKEN_CAP TRACE_CAP))
+  := do
+  let r ←
+    up_core.attributes.owned.UAttributes.impl.fits_ref TOKEN_CAP TRACE_CAP view
+  match r with
+  | core.result.Result.Ok _ =>
+    let self1 ←
+      up_core.attributes.owned.UAttributes.impl.copy_fields_from_ref self view
+    ok (core.result.Result.Ok (), self1)
+  | core.result.Result.Err _ => ok (r, self)
+
+/-- [up_core::attributes::text::{up_core::attributes::text::BoundedText<N>}::as_bytes]:
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/text.rs', lines 103:4-103:42
+    Name pattern: [up_core::attributes::text::{up_core::attributes::text::BoundedText<@N>}::as_bytes] -/
+@[rust_fun
+  "up_core::attributes::text::{up_core::attributes::text::BoundedText<@N>}::as_bytes"]
+def up_core.attributes.text.BoundedText.impl.as_bytes
+  {N : Std.Usize} (self : up_core.attributes.text.BoundedText N) :
+  Result (Slice Std.U8)
+  := do
+  let s ← lift (Array.to_slice self.bytes)
+  let i ← lift (UScalar.cast .Usize self.length)
+  let o ←
+    core.slice.Slice.get (core.slice.index.SliceIndexRangeToUsizeSlice Std.U8)
+      s { «end» := i }
+  match o with
+  | none => ok (Array.to_slice (Std.Array.empty Std.U8))
+  | some bytes => ok bytes
+
+/-- [up_core::attributes::trace::{up_core::attributes::trace::TraceParent<N>}::as_bytes]:
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/trace.rs', lines 101:4-101:35
+    Name pattern: [up_core::attributes::trace::{up_core::attributes::trace::TraceParent<@N>}::as_bytes]
+    Visibility: public -/
+@[rust_fun
+  "up_core::attributes::trace::{up_core::attributes::trace::TraceParent<@N>}::as_bytes"]
+def up_core.attributes.trace.TraceParent.impl.as_bytes
+  {N : Std.Usize} (self : up_core.attributes.trace.TraceParent N) :
+  Result (Slice Std.U8)
+  := do
+  up_core.attributes.text.BoundedText.impl.as_bytes self.text
+
+/-- [up_core::attributes::owned::{up_core::attributes::owned::UAttributes<TOKEN_CAP, TRACE_CAP>}::traceparent]:
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/owned.rs', lines 565:4-565:46
+    Name pattern: [up_core::attributes::owned::{up_core::attributes::owned::UAttributes<@TOKEN_CAP, @TRACE_CAP>}::traceparent]
+    Visibility: public -/
+@[rust_fun
+  "up_core::attributes::owned::{up_core::attributes::owned::UAttributes<@TOKEN_CAP, @TRACE_CAP>}::traceparent"]
+def up_core.attributes.owned.UAttributes.impl.traceparent
+  {TOKEN_CAP : Std.Usize} {TRACE_CAP : Std.Usize}
+  (self : up_core.attributes.owned.UAttributes TOKEN_CAP TRACE_CAP) :
+  Result (Option (Slice Std.U8))
+  := do
+  match self.traceparent with
+  | none => ok none
+  | some text =>
+    let s ← up_core.attributes.trace.TraceParent.impl.as_bytes text
+    ok (some s)
+
+/-- [up_core::attributes::text::{up_core::attributes::text::TokenSlot<N>}::as_bytes]:
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/text.rs', lines 329:4-329:50
+    Name pattern: [up_core::attributes::text::{up_core::attributes::text::TokenSlot<@N>}::as_bytes] -/
+@[rust_fun
+  "up_core::attributes::text::{up_core::attributes::text::TokenSlot<@N>}::as_bytes"]
+def up_core.attributes.text.TokenSlot.impl.as_bytes
+  {N : Std.Usize} (self : up_core.attributes.text.TokenSlot N) :
+  Result (Option (Slice Std.U8))
+  := do
+  if self.present
+  then
+    let s ← up_core.attributes.text.BoundedText.impl.as_bytes self.text
+    ok (some s)
+  else ok none
+
+/-- [up_core::attributes::owned::{up_core::attributes::owned::UAttributes<TOKEN_CAP, TRACE_CAP>}::expose_token]:
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/owned.rs', lines 530:4-530:47
+    Name pattern: [up_core::attributes::owned::{up_core::attributes::owned::UAttributes<@TOKEN_CAP, @TRACE_CAP>}::expose_token]
+    Visibility: public -/
+@[rust_fun
+  "up_core::attributes::owned::{up_core::attributes::owned::UAttributes<@TOKEN_CAP, @TRACE_CAP>}::expose_token"]
+def up_core.attributes.owned.UAttributes.impl.expose_token
+  {TOKEN_CAP : Std.Usize} {TRACE_CAP : Std.Usize}
+  (self : up_core.attributes.owned.UAttributes TOKEN_CAP TRACE_CAP) :
+  Result (Option (Slice Std.U8))
+  := do
+  up_core.attributes.text.TokenSlot.impl.as_bytes self.token
+
+/-- [up_core::attributes::owned::{up_core::attributes::owned::UAttributes<TOKEN_CAP, TRACE_CAP>}::token]:
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/owned.rs', lines 547:4-547:40
+    Name pattern: [up_core::attributes::owned::{up_core::attributes::owned::UAttributes<@TOKEN_CAP, @TRACE_CAP>}::token]
+    Visibility: public -/
+@[rust_fun
+  "up_core::attributes::owned::{up_core::attributes::owned::UAttributes<@TOKEN_CAP, @TRACE_CAP>}::token"]
+def up_core.attributes.owned.UAttributes.impl.token
+  {TOKEN_CAP : Std.Usize} {TRACE_CAP : Std.Usize}
+  (self : up_core.attributes.owned.UAttributes TOKEN_CAP TRACE_CAP) :
+  Result (Option (Slice Std.U8))
+  := do
+  up_core.attributes.owned.UAttributes.impl.expose_token self
+
+/-- [up_core::attributes::owned::{up_core::attributes::owned::UAttributes<TOKEN_CAP, TRACE_CAP>}::sink]:
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/owned.rs', lines 460:4-460:45
+    Name pattern: [up_core::attributes::owned::{up_core::attributes::owned::UAttributes<@TOKEN_CAP, @TRACE_CAP>}::sink]
+    Visibility: public -/
+@[rust_fun
+  "up_core::attributes::owned::{up_core::attributes::owned::UAttributes<@TOKEN_CAP, @TRACE_CAP>}::sink"]
+def up_core.attributes.owned.UAttributes.impl.sink
+  {TOKEN_CAP : Std.Usize} {TRACE_CAP : Std.Usize}
+  (self : up_core.attributes.owned.UAttributes TOKEN_CAP TRACE_CAP) :
+  Result (Option up_core.uri.UUri)
+  := do
+  match self.sink with
+  | none => ok none
+  | some _ => ok self.sink
+
+/-- [up_core::attributes::owned::{up_core::attributes::owned::UAttributes<TOKEN_CAP, TRACE_CAP>}::source]:
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/owned.rs', lines 451:4-451:47
+    Name pattern: [up_core::attributes::owned::{up_core::attributes::owned::UAttributes<@TOKEN_CAP, @TRACE_CAP>}::source]
+    Visibility: public -/
+@[rust_fun
+  "up_core::attributes::owned::{up_core::attributes::owned::UAttributes<@TOKEN_CAP, @TRACE_CAP>}::source"]
+def up_core.attributes.owned.UAttributes.impl.source
+  {TOKEN_CAP : Std.Usize} {TRACE_CAP : Std.Usize}
+  (self : up_core.attributes.owned.UAttributes TOKEN_CAP TRACE_CAP) :
+  Result (Option up_core.uri.UUri)
+  := do
+  match self.source with
+  | none => ok none
+  | some _ => ok self.source
+
+/-- [up_core::attributes::owned::{up_core::attributes::owned::UAttributes<TOKEN_CAP, TRACE_CAP>}::as_attributes_ref]:
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/attributes/owned.rs', lines 420:4-420:57
+    Name pattern: [up_core::attributes::owned::{up_core::attributes::owned::UAttributes<@TOKEN_CAP, @TRACE_CAP>}::as_attributes_ref]
+    Visibility: public -/
+@[rust_fun
+  "up_core::attributes::owned::{up_core::attributes::owned::UAttributes<@TOKEN_CAP, @TRACE_CAP>}::as_attributes_ref"]
+def up_core.attributes.owned.UAttributes.impl.as_attributes_ref
+  {TOKEN_CAP : Std.Usize} {TRACE_CAP : Std.Usize}
+  (self : up_core.attributes.owned.UAttributes TOKEN_CAP TRACE_CAP) :
+  Result up_core.attributes.header.UAttributesRef
+  := do
+  let o ← up_core.attributes.owned.UAttributes.impl.source self
+  let o1 ← up_core.attributes.owned.UAttributes.impl.sink self
+  let o2 ← up_core.attributes.owned.UAttributes.impl.token self
+  let o3 ← up_core.attributes.owned.UAttributes.impl.traceparent self
+  ok
+    {
+      kind := self.kind,
+      id := self.id,
+      source := o,
+      sink := o1,
+      priority := self.priority,
+      ttl := self.ttl,
+      permission_level := self.permission_level,
+      token := o2,
+      request_id := self.request_id,
+      commstatus := self.commstatus,
+      traceparent := o3,
+      encoding := self.encoding
+    }
+
 /-- [up_core::status::{up_core::status::UStatusCode}::OK]
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/f6e85c3/safety-core/crates/up-core/src/status.rs', lines 364:4-364:22
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/status.rs', lines 364:4-364:22
     Name pattern: [up_core::status::{up_core::status::UStatusCode}::OK]
     Visibility: public -/
 @[global_simps, irreducible, rust_const
@@ -88,7 +750,7 @@ def up_core.status.UStatusCode.impl.OK : Result up_core.status.UStatusCode :=
   up_core.status.UStatusCode.impl.from_code up_core.status.UCode.Ok
 
 /-- [up_core::status::{up_core::status::UStatusCode}::INVALID_ARGUMENT]
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/f6e85c3/safety-core/crates/up-core/src/status.rs', lines 370:4-370:36
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/status.rs', lines 370:4-370:36
     Name pattern: [up_core::status::{up_core::status::UStatusCode}::INVALID_ARGUMENT]
     Visibility: public -/
 @[global_simps, irreducible, rust_const
@@ -99,7 +761,7 @@ def up_core.status.UStatusCode.impl.INVALID_ARGUMENT
     up_core.status.UCode.InvalidArgument
 
 /-- [up_core::status::{up_core::status::UStatusCode}::RESOURCE_EXHAUSTED]
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/f6e85c3/safety-core/crates/up-core/src/status.rs', lines 380:4-380:38
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/status.rs', lines 380:4-380:38
     Name pattern: [up_core::status::{up_core::status::UStatusCode}::RESOURCE_EXHAUSTED]
     Visibility: public -/
 @[global_simps, irreducible, rust_const
@@ -110,7 +772,7 @@ def up_core.status.UStatusCode.impl.RESOURCE_EXHAUSTED
     up_core.status.UCode.ResourceExhausted
 
 /-- [up_core::status::{up_core::status::UStatusCode}::OUT_OF_RANGE]
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/f6e85c3/safety-core/crates/up-core/src/status.rs', lines 386:4-386:32
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/status.rs', lines 386:4-386:32
     Name pattern: [up_core::status::{up_core::status::UStatusCode}::OUT_OF_RANGE]
     Visibility: public -/
 @[global_simps, irreducible, rust_const
@@ -120,7 +782,7 @@ def up_core.status.UStatusCode.impl.OUT_OF_RANGE
   up_core.status.UStatusCode.impl.from_code up_core.status.UCode.OutOfRange
 
 /-- [up_core::status::{up_core::status::UStatusCode}::UNIMPLEMENTED]
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/f6e85c3/safety-core/crates/up-core/src/status.rs', lines 388:4-388:33
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/status.rs', lines 388:4-388:33
     Name pattern: [up_core::status::{up_core::status::UStatusCode}::UNIMPLEMENTED]
     Visibility: public -/
 @[global_simps, irreducible, rust_const
@@ -130,7 +792,7 @@ def up_core.status.UStatusCode.impl.UNIMPLEMENTED
   up_core.status.UStatusCode.impl.from_code up_core.status.UCode.Unimplemented
 
 /-- [up_core::status::{up_core::status::UStatusCode}::from_raw]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/f6e85c3/safety-core/crates/up-core/src/status.rs', lines 400:4-400:43
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/status.rs', lines 400:4-400:43
     Name pattern: [up_core::status::{up_core::status::UStatusCode}::from_raw]
     Visibility: public -/
 @[rust_fun "up_core::status::{up_core::status::UStatusCode}::from_raw"]
@@ -139,7 +801,7 @@ def up_core.status.UStatusCode.impl.from_raw
   ok { raw }
 
 /-- [up_core::status::{up_core::status::UStatusCode}::raw_code]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/f6e85c3/safety-core/crates/up-core/src/status.rs', lines 412:4-412:38
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/status.rs', lines 412:4-412:38
     Name pattern: [up_core::status::{up_core::status::UStatusCode}::raw_code]
     Visibility: public -/
 @[rust_fun "up_core::status::{up_core::status::UStatusCode}::raw_code"]
@@ -148,7 +810,7 @@ def up_core.status.UStatusCode.impl.raw_code
   ok self.raw
 
 /-- [up_core::status::{impl core::cmp::PartialEq<up_core::status::UStatusCode> for up_core::status::UStatusCode}::eq]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/f6e85c3/safety-core/crates/up-core/src/status.rs', lines 509:4-509:38
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/status.rs', lines 509:4-509:38
     Name pattern: [up_core::status::{core::cmp::PartialEq<up_core::status::UStatusCode, up_core::status::UStatusCode>}::eq]
     Visibility: public -/
 @[rust_fun
@@ -160,7 +822,7 @@ def up_core.status.UStatusCode.Insts.CoreCmpPartialEqUStatusCode.eq
   ok (self.raw = other.raw)
 
 /-- Trait implementation: [up_core::status::{impl core::cmp::PartialEq<up_core::status::UStatusCode> for up_core::status::UStatusCode}]
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/f6e85c3/safety-core/crates/up-core/src/status.rs', lines 508:0-508:30
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/status.rs', lines 508:0-508:30
     Name pattern: [core::cmp::PartialEq<up_core::status::UStatusCode, up_core::status::UStatusCode>] -/
 @[reducible, rust_trait_impl
   "core::cmp::PartialEq<up_core::status::UStatusCode, up_core::status::UStatusCode>"]
@@ -172,7 +834,7 @@ impl_def up_core.status.UStatusCode.Insts.CoreCmpPartialEqUStatusCode :
 }
 
 /-- [up_core::status::{up_core::status::UStatus<'a>}::with_details]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/f6e85c3/safety-core/crates/up-core/src/status.rs', lines 913:4-917:13
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/status.rs', lines 913:4-917:13
     Name pattern: [up_core::status::{up_core::status::UStatus<'a>}::with_details]
     Visibility: public -/
 @[rust_fun "up_core::status::{up_core::status::UStatus<'a>}::with_details"]
@@ -189,7 +851,7 @@ def up_core.status.UStatus.impl.with_details
     }
 
 /-- [up_core::status::{up_core::status::UStatus<'a>}::code]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/f6e85c3/safety-core/crates/up-core/src/status.rs', lines 927:4-927:42
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/status.rs', lines 927:4-927:42
     Name pattern: [up_core::status::{up_core::status::UStatus<'a>}::code]
     Visibility: public -/
 @[rust_fun "up_core::status::{up_core::status::UStatus<'a>}::code"]
@@ -198,7 +860,7 @@ def up_core.status.UStatus.impl.code
   ok self.status_code
 
 /-- [up_core::status::{up_core::status::UStatus<'a>}::message]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/f6e85c3/safety-core/crates/up-core/src/status.rs', lines 951:4-951:49
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/status.rs', lines 951:4-951:49
     Name pattern: [up_core::status::{up_core::status::UStatus<'a>}::message]
     Visibility: public -/
 @[rust_fun "up_core::status::{up_core::status::UStatus<'a>}::message"]
@@ -207,7 +869,7 @@ def up_core.status.UStatus.impl.message
   ok self.developer_message
 
 /-- [up_core::status::{up_core::status::UStatus<'a>}::details]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/f6e85c3/safety-core/crates/up-core/src/status.rs', lines 957:4-957:48
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/status.rs', lines 957:4-957:48
     Name pattern: [up_core::status::{up_core::status::UStatus<'a>}::details]
     Visibility: public -/
 @[rust_fun "up_core::status::{up_core::status::UStatus<'a>}::details"]
@@ -216,7 +878,7 @@ def up_core.status.UStatus.impl.details
   ok self.detail_payloads
 
 /-- [up_core::uri::authority::is_utf8_cont]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/f6e85c3/safety-core/crates/up-core/src/uri/authority.rs', lines 9:0-9:33
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uri/authority.rs', lines 9:0-9:33
     Name pattern: [up_core::uri::authority::is_utf8_cont] -/
 @[rust_fun "up_core::uri::authority::is_utf8_cont"]
 def up_core.uri.authority.is_utf8_cont (byte : Std.U8) : Result Bool := do
@@ -224,7 +886,7 @@ def up_core.uri.authority.is_utf8_cont (byte : Std.U8) : Result Bool := do
   ok (i = 128#u8)
 
 /-- [up_core::uri::authority::is_valid_utf8_range]: loop body 0:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/f6e85c3/safety-core/crates/up-core/src/uri/authority.rs', lines 18:4-95:1
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uri/authority.rs', lines 18:4-95:1
     Name pattern: [up_core::uri::authority::is_valid_utf8_range] -/
 @[rust_loop_body, rust_fun "up_core::uri::authority::is_valid_utf8_range"]
 def up_core.uri.authority.is_valid_utf8_range_loop.body
@@ -405,7 +1067,7 @@ def up_core.uri.authority.is_valid_utf8_range_loop.body
   else ok (done true)
 
 /-- [up_core::uri::authority::is_valid_utf8_range]: loop 0:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/f6e85c3/safety-core/crates/up-core/src/uri/authority.rs', lines 18:4-95:1
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uri/authority.rs', lines 18:4-95:1
     Name pattern: [up_core::uri::authority::is_valid_utf8_range] -/
 @[rust_loop, rust_fun "up_core::uri::authority::is_valid_utf8_range"]
 def up_core.uri.authority.is_valid_utf8_range_loop
@@ -418,7 +1080,7 @@ def up_core.uri.authority.is_valid_utf8_range_loop
     idx
 
 /-- [up_core::uri::authority::is_valid_utf8_range]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/f6e85c3/safety-core/crates/up-core/src/uri/authority.rs', lines 13:0-13:82
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uri/authority.rs', lines 13:0-13:82
     Name pattern: [up_core::uri::authority::is_valid_utf8_range] -/
 @[rust_fun "up_core::uri::authority::is_valid_utf8_range"]
 def up_core.uri.authority.is_valid_utf8_range
@@ -434,7 +1096,7 @@ def up_core.uri.authority.is_valid_utf8_range
     else up_core.uri.authority.is_valid_utf8_range_loop bytes stop start
 
 /-- [up_core::uri::authority::is_valid_utf8]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/f6e85c3/safety-core/crates/up-core/src/uri/authority.rs', lines 97:0-97:49
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uri/authority.rs', lines 97:0-97:49
     Name pattern: [up_core::uri::authority::is_valid_utf8] -/
 @[rust_fun "up_core::uri::authority::is_valid_utf8"]
 def up_core.uri.authority.is_valid_utf8
@@ -443,7 +1105,7 @@ def up_core.uri.authority.is_valid_utf8
   up_core.uri.authority.is_valid_utf8_range bytes 0#usize i
 
 /-- [up_core::uri::write_byte]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/f6e85c3/safety-core/crates/up-core/src/uri/mod.rs', lines 183:0-183:92
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uri/mod.rs', lines 184:0-184:92
     Name pattern: [up_core::uri::write_byte] -/
 @[rust_fun "up_core::uri::write_byte"]
 def up_core.uri.write_byte
@@ -465,7 +1127,7 @@ def up_core.uri.write_byte
     ok (true, buf1)
 
 /-- [up_core::uri::byte_or]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/f6e85c3/safety-core/crates/up-core/src/uri/mod.rs', lines 167:0-167:69
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uri/mod.rs', lines 168:0-168:69
     Name pattern: [up_core::uri::byte_or] -/
 @[rust_fun "up_core::uri::byte_or"]
 def up_core.uri.byte_or
@@ -480,14 +1142,14 @@ def up_core.uri.byte_or
   | some value => ok value
 
 /-- [up_core::uri::MAX_AUTHORITY_LEN]
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/f6e85c3/safety-core/crates/up-core/src/uri/mod.rs', lines 50:0-50:34
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uri/mod.rs', lines 51:0-51:34
     Name pattern: [up_core::uri::MAX_AUTHORITY_LEN]
     Visibility: public -/
 @[global_simps, irreducible, rust_const "up_core::uri::MAX_AUTHORITY_LEN"]
 def up_core.uri.MAX_AUTHORITY_LEN : Std.Usize := 128#usize
 
 /-- [up_core::uri::authority::copy_authority_range]: loop body 0:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/f6e85c3/safety-core/crates/up-core/src/uri/authority.rs', lines 116:4-123:5
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uri/authority.rs', lines 116:4-123:5
     Name pattern: [up_core::uri::authority::copy_authority_range] -/
 @[rust_loop_body, rust_fun "up_core::uri::authority::copy_authority_range"]
 def up_core.uri.authority.copy_authority_range_loop.body
@@ -512,7 +1174,7 @@ def up_core.uri.authority.copy_authority_range_loop.body
   else ok (done (buf, copied))
 
 /-- [up_core::uri::authority::copy_authority_range]: loop 0:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/f6e85c3/safety-core/crates/up-core/src/uri/authority.rs', lines 116:4-123:5
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uri/authority.rs', lines 116:4-123:5
     Name pattern: [up_core::uri::authority::copy_authority_range] -/
 @[rust_loop, rust_fun "up_core::uri::authority::copy_authority_range"]
 def up_core.uri.authority.copy_authority_range_loop
@@ -527,7 +1189,7 @@ def up_core.uri.authority.copy_authority_range_loop
     (buf, idx, copied)
 
 /-- [up_core::uri::authority::copy_authority_range]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/f6e85c3/safety-core/crates/up-core/src/uri/authority.rs', lines 101:0-105:37
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uri/authority.rs', lines 101:0-105:37
     Name pattern: [up_core::uri::authority::copy_authority_range] -/
 @[rust_fun "up_core::uri::authority::copy_authority_range"]
 def up_core.uri.authority.copy_authority_range
@@ -551,22 +1213,18 @@ def up_core.uri.authority.copy_authority_range
             buf 0#usize true
         if copied
         then
-          let i1 ← lift (UScalar.cast .U8 span_len)
-          ok (core.result.Result.Ok { octets := buf1, byte_len := i1 })
+          let o ← up_core.platform.usize_to_u32 span_len
+          match o with
+          | none =>
+            ok (core.result.Result.Err up_core.uri.UUriError.AuthorityTooLong)
+          | some len =>
+            let a ← lift (core.num.U32.to_le_bytes len)
+            let b0 ← Array.index_usize a 0#usize
+            ok (core.result.Result.Ok { octets := buf1, byte_len := b0 })
         else ok (core.result.Result.Err up_core.uri.UUriError.AuthorityTooLong)
 
-/-- [up_core::uri::authority::{up_core::uri::AuthorityName}::empty]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/f6e85c3/safety-core/crates/up-core/src/uri/authority.rs', lines 136:4-136:32
-    Name pattern: [up_core::uri::authority::{up_core::uri::AuthorityName}::empty]
-    Visibility: public -/
-@[rust_fun "up_core::uri::authority::{up_core::uri::AuthorityName}::empty"]
-def up_core.uri.authority.AuthorityName.impl.empty
-  : Result up_core.uri.AuthorityName := do
-  let a := Array.repeat 128#usize 0#u8
-  ok { octets := a, byte_len := 0#u8 }
-
 /-- [up_core::uri::authority::{up_core::uri::AuthorityName}::from_utf8_bytes]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/f6e85c3/safety-core/crates/up-core/src/uri/authority.rs', lines 162:4-162:67
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uri/authority.rs', lines 169:4-169:67
     Name pattern: [up_core::uri::authority::{up_core::uri::AuthorityName}::from_utf8_bytes]
     Visibility: public -/
 @[rust_fun
@@ -587,7 +1245,7 @@ def up_core.uri.authority.AuthorityName.impl.from_utf8_bytes
   else ok (core.result.Result.Err up_core.uri.UUriError.InvalidUtf8)
 
 /-- [up_core::uri::authority::{up_core::uri::AuthorityName}::as_bytes]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/f6e85c3/safety-core/crates/up-core/src/uri/authority.rs', lines 234:4-234:35
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uri/authority.rs', lines 241:4-241:35
     Name pattern: [up_core::uri::authority::{up_core::uri::AuthorityName}::as_bytes]
     Visibility: public -/
 @[rust_fun "up_core::uri::authority::{up_core::uri::AuthorityName}::as_bytes"]
@@ -602,17 +1260,8 @@ def up_core.uri.authority.AuthorityName.impl.as_bytes
   | none => ok (Array.to_slice (Std.Array.empty Std.U8))
   | some bytes => ok bytes
 
-/-- [up_core::uri::{up_core::uri::EntityId}::from_packed]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/f6e85c3/safety-core/crates/up-core/src/uri/mod.rs', lines 266:4-266:49
-    Name pattern: [up_core::uri::{up_core::uri::EntityId}::from_packed]
-    Visibility: public -/
-@[rust_fun "up_core::uri::{up_core::uri::EntityId}::from_packed"]
-def up_core.uri.EntityId.impl.from_packed
-  (packed : Std.U32) : Result up_core.uri.EntityId := do
-  ok { packed }
-
 /-- [up_core::uri::{up_core::uri::EntityId}::from_parts]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/f6e85c3/safety-core/crates/up-core/src/uri/mod.rs', lines 280:4-280:67
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uri/mod.rs', lines 281:4-281:67
     Name pattern: [up_core::uri::{up_core::uri::EntityId}::from_parts]
     Visibility: public -/
 @[rust_fun "up_core::uri::{up_core::uri::EntityId}::from_parts"]
@@ -627,7 +1276,7 @@ def up_core.uri.EntityId.impl.from_parts
   ok { packed }
 
 /-- [up_core::uri::{up_core::uri::EntityId}::type_id]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/f6e85c3/safety-core/crates/up-core/src/uri/mod.rs', lines 308:4-308:38
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uri/mod.rs', lines 311:4-311:38
     Name pattern: [up_core::uri::{up_core::uri::EntityId}::type_id]
     Visibility: public -/
 @[rust_fun "up_core::uri::{up_core::uri::EntityId}::type_id"]
@@ -637,35 +1286,19 @@ def up_core.uri.EntityId.impl.type_id
   ok (UScalar.cast .U16 i)
 
 /-- [up_core::uri::{up_core::uri::EntityId}::instance_id]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/f6e85c3/safety-core/crates/up-core/src/uri/mod.rs', lines 314:4-314:42
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uri/mod.rs', lines 317:4-317:42
     Name pattern: [up_core::uri::{up_core::uri::EntityId}::instance_id]
     Visibility: public -/
 @[rust_fun "up_core::uri::{up_core::uri::EntityId}::instance_id"]
 def up_core.uri.EntityId.impl.instance_id
   (self : up_core.uri.EntityId) : Result Std.U16 := do
-  let i ← lift (core.num.U32.wrapping_shr self.packed 16#u32)
-  ok (UScalar.cast .U16 i)
-
-/-- [up_core::uri::{up_core::uri::UUri}::from_packed_fields]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/f6e85c3/safety-core/crates/up-core/src/uri/mod.rs', lines 464:4-469:13
-    Name pattern: [up_core::uri::{up_core::uri::UUri}::from_packed_fields]
-    Visibility: public -/
-@[rust_fun "up_core::uri::{up_core::uri::UUri}::from_packed_fields"]
-def up_core.uri.UUri.impl.from_packed_fields
-  (authority : up_core.uri.AuthorityName) (entity_id : up_core.uri.EntityId)
-  (major_version : Std.U8) (resource_id : Std.U16) :
-  Result up_core.uri.UUri
-  := do
-  ok
-    {
-      authority_field := authority,
-      entity_field := entity_id,
-      major_field := major_version,
-      resource_field := resource_id
-    }
+  let a ← lift (core.num.U32.to_le_bytes self.packed)
+  let b2 ← Array.index_usize a 2#usize
+  let b3 ← Array.index_usize a 3#usize
+  ok (core.num.U16.from_le_bytes (Array.make 2#usize [ b2, b3 ]))
 
 /-- [up_core::uri::{up_core::uri::UUri}::authority_bytes]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/f6e85c3/safety-core/crates/up-core/src/uri/mod.rs', lines 538:4-538:42
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uri/mod.rs', lines 547:4-547:42
     Name pattern: [up_core::uri::{up_core::uri::UUri}::authority_bytes]
     Visibility: public -/
 @[rust_fun "up_core::uri::{up_core::uri::UUri}::authority_bytes"]
@@ -674,7 +1307,7 @@ def up_core.uri.UUri.impl.authority_bytes
   up_core.uri.authority.AuthorityName.impl.as_bytes self.authority_field
 
 /-- [up_core::uri::{up_core::uri::UUri}::uentity_type_id]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/f6e85c3/safety-core/crates/up-core/src/uri/mod.rs', lines 556:4-556:46
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uri/mod.rs', lines 565:4-565:46
     Name pattern: [up_core::uri::{up_core::uri::UUri}::uentity_type_id]
     Visibility: public -/
 @[rust_fun "up_core::uri::{up_core::uri::UUri}::uentity_type_id"]
@@ -683,7 +1316,7 @@ def up_core.uri.UUri.impl.uentity_type_id
   up_core.uri.EntityId.impl.type_id self.entity_field
 
 /-- [up_core::uri::{up_core::uri::UUri}::uentity_instance_id]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/f6e85c3/safety-core/crates/up-core/src/uri/mod.rs', lines 562:4-562:50
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uri/mod.rs', lines 571:4-571:50
     Name pattern: [up_core::uri::{up_core::uri::UUri}::uentity_instance_id]
     Visibility: public -/
 @[rust_fun "up_core::uri::{up_core::uri::UUri}::uentity_instance_id"]
@@ -692,7 +1325,7 @@ def up_core.uri.UUri.impl.uentity_instance_id
   up_core.uri.EntityId.impl.instance_id self.entity_field
 
 /-- [up_core::uri::{up_core::uri::UUri}::uentity_major_version]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/f6e85c3/safety-core/crates/up-core/src/uri/mod.rs', lines 568:4-568:51
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uri/mod.rs', lines 577:4-577:51
     Name pattern: [up_core::uri::{up_core::uri::UUri}::uentity_major_version]
     Visibility: public -/
 @[rust_fun "up_core::uri::{up_core::uri::UUri}::uentity_major_version"]
@@ -701,7 +1334,7 @@ def up_core.uri.UUri.impl.uentity_major_version
   ok self.major_field
 
 /-- [up_core::uri::{up_core::uri::UUri}::resource_id]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/f6e85c3/safety-core/crates/up-core/src/uri/mod.rs', lines 574:4-574:42
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uri/mod.rs', lines 583:4-583:42
     Name pattern: [up_core::uri::{up_core::uri::UUri}::resource_id]
     Visibility: public -/
 @[rust_fun "up_core::uri::{up_core::uri::UUri}::resource_id"]
@@ -710,7 +1343,7 @@ def up_core.uri.UUri.impl.resource_id
   ok self.resource_field
 
 /-- [up_core::uuid::{up_core::uuid::UUID}::from_words]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/f6e85c3/safety-core/crates/up-core/src/uuid/mod.rs', lines 300:4-300:55
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uuid/mod.rs', lines 301:4-301:55
     Name pattern: [up_core::uuid::{up_core::uuid::UUID}::from_words]
     Visibility: public -/
 @[rust_fun "up_core::uuid::{up_core::uuid::UUID}::from_words"]
@@ -743,7 +1376,7 @@ def up_core.uuid.UUID.impl.from_words
     }
 
 /-- [up_core::uuid::{up_core::uuid::UUID}::msb]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/f6e85c3/safety-core/crates/up-core/src/uuid/mod.rs', lines 313:4-313:34
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uuid/mod.rs', lines 314:4-314:34
     Name pattern: [up_core::uuid::{up_core::uuid::UUID}::msb]
     Visibility: public -/
 @[rust_fun "up_core::uuid::{up_core::uuid::UUID}::msb"]
@@ -761,7 +1394,7 @@ def up_core.uuid.UUID.impl.msb
     (Array.make 8#usize [ i, i1, i2, i3, i4, i5, i6, i7 ]))
 
 /-- [up_core::uuid::{up_core::uuid::UUID}::lsb]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/f6e85c3/safety-core/crates/up-core/src/uuid/mod.rs', lines 320:4-320:34
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uuid/mod.rs', lines 321:4-321:34
     Name pattern: [up_core::uuid::{up_core::uuid::UUID}::lsb]
     Visibility: public -/
 @[rust_fun "up_core::uuid::{up_core::uuid::UUID}::lsb"]
@@ -779,7 +1412,7 @@ def up_core.uuid.UUID.impl.lsb
     (Array.make 8#usize [ i, i1, i2, i3, i4, i5, i6, i7 ]))
 
 /-- [up_core::uuid::{up_core::uuid::UUID}::version]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/f6e85c3/safety-core/crates/up-core/src/uuid/mod.rs', lines 339:4-339:37
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uuid/mod.rs', lines 340:4-340:37
     Name pattern: [up_core::uuid::{up_core::uuid::UUID}::version]
     Visibility: public -/
 @[rust_fun "up_core::uuid::{up_core::uuid::UUID}::version"]
@@ -791,7 +1424,7 @@ def up_core.uuid.UUID.impl.version
   ok (UScalar.cast .U8 i2)
 
 /-- [up_core::uuid::{up_core::uuid::UUID}::variant]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/f6e85c3/safety-core/crates/up-core/src/uuid/mod.rs', lines 345:4-345:37
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uuid/mod.rs', lines 346:4-346:37
     Name pattern: [up_core::uuid::{up_core::uuid::UUID}::variant]
     Visibility: public -/
 @[rust_fun "up_core::uuid::{up_core::uuid::UUID}::variant"]
@@ -802,7 +1435,7 @@ def up_core.uuid.UUID.impl.variant
   ok (UScalar.cast .U8 i1)
 
 /-- [up_core::uuid::{up_core::uuid::UUID}::is_uprotocol]:
-    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/f6e85c3/safety-core/crates/up-core/src/uuid/mod.rs', lines 351:4-351:44
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/b6f5825/safety-core/crates/up-core/src/uuid/mod.rs', lines 352:4-352:44
     Name pattern: [up_core::uuid::{up_core::uuid::UUID}::is_uprotocol]
     Visibility: public -/
 @[rust_fun "up_core::uuid::{up_core::uuid::UUID}::is_uprotocol"]
@@ -814,92 +1447,2296 @@ def up_core.uuid.UUID.impl.is_uprotocol
        ok (i1 = 2#u8)
   else ok false
 
-/-- [up_wire_protobuf_core::codec::PROTOBUF_WIRE_FORMAT_ID]
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 21:0-21:66
-    Visibility: public -/
+/-- [up_wire_protobuf_core::attributes::ATTR_ID_KEY]
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 36:0-36:29 -/
+@[global_simps, irreducible] def attributes.ATTR_ID_KEY : Std.U8 := 10#u8
+
+/-- [up_wire_protobuf_core::attributes::ATTR_TYPE_KEY]
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 38:0-38:31 -/
+@[global_simps, irreducible] def attributes.ATTR_TYPE_KEY : Std.U8 := 16#u8
+
+/-- [up_wire_protobuf_core::attributes::ATTR_SOURCE_KEY]
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 40:0-40:33 -/
+@[global_simps, irreducible] def attributes.ATTR_SOURCE_KEY : Std.U8 := 26#u8
+
+/-- [up_wire_protobuf_core::attributes::ATTR_SINK_KEY]
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 42:0-42:31 -/
+@[global_simps, irreducible] def attributes.ATTR_SINK_KEY : Std.U8 := 34#u8
+
+/-- [up_wire_protobuf_core::attributes::ATTR_PRIORITY_KEY]
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 44:0-44:35 -/
+@[global_simps, irreducible] def attributes.ATTR_PRIORITY_KEY : Std.U8 := 40#u8
+
+/-- [up_wire_protobuf_core::attributes::ATTR_TTL_KEY]
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 46:0-46:30 -/
+@[global_simps, irreducible] def attributes.ATTR_TTL_KEY : Std.U8 := 48#u8
+
+/-- [up_wire_protobuf_core::attributes::ATTR_PERMISSION_LEVEL_KEY]
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 48:0-48:43 -/
 @[global_simps, irreducible]
-def codec.PROTOBUF_WIRE_FORMAT_ID : up_core.frame.WireFormatId := 2#u16
+def attributes.ATTR_PERMISSION_LEVEL_KEY : Std.U8 := 56#u8
 
-/-- [up_wire_protobuf_core::codec::{impl core::clone::Clone for up_wire_protobuf_core::codec::ProtobufUuidCodec}::clone]:
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 43:15-43:20
+/-- [up_wire_protobuf_core::attributes::ATTR_COMMSTATUS_KEY]
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 50:0-50:37 -/
+@[global_simps, irreducible]
+def attributes.ATTR_COMMSTATUS_KEY : Std.U8 := 64#u8
+
+/-- [up_wire_protobuf_core::attributes::ATTR_REQID_KEY]
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 52:0-52:32 -/
+@[global_simps, irreducible] def attributes.ATTR_REQID_KEY : Std.U8 := 74#u8
+
+/-- [up_wire_protobuf_core::attributes::ATTR_TOKEN_KEY]
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 54:0-54:32 -/
+@[global_simps, irreducible] def attributes.ATTR_TOKEN_KEY : Std.U8 := 82#u8
+
+/-- [up_wire_protobuf_core::attributes::ATTR_TRACEPARENT_KEY]
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 56:0-56:38 -/
+@[global_simps, irreducible]
+def attributes.ATTR_TRACEPARENT_KEY : Std.U8 := 90#u8
+
+/-- [up_wire_protobuf_core::attributes::ATTR_ENCODING_KEY]
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 58:0-58:35 -/
+@[global_simps, irreducible] def attributes.ATTR_ENCODING_KEY : Std.U8 := 96#u8
+
+/-- [up_wire_protobuf_core::attributes::MSG_ATTRIBUTES_KEY]
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 61:0-61:36 -/
+@[global_simps, irreducible]
+def attributes.MSG_ATTRIBUTES_KEY : Std.U8 := 10#u8
+
+/-- [up_wire_protobuf_core::attributes::MSG_PAYLOAD_KEY]
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 63:0-63:33 -/
+@[global_simps, irreducible] def attributes.MSG_PAYLOAD_KEY : Std.U8 := 18#u8
+
+/-- [up_wire_protobuf_core::attributes::ENCODING_LIMIT]
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 66:0-66:35 -/
+@[global_simps, irreducible]
+def attributes.ENCODING_LIMIT : Std.U32 := 65536#u32
+
+/-- [up_wire_protobuf_core::attributes::{up_wire_protobuf_core::attributes::AttrFields}::EMPTY]
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 87:4-100:6 -/
+@[global_simps, irreducible]
+def attributes.AttrFields.impl.EMPTY : attributes.AttrFields :=
+  {
+    id := none,
+    kind_raw := 0#i32,
+    source := none,
+    sink := none,
+    priority := 0#i32,
+    ttl := 0#u32,
+    permission_level := none,
+    commstatus := none,
+    request_id := none,
+    token_span := none,
+    traceparent_span := none,
+    encoding := none
+  }
+
+/-- [up_wire_protobuf_core::attributes::{up_wire_protobuf_core::attributes::DecodedAttributes<'a>}::id]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 133:4-135:5
     Visibility: public -/
-def codec.ProtobufUuidCodec.Insts.CoreCloneClone.clone
-  (self : codec.ProtobufUuidCodec) : Result codec.ProtobufUuidCodec := do
-  ok self
+def attributes.DecodedAttributes.impl.id
+  (self : attributes.DecodedAttributes) :
+  Result (Option up_core.uuid.UUID)
+  := do
+  ok self.id
 
-/-- Trait implementation: [up_wire_protobuf_core::codec::{impl core::clone::Clone for up_wire_protobuf_core::codec::ProtobufUuidCodec}]
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 43:15-43:20 -/
-@[reducible]
-def codec.ProtobufUuidCodec.Insts.CoreCloneClone : core.clone.Clone
-  codec.ProtobufUuidCodec := {
-  clone := codec.ProtobufUuidCodec.Insts.CoreCloneClone.clone
-}
-
-/-- Trait implementation: [up_wire_protobuf_core::codec::{impl core::marker::Copy for up_wire_protobuf_core::codec::ProtobufUuidCodec}]
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 43:9-43:13 -/
-@[reducible]
-def codec.ProtobufUuidCodec.Insts.CoreMarkerCopy : core.marker.Copy
-  codec.ProtobufUuidCodec := {
-  cloneInst := codec.ProtobufUuidCodec.Insts.CoreCloneClone
-}
-
-/-- [up_wire_protobuf_core::codec::{impl core::cmp::PartialEq<up_wire_protobuf_core::codec::ProtobufUuidCodec> for up_wire_protobuf_core::codec::ProtobufUuidCodec}::eq]:
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 48:4-50:5
+/-- [up_wire_protobuf_core::attributes::{up_wire_protobuf_core::attributes::DecodedAttributes<'a>}::kind_raw]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 139:4-141:5
     Visibility: public -/
-def codec.ProtobufUuidCodec.Insts.CoreCmpPartialEqProtobufUuidCodec.eq
-  (self : codec.ProtobufUuidCodec) (_other : codec.ProtobufUuidCodec) :
+def attributes.DecodedAttributes.impl.kind_raw
+  (self : attributes.DecodedAttributes) : Result Std.I32 := do
+  ok self.kind_raw
+
+/-- [up_wire_protobuf_core::attributes::{up_wire_protobuf_core::attributes::DecodedAttributes<'a>}::kind]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 148:4-150:5
+    Visibility: public -/
+def attributes.DecodedAttributes.impl.kind
+  (self : attributes.DecodedAttributes) :
+  Result (core.result.Result (Option up_core.attributes.kind.UMessageType)
+    up_core.attributes.UAttributesError)
+  := do
+  up_core.attributes.kind.UMessageType.impl.from_i32 self.kind_raw
+
+/-- [up_wire_protobuf_core::attributes::{up_wire_protobuf_core::attributes::DecodedAttributes<'a>}::source]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 154:4-159:5
+    Visibility: public -/
+def attributes.DecodedAttributes.impl.source
+  (self : attributes.DecodedAttributes) :
+  Result (Option up_core.uri.UUri)
+  := do
+  match self.source with
+  | none => ok none
+  | some _ => ok self.source
+
+/-- [up_wire_protobuf_core::attributes::{up_wire_protobuf_core::attributes::DecodedAttributes<'a>}::sink]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 163:4-168:5
+    Visibility: public -/
+def attributes.DecodedAttributes.impl.sink
+  (self : attributes.DecodedAttributes) :
+  Result (Option up_core.uri.UUri)
+  := do
+  match self.sink with
+  | none => ok none
+  | some _ => ok self.sink
+
+/-- [up_wire_protobuf_core::attributes::{up_wire_protobuf_core::attributes::DecodedAttributes<'a>}::priority]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 172:4-174:5
+    Visibility: public -/
+def attributes.DecodedAttributes.impl.priority
+  (self : attributes.DecodedAttributes) : Result Std.I32 := do
+  ok self.priority
+
+/-- [up_wire_protobuf_core::attributes::{up_wire_protobuf_core::attributes::DecodedAttributes<'a>}::ttl]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 178:4-180:5
+    Visibility: public -/
+def attributes.DecodedAttributes.impl.ttl
+  (self : attributes.DecodedAttributes) : Result Std.U32 := do
+  ok self.ttl
+
+/-- [up_wire_protobuf_core::attributes::{up_wire_protobuf_core::attributes::DecodedAttributes<'a>}::permission_level]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 184:4-186:5
+    Visibility: public -/
+def attributes.DecodedAttributes.impl.permission_level
+  (self : attributes.DecodedAttributes) : Result (Option Std.U32) := do
+  ok self.permission_level
+
+/-- [up_wire_protobuf_core::attributes::{up_wire_protobuf_core::attributes::DecodedAttributes<'a>}::commstatus]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 190:4-192:5
+    Visibility: public -/
+def attributes.DecodedAttributes.impl.commstatus
+  (self : attributes.DecodedAttributes) :
+  Result (Option up_core.status.UStatusCode)
+  := do
+  ok self.commstatus
+
+/-- [up_wire_protobuf_core::attributes::{up_wire_protobuf_core::attributes::DecodedAttributes<'a>}::request_id]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 196:4-198:5
+    Visibility: public -/
+def attributes.DecodedAttributes.impl.request_id
+  (self : attributes.DecodedAttributes) :
+  Result (Option up_core.uuid.UUID)
+  := do
+  ok self.request_id
+
+/-- [up_wire_protobuf_core::attributes::{up_wire_protobuf_core::attributes::DecodedAttributes<'a>}::token_bytes]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 202:4-204:5
+    Visibility: public -/
+def attributes.DecodedAttributes.impl.token_bytes
+  (self : attributes.DecodedAttributes) : Result (Option (Slice Std.U8)) := do
+  ok self.token
+
+/-- [up_wire_protobuf_core::attributes::{up_wire_protobuf_core::attributes::DecodedAttributes<'a>}::token]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 208:4-216:5
+    Visibility: public -/
+def attributes.DecodedAttributes.impl.token
+  (self : attributes.DecodedAttributes) : Result (Option Str) := do
+  let o ← attributes.DecodedAttributes.impl.token_bytes self
+  match o with
+  | none => ok none
+  | some utf8 =>
+    let r ← core.str.converts.from_utf8 utf8
+    match r with
+    | core.result.Result.Ok text => ok (some text)
+    | core.result.Result.Err _ => ok none
+
+/-- [up_wire_protobuf_core::attributes::{up_wire_protobuf_core::attributes::DecodedAttributes<'a>}::traceparent_bytes]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 220:4-222:5
+    Visibility: public -/
+def attributes.DecodedAttributes.impl.traceparent_bytes
+  (self : attributes.DecodedAttributes) : Result (Option (Slice Std.U8)) := do
+  ok self.traceparent
+
+/-- [up_wire_protobuf_core::attributes::{up_wire_protobuf_core::attributes::DecodedAttributes<'a>}::traceparent]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 226:4-234:5
+    Visibility: public -/
+def attributes.DecodedAttributes.impl.traceparent
+  (self : attributes.DecodedAttributes) : Result (Option Str) := do
+  let o ← attributes.DecodedAttributes.impl.traceparent_bytes self
+  match o with
+  | none => ok none
+  | some utf8 =>
+    let r ← core.str.converts.from_utf8 utf8
+    match r with
+    | core.result.Result.Ok text => ok (some text)
+    | core.result.Result.Err _ => ok none
+
+/-- [up_wire_protobuf_core::attributes::{up_wire_protobuf_core::attributes::DecodedAttributes<'a>}::encoding]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 238:4-240:5
+    Visibility: public -/
+def attributes.DecodedAttributes.impl.encoding
+  (self : attributes.DecodedAttributes) :
+  Result (Option up_core.attributes.encoding.EncodingId)
+  := do
+  ok self.encoding
+
+/-- [up_wire_protobuf_core::attributes::{up_wire_protobuf_core::attributes::DecodedAttributes<'a>}::as_attributes_ref]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 249:4-268:5
+    Visibility: public -/
+def attributes.DecodedAttributes.impl.as_attributes_ref
+  (self : attributes.DecodedAttributes) :
+  Result (core.result.Result up_core.attributes.header.UAttributesRef
+    up_core.attributes.UAttributesError)
+  := do
+  let r ← attributes.DecodedAttributes.impl.kind self
+  match r with
+  | core.result.Result.Ok k =>
+    let o ← attributes.DecodedAttributes.impl.source self
+    let o1 ← attributes.DecodedAttributes.impl.sink self
+    ok (core.result.Result.Ok
+      {
+        kind := k,
+        id := self.id,
+        source := o,
+        sink := o1,
+        priority := self.priority,
+        ttl := self.ttl,
+        permission_level := self.permission_level,
+        token := self.token,
+        request_id := self.request_id,
+        commstatus := self.commstatus,
+        traceparent := self.traceparent,
+        encoding := self.encoding
+      })
+  | core.result.Result.Err error => ok (core.result.Result.Err error)
+
+/-- [up_wire_protobuf_core::attributes::opt_uuid_eq]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 272:0-278:1 -/
+def attributes.opt_uuid_eq
+  (left : Option up_core.uuid.UUID) (right : Option up_core.uuid.UUID) :
   Result Bool
   := do
-  ok true
+  match left with
+  | none => match right with
+            | none => ok true
+            | some _ => ok false
+  | some a =>
+    match right with
+    | none => ok false
+    | some b =>
+      let i ← up_core.uuid.UUID.impl.msb a
+      let i1 ← up_core.uuid.UUID.impl.msb b
+      if i = i1
+      then
+        let i2 ← up_core.uuid.UUID.impl.lsb a
+        let i3 ← up_core.uuid.UUID.impl.lsb b
+        ok (i2 = i3)
+      else ok false
 
-/-- Trait implementation: [up_wire_protobuf_core::codec::{impl core::cmp::PartialEq<up_wire_protobuf_core::codec::ProtobufUuidCodec> for up_wire_protobuf_core::codec::ProtobufUuidCodec}]
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 47:0-51:1 -/
-@[reducible]
-impl_def codec.ProtobufUuidCodec.Insts.CoreCmpPartialEqProtobufUuidCodec :
-  core.cmp.PartialEq codec.ProtobufUuidCodec codec.ProtobufUuidCodec := {
-  eq := codec.ProtobufUuidCodec.Insts.CoreCmpPartialEqProtobufUuidCodec.eq
-  ne := core.cmp.PartialEq.ne.trait_default
-    codec.ProtobufUuidCodec.Insts.CoreCmpPartialEqProtobufUuidCodec
-}
-
-/-- Trait implementation: [up_wire_protobuf_core::codec::{impl core::cmp::Eq for up_wire_protobuf_core::codec::ProtobufUuidCodec}]
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 53:0-53:32 -/
-@[reducible]
-def codec.ProtobufUuidCodec.Insts.CoreCmpEq : core.cmp.Eq
-  codec.ProtobufUuidCodec := {
-  partialEqInst :=
-    codec.ProtobufUuidCodec.Insts.CoreCmpPartialEqProtobufUuidCodec
-}
-
-/-- [up_wire_protobuf_core::uuid::read_word]:
-    Source: 'crates/up-wire-protobuf-core/src/uuid.rs', lines 105:0-119:1 -/
-def uuid.read_word
-  (wire_type : Std.U8) (bytes : Slice Std.U8) (start : Std.Usize) :
-  Result (Option Std.U64)
+/-- [up_wire_protobuf_core::message::bytes_eq]: loop body 0:
+    Source: 'crates/up-wire-protobuf-core/src/message.rs', lines 259:4-270:1 -/
+@[rust_loop_body]
+def message.bytes_eq_loop.body
+  (left : Slice Std.U8) (right : Slice Std.U8) (index : Std.Usize) :
+  Result (ControlFlow Std.Usize Bool)
   := do
-  if wire_type != 1#u8
+  let o ←
+    core.slice.Slice.get (core.slice.index.SliceIndexUsizeSlice Std.U8) left
+      index
+  match o with
+  | none => ok (done true)
+  | some a =>
+    let o1 ←
+      core.slice.Slice.get (core.slice.index.SliceIndexUsizeSlice Std.U8) right
+        index
+    match o1 with
+    | none => ok (done false)
+    | some b =>
+      if a != b
+      then ok (done false)
+      else
+        let index1 ← lift (core.num.Usize.wrapping_add index 1#usize)
+        ok (cont index1)
+
+/-- [up_wire_protobuf_core::message::bytes_eq]: loop 0:
+    Source: 'crates/up-wire-protobuf-core/src/message.rs', lines 259:4-270:1 -/
+@[rust_loop]
+def message.bytes_eq_loop
+  (index : Std.Usize) (left : Slice Std.U8) (right : Slice Std.U8) :
+  Result Bool
+  := do
+  loop
+    (fun index1 => message.bytes_eq_loop.body left right index1)
+    index
+
+/-- [up_wire_protobuf_core::message::bytes_eq]:
+    Source: 'crates/up-wire-protobuf-core/src/message.rs', lines 254:0-270:1 -/
+def message.bytes_eq
+  (left : Slice Std.U8) (right : Slice Std.U8) : Result Bool := do
+  let i := Slice.len left
+  let i1 := Slice.len right
+  if i != i1
+  then ok false
+  else message.bytes_eq_loop 0#usize left right
+
+/-- [up_wire_protobuf_core::attributes::uuri_eq]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 281:0-287:1 -/
+def attributes.uuri_eq
+  (left : up_core.uri.UUri) (right : up_core.uri.UUri) : Result Bool := do
+  let s ← up_core.uri.UUri.impl.authority_bytes left
+  let s1 ← up_core.uri.UUri.impl.authority_bytes right
+  let b ← message.bytes_eq s s1
+  if b
+  then
+    let i ← up_core.uri.UUri.impl.uentity_type_id left
+    let i1 ← up_core.uri.UUri.impl.uentity_type_id right
+    if i = i1
+    then
+      let i2 ← up_core.uri.UUri.impl.uentity_instance_id left
+      let i3 ← up_core.uri.UUri.impl.uentity_instance_id right
+      if i2 = i3
+      then
+        let i4 ← up_core.uri.UUri.impl.uentity_major_version left
+        let i5 ← up_core.uri.UUri.impl.uentity_major_version right
+        if i4 = i5
+        then
+          let i6 ← up_core.uri.UUri.impl.resource_id left
+          let i7 ← up_core.uri.UUri.impl.resource_id right
+          ok (i6 = i7)
+        else ok false
+      else ok false
+    else ok false
+  else ok false
+
+/-- [up_wire_protobuf_core::attributes::opt_uuri_eq]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 290:0-296:1 -/
+def attributes.opt_uuri_eq
+  (left : Option up_core.uri.UUri) (right : Option up_core.uri.UUri) :
+  Result Bool
+  := do
+  match left with
+  | none => match right with
+            | none => ok true
+            | some _ => ok false
+  | some a =>
+    match right with
+    | none => ok false
+    | some b => attributes.uuri_eq a b
+
+/-- [up_wire_protobuf_core::attributes::opt_u32_eq]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 299:0-305:1 -/
+def attributes.opt_u32_eq
+  (left : Option Std.U32) (right : Option Std.U32) : Result Bool := do
+  match left with
+  | none => match right with
+            | none => ok true
+            | some _ => ok false
+  | some a => match right with
+              | none => ok false
+              | some b => ok (a = b)
+
+/-- [up_wire_protobuf_core::attributes::opt_status_code_eq]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 308:0-314:1 -/
+def attributes.opt_status_code_eq
+  (left : Option up_core.status.UStatusCode)
+  (right : Option up_core.status.UStatusCode) :
+  Result Bool
+  := do
+  match left with
+  | none => match right with
+            | none => ok true
+            | some _ => ok false
+  | some a =>
+    match right with
+    | none => ok false
+    | some b =>
+      let i ← up_core.status.UStatusCode.impl.raw_code a
+      let i1 ← up_core.status.UStatusCode.impl.raw_code b
+      ok (i = i1)
+
+/-- [up_wire_protobuf_core::attributes::opt_encoding_eq]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 317:0-323:1 -/
+def attributes.opt_encoding_eq
+  (left : Option up_core.attributes.encoding.EncodingId)
+  (right : Option up_core.attributes.encoding.EncodingId) :
+  Result Bool
+  := do
+  match left with
+  | none => match right with
+            | none => ok true
+            | some _ => ok false
+  | some a => match right with
+              | none => ok false
+              | some b => ok (a = b)
+
+/-- [up_wire_protobuf_core::attributes::opt_kind_eq]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 326:0-332:1 -/
+def attributes.opt_kind_eq
+  (left : Option up_core.attributes.kind.UMessageType)
+  (right : Option up_core.attributes.kind.UMessageType) :
+  Result Bool
+  := do
+  match left with
+  | none => match right with
+            | none => ok true
+            | some _ => ok false
+  | some a =>
+    match right with
+    | none => ok false
+    | some b =>
+      let i ← up_core.attributes.kind.UMessageType.impl.to_i32 a
+      let i1 ← up_core.attributes.kind.UMessageType.impl.to_i32 b
+      ok (i = i1)
+
+/-- [up_wire_protobuf_core::status::opt_bytes_eq]:
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 204:0-210:1 -/
+def status.opt_bytes_eq
+  (left : Option (Slice Std.U8)) (right : Option (Slice Std.U8)) :
+  Result Bool
+  := do
+  match left with
+  | none => match right with
+            | none => ok true
+            | some _ => ok false
+  | some a =>
+    match right with
+    | none => ok false
+    | some b => message.bytes_eq a b
+
+/-- [up_wire_protobuf_core::attributes::attributes_ref_eq]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 335:0-348:1 -/
+def attributes.attributes_ref_eq
+  (left : up_core.attributes.header.UAttributesRef)
+  (right : up_core.attributes.header.UAttributesRef) :
+  Result Bool
+  := do
+  let b ← attributes.opt_kind_eq left.kind right.kind
+  if b
+  then
+    let b1 ← attributes.opt_uuid_eq left.id right.id
+    if b1
+    then
+      let b2 ← attributes.opt_uuri_eq left.source right.source
+      if b2
+      then
+        let b3 ← attributes.opt_uuri_eq left.sink right.sink
+        if b3
+        then
+          if left.priority = right.priority
+          then
+            if left.ttl = right.ttl
+            then
+              let b4 ←
+                attributes.opt_u32_eq left.permission_level
+                  right.permission_level
+              if b4
+              then
+                let b5 ← status.opt_bytes_eq left.token right.token
+                if b5
+                then
+                  let b6 ←
+                    attributes.opt_uuid_eq left.request_id right.request_id
+                  if b6
+                  then
+                    let b7 ←
+                      attributes.opt_status_code_eq left.commstatus
+                        right.commstatus
+                    if b7
+                    then
+                      let b8 ←
+                        status.opt_bytes_eq left.traceparent right.traceparent
+                      if b8
+                      then
+                        attributes.opt_encoding_eq left.encoding right.encoding
+                      else ok false
+                    else ok false
+                  else ok false
+                else ok false
+              else ok false
+            else ok false
+          else ok false
+        else ok false
+      else ok false
+    else ok false
+  else ok false
+
+/-- [up_wire_protobuf_core::attributes::{impl core::cmp::PartialEq<up_wire_protobuf_core::attributes::DecodedAttributes<'_0>> for up_wire_protobuf_core::attributes::DecodedAttributes<'_0>}::eq]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 351:4-364:5
+    Visibility: public -/
+def attributes.DecodedAttributes.Insts.CoreCmpPartialEqDecodedAttributes.eq
+  (self : attributes.DecodedAttributes) (other : attributes.DecodedAttributes)
+  :
+  Result Bool
+  := do
+  let b ← attributes.opt_uuid_eq self.id other.id
+  if b
+  then
+    if self.kind_raw = other.kind_raw
+    then
+      let o ← attributes.DecodedAttributes.impl.source self
+      let o1 ← attributes.DecodedAttributes.impl.source other
+      let b1 ← attributes.opt_uuri_eq o o1
+      if b1
+      then
+        let o2 ← attributes.DecodedAttributes.impl.sink self
+        let o3 ← attributes.DecodedAttributes.impl.sink other
+        let b2 ← attributes.opt_uuri_eq o2 o3
+        if b2
+        then
+          if self.priority = other.priority
+          then
+            if self.ttl = other.ttl
+            then
+              let b3 ←
+                attributes.opt_u32_eq self.permission_level
+                  other.permission_level
+              if b3
+              then
+                let b4 ←
+                  attributes.opt_status_code_eq self.commstatus
+                    other.commstatus
+                if b4
+                then
+                  let b5 ←
+                    attributes.opt_uuid_eq self.request_id other.request_id
+                  if b5
+                  then
+                    let b6 ← status.opt_bytes_eq self.token other.token
+                    if b6
+                    then
+                      let b7 ←
+                        status.opt_bytes_eq self.traceparent other.traceparent
+                      if b7
+                      then
+                        attributes.opt_encoding_eq self.encoding other.encoding
+                      else ok false
+                    else ok false
+                  else ok false
+                else ok false
+              else ok false
+            else ok false
+          else ok false
+        else ok false
+      else ok false
+    else ok false
+  else ok false
+
+/-- Trait implementation: [up_wire_protobuf_core::attributes::{impl core::cmp::PartialEq<up_wire_protobuf_core::attributes::DecodedAttributes<'_0>> for up_wire_protobuf_core::attributes::DecodedAttributes<'_0>}]
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 350:0-365:1 -/
+@[reducible]
+impl_def attributes.DecodedAttributes.Insts.CoreCmpPartialEqDecodedAttributes :
+  core.cmp.PartialEq attributes.DecodedAttributes attributes.DecodedAttributes
+  := {
+  eq := attributes.DecodedAttributes.Insts.CoreCmpPartialEqDecodedAttributes.eq
+  ne := core.cmp.PartialEq.ne.trait_default
+    attributes.DecodedAttributes.Insts.CoreCmpPartialEqDecodedAttributes
+}
+
+/-- Trait implementation: [up_wire_protobuf_core::attributes::{impl core::cmp::Eq for up_wire_protobuf_core::attributes::DecodedAttributes<'_0>}]
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 367:0-367:36 -/
+@[reducible]
+def attributes.DecodedAttributes.Insts.CoreCmpEq : core.cmp.Eq
+  attributes.DecodedAttributes := {
+  partialEqInst :=
+    attributes.DecodedAttributes.Insts.CoreCmpPartialEqDecodedAttributes
+}
+
+/-- [up_wire_protobuf_core::attributes::{up_wire_protobuf_core::attributes::DecodedMessage<'a>}::attributes]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 408:4-410:5
+    Visibility: public -/
+def attributes.DecodedMessage.impl.attributes
+  (self : attributes.DecodedMessage) :
+  Result attributes.DecodedAttributes
+  := do
+  ok self.attributes
+
+/-- [up_wire_protobuf_core::attributes::{up_wire_protobuf_core::attributes::DecodedMessage<'a>}::payload]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 414:4-416:5
+    Visibility: public -/
+def attributes.DecodedMessage.impl.payload
+  (self : attributes.DecodedMessage) : Result (Option (Slice Std.U8)) := do
+  ok self.payload
+
+/-- [up_wire_protobuf_core::attributes::{up_wire_protobuf_core::attributes::DecodedMessage<'a>}::as_umessage]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 425:4-434:5
+    Visibility: public -/
+def attributes.DecodedMessage.impl.as_umessage
+  (self : attributes.DecodedMessage) :
+  Result (core.result.Result up_core.attributes.header.UMessage
+    up_core.attributes.UAttributesError)
+  := do
+  let r ← attributes.DecodedAttributes.impl.as_attributes_ref self.attributes
+  match r with
+  | core.result.Result.Ok ur =>
+    ok (core.result.Result.Ok
+      { attributes := (some ur), payload := self.payload })
+  | core.result.Result.Err error => ok (core.result.Result.Err error)
+
+/-- [up_wire_protobuf_core::attributes::{impl core::cmp::PartialEq<up_wire_protobuf_core::attributes::DecodedMessage<'_0>> for up_wire_protobuf_core::attributes::DecodedMessage<'_0>}::eq]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 438:4-440:5
+    Visibility: public -/
+def attributes.DecodedMessage.Insts.CoreCmpPartialEqDecodedMessage.eq
+  (self : attributes.DecodedMessage) (other : attributes.DecodedMessage) :
+  Result Bool
+  := do
+  let b ←
+    attributes.DecodedAttributes.Insts.CoreCmpPartialEqDecodedAttributes.eq
+      self.attributes other.attributes
+  if b
+  then status.opt_bytes_eq self.payload other.payload
+  else ok false
+
+/-- Trait implementation: [up_wire_protobuf_core::attributes::{impl core::cmp::PartialEq<up_wire_protobuf_core::attributes::DecodedMessage<'_0>> for up_wire_protobuf_core::attributes::DecodedMessage<'_0>}]
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 437:0-441:1 -/
+@[reducible]
+impl_def attributes.DecodedMessage.Insts.CoreCmpPartialEqDecodedMessage :
+  core.cmp.PartialEq attributes.DecodedMessage attributes.DecodedMessage := {
+  eq := attributes.DecodedMessage.Insts.CoreCmpPartialEqDecodedMessage.eq
+  ne := core.cmp.PartialEq.ne.trait_default
+    attributes.DecodedMessage.Insts.CoreCmpPartialEqDecodedMessage
+}
+
+/-- Trait implementation: [up_wire_protobuf_core::attributes::{impl core::cmp::Eq for up_wire_protobuf_core::attributes::DecodedMessage<'_0>}]
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 443:0-443:33 -/
+@[reducible]
+def attributes.DecodedMessage.Insts.CoreCmpEq : core.cmp.Eq
+  attributes.DecodedMessage := {
+  partialEqInst :=
+    attributes.DecodedMessage.Insts.CoreCmpPartialEqDecodedMessage
+}
+
+/-- [up_wire_protobuf_core::attributes::add_len]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 458:0-463:1 -/
+def attributes.add_len
+  (total : Std.Usize) (delta : Std.Usize) :
+  Result (core.result.Result Std.Usize message.EncodeError)
+  := do
+  let o ← lift (Usize.checked_add total delta)
+  match o with
+  | none => ok (core.result.Result.Err message.EncodeError.OutputTooSmall)
+  | some sum => ok (core.result.Result.Ok sum)
+
+/-- [up_wire_protobuf_core::uuid::fixed64_field]:
+    Source: 'crates/up-wire-protobuf-core/src/uuid.rs', lines 20:0-23:1 -/
+def uuid.fixed64_field
+  (key : Std.U8) (word : Std.U64) : Result (Array Std.U8 9#usize) := do
+  let w ← lift (core.num.U64.to_le_bytes word)
+  let i ← Array.index_usize w 0#usize
+  let i1 ← Array.index_usize w 1#usize
+  let i2 ← Array.index_usize w 2#usize
+  let i3 ← Array.index_usize w 3#usize
+  let i4 ← Array.index_usize w 4#usize
+  let i5 ← Array.index_usize w 5#usize
+  let i6 ← Array.index_usize w 6#usize
+  let i7 ← Array.index_usize w 7#usize
+  ok (Array.make 9#usize [ key, i, i1, i2, i3, i4, i5, i6, i7 ])
+
+/-- [up_wire_protobuf_core::uuid::LSB_KEY]
+    Source: 'crates/up-wire-protobuf-core/src/uuid.rs', lines 16:0-16:25 -/
+@[global_simps, irreducible] def uuid.LSB_KEY : Std.U8 := 17#u8
+
+/-- [up_wire_protobuf_core::uuid::MSB_KEY]
+    Source: 'crates/up-wire-protobuf-core/src/uuid.rs', lines 14:0-14:25 -/
+@[global_simps, irreducible] def uuid.MSB_KEY : Std.U8 := 9#u8
+
+/-- [up_wire_protobuf_core::uuid::uuid_message]:
+    Source: 'crates/up-wire-protobuf-core/src/uuid.rs', lines 27:0-59:1 -/
+def uuid.uuid_message
+  (id : up_core.uuid.UUID) :
+  Result ((Array Std.U8 18#usize) × Std.Usize)
+  := do
+  let msb ← up_core.uuid.UUID.impl.msb id
+  let lsb ← up_core.uuid.UUID.impl.lsb id
+  let m ← uuid.fixed64_field uuid.MSB_KEY msb
+  let l ← uuid.fixed64_field uuid.LSB_KEY lsb
+  if msb = 0#u64
+  then
+    if lsb = 0#u64
+    then let a := Array.repeat 18#usize 0#u8
+         ok (a, 0#usize)
+    else
+      let i ← Array.index_usize l 0#usize
+      let i1 ← Array.index_usize l 1#usize
+      let i2 ← Array.index_usize l 2#usize
+      let i3 ← Array.index_usize l 3#usize
+      let i4 ← Array.index_usize l 4#usize
+      let i5 ← Array.index_usize l 5#usize
+      let i6 ← Array.index_usize l 6#usize
+      let i7 ← Array.index_usize l 7#usize
+      let i8 ← Array.index_usize l 8#usize
+      ok
+        (Array.make 18#usize [
+           i, i1, i2, i3, i4, i5, i6, i7, i8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8,
+           0#u8, 0#u8, 0#u8, 0#u8
+           ], 9#usize)
+  else
+    if lsb = 0#u64
+    then
+      let i ← Array.index_usize m 0#usize
+      let i1 ← Array.index_usize m 1#usize
+      let i2 ← Array.index_usize m 2#usize
+      let i3 ← Array.index_usize m 3#usize
+      let i4 ← Array.index_usize m 4#usize
+      let i5 ← Array.index_usize m 5#usize
+      let i6 ← Array.index_usize m 6#usize
+      let i7 ← Array.index_usize m 7#usize
+      let i8 ← Array.index_usize m 8#usize
+      ok
+        (Array.make 18#usize [
+           i, i1, i2, i3, i4, i5, i6, i7, i8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8,
+           0#u8, 0#u8, 0#u8, 0#u8
+           ], 9#usize)
+    else
+      let i ← Array.index_usize m 0#usize
+      let i1 ← Array.index_usize m 1#usize
+      let i2 ← Array.index_usize m 2#usize
+      let i3 ← Array.index_usize m 3#usize
+      let i4 ← Array.index_usize m 4#usize
+      let i5 ← Array.index_usize m 5#usize
+      let i6 ← Array.index_usize m 6#usize
+      let i7 ← Array.index_usize m 7#usize
+      let i8 ← Array.index_usize m 8#usize
+      let i9 ← Array.index_usize l 0#usize
+      let i10 ← Array.index_usize l 1#usize
+      let i11 ← Array.index_usize l 2#usize
+      let i12 ← Array.index_usize l 3#usize
+      let i13 ← Array.index_usize l 4#usize
+      let i14 ← Array.index_usize l 5#usize
+      let i15 ← Array.index_usize l 6#usize
+      let i16 ← Array.index_usize l 7#usize
+      let i17 ← Array.index_usize l 8#usize
+      ok
+        (Array.make 18#usize [
+           i, i1, i2, i3, i4, i5, i6, i7, i8, i9, i10, i11, i12, i13, i14, i15,
+           i16, i17
+           ], 18#usize)
+
+/-- [up_wire_protobuf_core::attributes::opt_uuid_len]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 467:0-476:1 -/
+def attributes.opt_uuid_len
+  (id : Option up_core.uuid.UUID) : Result Std.Usize := do
+  match id with
+  | none => ok 0#usize
+  | some value =>
+    let (_, len) ← uuid.uuid_message value
+    ok (core.num.Usize.wrapping_add len 2#usize)
+
+/-- [up_wire_protobuf_core::message::representable_len_u64]:
+    Source: 'crates/up-wire-protobuf-core/src/message.rs', lines 396:0-404:1 -/
+def message.representable_len_u64
+  (len : Std.Usize) : Result (Option Std.U64) := do
+  if len >= 2147483648#usize
   then ok none
   else
+    let r ← core.convert.num.ptr_try_from_impls.TryFromU32Usize.try_from len
+    match r with
+    | core.result.Result.Ok narrow =>
+      let i ← lift (core.convert.num.FromU64U32.from narrow)
+      ok (some i)
+    | core.result.Result.Err _ => ok none
+
+/-- [up_wire_protobuf_core::varint::store_byte]:
+    Source: 'crates/up-wire-protobuf-core/src/varint.rs', lines 136:0-141:1 -/
+def varint.store_byte
+  {N : Std.Usize} (output : Array Std.U8 N) (index : Std.Usize) (byte : Std.U8)
+  :
+  Result (Array Std.U8 N)
+  := do
+  let (s, to_slice_mut_back) ← lift (Array.to_slice_mut output)
+  let (o, get_mut_back) ←
+    core.slice.Slice.get_mut (core.slice.index.SliceIndexUsizeSlice Std.U8) s
+      index
+  match o with
+  | none => let s1 := get_mut_back none
+            ok (to_slice_mut_back s1)
+  | some _ => let s1 := get_mut_back (some byte)
+              ok (to_slice_mut_back s1)
+
+/-- [up_wire_protobuf_core::varint::low_u8]:
+    Source: 'crates/up-wire-protobuf-core/src/varint.rs', lines 45:0-48:1 -/
+def varint.low_u8 (value : Std.U64) : Result Std.U8 := do
+  let a ← lift (core.num.U64.to_le_bytes value)
+  Array.index_usize a 0#usize
+
+/-- [up_wire_protobuf_core::varint::write_varint]: loop body 0:
+    Source: 'crates/up-wire-protobuf-core/src/varint.rs', lines 160:4-173:1
+    Visibility: public -/
+@[rust_loop_body]
+def varint.write_varint_loop.body
+  (out : Array Std.U8 10#usize) (rest : Std.U64) (length : Std.Usize) :
+  Result (ControlFlow ((Array Std.U8 10#usize) × Std.U64 × Std.Usize) ((Array
+    Std.U8 10#usize) × Std.Usize))
+  := do
+  if length < 10#usize
+  then
+    let low ← varint.low_u8 rest
+    if rest < 128#u64
+    then
+      let out1 ← varint.store_byte out length low
+      let i ← lift (core.num.Usize.wrapping_add length 1#usize)
+      ok (done (out1, i))
+    else
+      let i ← lift (low ||| 128#u8)
+      let out1 ← varint.store_byte out length i
+      let rest1 ← rest >>> 7#i32
+      let length1 ← lift (core.num.Usize.wrapping_add length 1#usize)
+      ok (cont (out1, rest1, length1))
+  else ok (done (out, length))
+
+/-- [up_wire_protobuf_core::varint::write_varint]: loop 0:
+    Source: 'crates/up-wire-protobuf-core/src/varint.rs', lines 160:4-173:1
+    Visibility: public -/
+@[rust_loop]
+def varint.write_varint_loop
+  (out : Array Std.U8 10#usize) (rest : Std.U64) (length : Std.Usize) :
+  Result ((Array Std.U8 10#usize) × Std.Usize)
+  := do
+  loop
+    (fun (out1, rest1, length1) => varint.write_varint_loop.body out1 rest1
+      length1)
+    (out, rest, length)
+
+/-- [up_wire_protobuf_core::varint::write_varint]:
+    Source: 'crates/up-wire-protobuf-core/src/varint.rs', lines 155:0-173:1
+    Visibility: public -/
+def varint.write_varint
+  (value : Std.U64) : Result ((Array Std.U8 10#usize) × Std.Usize) := do
+  let out := Array.repeat 10#usize 0#u8
+  varint.write_varint_loop out value 0#usize
+
+/-- [up_wire_protobuf_core::message::put_bytes]: loop body 0:
+    Source: 'crates/up-wire-protobuf-core/src/message.rs', lines 363:4-373:1 -/
+@[rust_loop_body]
+def message.put_bytes_loop.body
+  (source : Slice Std.U8) (index : Std.Usize) (out : Slice Std.U8)
+  («at» : Std.Usize) :
+  Result (ControlFlow (Std.Usize × (Slice Std.U8) × Std.Usize) ((Option
+    Std.Usize) × (Slice Std.U8)))
+  := do
+  let o ←
+    core.slice.Slice.get (core.slice.index.SliceIndexUsizeSlice Std.U8) source
+      index
+  match o with
+  | none => ok (done (some «at», out))
+  | some _ =>
+    let (o1, get_mut_back) ←
+      core.slice.Slice.get_mut (core.slice.index.SliceIndexUsizeSlice Std.U8)
+        out «at»
+    match o1 with
+    | none => let out1 := get_mut_back none
+              ok (done (none, out1))
+    | some _ =>
+      let at1 ← lift (core.num.Usize.wrapping_add «at» 1#usize)
+      let index1 ← lift (core.num.Usize.wrapping_add index 1#usize)
+      let out1 := get_mut_back o
+      ok (cont (index1, out1, at1))
+
+/-- [up_wire_protobuf_core::message::put_bytes]: loop 0:
+    Source: 'crates/up-wire-protobuf-core/src/message.rs', lines 363:4-373:1 -/
+@[rust_loop]
+def message.put_bytes_loop
+  (index : Std.Usize) (out : Slice Std.U8) (source : Slice Std.U8)
+  («at» : Std.Usize) :
+  Result ((Option Std.Usize) × (Slice Std.U8))
+  := do
+  loop
+    (fun (index1, out1, at1) => message.put_bytes_loop.body source index1 out1
+      at1)
+    (index, out, «at»)
+
+/-- [up_wire_protobuf_core::message::put_bytes]:
+    Source: 'crates/up-wire-protobuf-core/src/message.rs', lines 360:0-373:1 -/
+@[reducible]
+def message.put_bytes
+  (out : Slice Std.U8) (offset : Std.Usize) (source : Slice Std.U8) :
+  Result ((Option Std.Usize) × (Slice Std.U8))
+  := do
+  message.put_bytes_loop 0#usize out source offset
+
+/-- [up_wire_protobuf_core::message::put_varint]:
+    Source: 'crates/up-wire-protobuf-core/src/message.rs', lines 387:0-393:1 -/
+def message.put_varint
+  (out : Slice Std.U8) (offset : Std.Usize) (value : Std.U64) :
+  Result ((Option Std.Usize) × (Slice Std.U8))
+  := do
+  let (encoded, length) ← varint.write_varint value
+  let s ← lift (Array.to_slice encoded)
+  let o ←
+    core.slice.Slice.get (core.slice.index.SliceIndexRangeToUsizeSlice Std.U8)
+      s { «end» := length }
+  match o with
+  | none => ok (none, out)
+  | some head => message.put_bytes out offset head
+
+/-- [up_wire_protobuf_core::message::put_byte]:
+    Source: 'crates/up-wire-protobuf-core/src/message.rs', lines 377:0-384:1 -/
+def message.put_byte
+  (out : Slice Std.U8) (offset : Std.Usize) (byte : Std.U8) :
+  Result ((Option Std.Usize) × (Slice Std.U8))
+  := do
+  let (o, get_mut_back) ←
+    core.slice.Slice.get_mut (core.slice.index.SliceIndexUsizeSlice Std.U8) out
+      offset
+  match o with
+  | none => let out1 := get_mut_back none
+            ok (none, out1)
+  | some _ =>
+    let i ← lift (core.num.Usize.wrapping_add offset 1#usize)
+    let out1 := get_mut_back (some byte)
+    ok (some i, out1)
+
+/-- [up_wire_protobuf_core::message::put_block]:
+    Source: 'crates/up-wire-protobuf-core/src/message.rs', lines 430:0-441:1 -/
+def message.put_block
+  (out : Slice Std.U8) (offset : Std.Usize) (key : Std.U8)
+  (source : Slice Std.U8) :
+  Result ((Option Std.Usize) × (Slice Std.U8))
+  := do
+  let i := Slice.len source
+  let o ← message.representable_len_u64 i
+  match o with
+  | none => ok (none, out)
+  | some len64 =>
+    let (o1, out1) ← message.put_byte out offset key
+    match o1 with
+    | none => ok (none, out1)
+    | some next =>
+      let (o2, out2) ← message.put_varint out1 next len64
+      match o2 with
+      | none => ok (none, out2)
+      | some body => message.put_bytes out2 body source
+
+/-- [up_wire_protobuf_core::attributes::put_opt_uuid]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 479:0-490:1 -/
+def attributes.put_opt_uuid
+  (out : Slice Std.U8) (offset : Std.Usize) (key : Std.U8)
+  (id : Option up_core.uuid.UUID) :
+  Result ((Option Std.Usize) × (Slice Std.U8))
+  := do
+  match id with
+  | none => ok (some offset, out)
+  | some value =>
+    let (buffer, len) ← uuid.uuid_message value
+    let s ← lift (Array.to_slice buffer)
     let o ←
-      core.slice.Slice.get (core.slice.index.SliceIndexRangeFromUsizeSlice
-        Std.U8) bytes { start }
+      core.slice.Slice.get (core.slice.index.SliceIndexRangeToUsizeSlice
+        Std.U8) s { «end» := len }
+    match o with
+    | none => ok (none, out)
+    | some head => message.put_block out offset key head
+
+/-- [up_wire_protobuf_core::uri::scalar_len]:
+    Source: 'crates/up-wire-protobuf-core/src/uri.rs', lines 145:0-153:1 -/
+def uri.scalar_len (value : Std.U64) : Result Std.Usize := do
+  if value = 0#u64
+  then ok 0#usize
+  else
+    let (_, size) ← varint.write_varint value
+    ok (core.num.Usize.wrapping_add size 1#usize)
+
+/-- [up_wire_protobuf_core::message::block_len]:
+    Source: 'crates/up-wire-protobuf-core/src/message.rs', lines 419:0-426:1 -/
+def message.block_len (source : Slice Std.U8) : Result (Option Std.Usize) := do
+  let i := Slice.len source
+  let o ← message.representable_len_u64 i
+  match o with
+  | none => ok none
+  | some len64 =>
+    let (_, header) ← varint.write_varint len64
+    let i1 := Slice.len source
+    let i2 ← lift (core.num.Usize.wrapping_add i1 header)
+    let i3 ← lift (core.num.Usize.wrapping_add i2 1#usize)
+    ok (some i3)
+
+/-- [up_wire_protobuf_core::uri::encoded_uuri_len]:
+    Source: 'crates/up-wire-protobuf-core/src/uri.rs', lines 169:0-191:1 -/
+def uri.encoded_uuri_len
+  (value : up_core.uri.UUri) : Result (Option Std.Usize) := do
+  let host ← up_core.uri.UUri.impl.authority_bytes value
+  let b ← core.slice.Slice.is_empty host
+  if b
+  then
+    let i ← up_core.uri.UUri.impl.uentity_type_id value
+    let i1 ← lift (core.convert.num.FromU64U16.from i)
+    let type_len ← uri.scalar_len i1
+    let i2 ← up_core.uri.UUri.impl.uentity_instance_id value
+    let i3 ← lift (core.convert.num.FromU64U16.from i2)
+    let instance_len ← uri.scalar_len i3
+    let i4 ← up_core.uri.UUri.impl.uentity_major_version value
+    let i5 ← lift (core.convert.num.FromU64U8.from i4)
+    let major_len ← uri.scalar_len i5
+    let i6 ← up_core.uri.UUri.impl.resource_id value
+    let i7 ← lift (core.convert.num.FromU64U16.from i6)
+    let resource_len ← uri.scalar_len i7
+    let i8 ← lift (core.num.Usize.wrapping_add 0#usize type_len)
+    let i9 ← lift (core.num.Usize.wrapping_add i8 instance_len)
+    let i10 ← lift (core.num.Usize.wrapping_add i9 major_len)
+    let i11 ← lift (core.num.Usize.wrapping_add i10 resource_len)
+    ok (some i11)
+  else
+    let o ← message.block_len host
     match o with
     | none => ok none
-    | some body =>
-      let o1 ←
-        core.slice.Slice.get (core.slice.index.SliceIndexRangeToUsizeSlice
-          Std.U8) body { «end» := 8#usize }
+    | some len =>
+      let i ← up_core.uri.UUri.impl.uentity_type_id value
+      let i1 ← lift (core.convert.num.FromU64U16.from i)
+      let type_len ← uri.scalar_len i1
+      let i2 ← up_core.uri.UUri.impl.uentity_instance_id value
+      let i3 ← lift (core.convert.num.FromU64U16.from i2)
+      let instance_len ← uri.scalar_len i3
+      let i4 ← up_core.uri.UUri.impl.uentity_major_version value
+      let i5 ← lift (core.convert.num.FromU64U8.from i4)
+      let major_len ← uri.scalar_len i5
+      let i6 ← up_core.uri.UUri.impl.resource_id value
+      let i7 ← lift (core.convert.num.FromU64U16.from i6)
+      let resource_len ← uri.scalar_len i7
+      let i8 ← lift (core.num.Usize.wrapping_add len type_len)
+      let i9 ← lift (core.num.Usize.wrapping_add i8 instance_len)
+      let i10 ← lift (core.num.Usize.wrapping_add i9 major_len)
+      let i11 ← lift (core.num.Usize.wrapping_add i10 resource_len)
+      ok (some i11)
+
+/-- [up_wire_protobuf_core::message::block_len_for]:
+    Source: 'crates/up-wire-protobuf-core/src/message.rs', lines 408:0-415:1 -/
+def message.block_len_for
+  (body_len : Std.Usize) : Result (Option Std.Usize) := do
+  let o ← message.representable_len_u64 body_len
+  match o with
+  | none => ok none
+  | some len64 =>
+    let (_, header) ← varint.write_varint len64
+    let i ← lift (core.num.Usize.wrapping_add body_len header)
+    let i1 ← lift (core.num.Usize.wrapping_add i 1#usize)
+    ok (some i1)
+
+/-- [up_wire_protobuf_core::attributes::opt_uuri_len]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 494:0-504:1 -/
+def attributes.opt_uuri_len
+  (address : Option up_core.uri.UUri) : Result (Option Std.Usize) := do
+  match address with
+  | none => ok (some 0#usize)
+  | some value =>
+    let o ← uri.encoded_uuri_len value
+    match o with
+    | none => ok none
+    | some body_len => message.block_len_for body_len
+
+/-- [up_wire_protobuf_core::uri::put_scalar]:
+    Source: 'crates/up-wire-protobuf-core/src/uri.rs', lines 157:0-165:1 -/
+def uri.put_scalar
+  (out : Slice Std.U8) (offset : Std.Usize) (key : Std.U8) (value : Std.U64) :
+  Result ((Option Std.Usize) × (Slice Std.U8))
+  := do
+  if value = 0#u64
+  then ok (some offset, out)
+  else
+    let (o, out1) ← message.put_byte out offset key
+    match o with
+    | none => ok (none, out1)
+    | some next => message.put_varint out1 next value
+
+/-- [up_wire_protobuf_core::uri::RESOURCE_ID_KEY]
+    Source: 'crates/up-wire-protobuf-core/src/uri.rs', lines 35:0-35:33 -/
+@[global_simps, irreducible] def uri.RESOURCE_ID_KEY : Std.U8 := 40#u8
+
+/-- [up_wire_protobuf_core::uri::MAJOR_VERSION_KEY]
+    Source: 'crates/up-wire-protobuf-core/src/uri.rs', lines 33:0-33:35 -/
+@[global_simps, irreducible] def uri.MAJOR_VERSION_KEY : Std.U8 := 32#u8
+
+/-- [up_wire_protobuf_core::uri::INSTANCE_ID_KEY]
+    Source: 'crates/up-wire-protobuf-core/src/uri.rs', lines 31:0-31:33 -/
+@[global_simps, irreducible] def uri.INSTANCE_ID_KEY : Std.U8 := 24#u8
+
+/-- [up_wire_protobuf_core::uri::TYPE_ID_KEY]
+    Source: 'crates/up-wire-protobuf-core/src/uri.rs', lines 29:0-29:29 -/
+@[global_simps, irreducible] def uri.TYPE_ID_KEY : Std.U8 := 16#u8
+
+/-- [up_wire_protobuf_core::uri::AUTHORITY_KEY]
+    Source: 'crates/up-wire-protobuf-core/src/uri.rs', lines 27:0-27:31 -/
+@[global_simps, irreducible] def uri.AUTHORITY_KEY : Std.U8 := 10#u8
+
+/-- [up_wire_protobuf_core::uri::write_uuri_at]:
+    Source: 'crates/up-wire-protobuf-core/src/uri.rs', lines 195:0-225:1 -/
+def uri.write_uuri_at
+  (value : up_core.uri.UUri) (out : Slice Std.U8) (initial_offset : Std.Usize)
+  :
+  Result ((Option Std.Usize) × (Slice Std.U8))
+  := do
+  let host ← up_core.uri.UUri.impl.authority_bytes value
+  let b ← core.slice.Slice.is_empty host
+  if b
+  then
+    let i ← up_core.uri.UUri.impl.uentity_type_id value
+    let i1 ← lift (core.convert.num.FromU64U16.from i)
+    let (o, out1) ← uri.put_scalar out initial_offset uri.TYPE_ID_KEY i1
+    match o with
+    | none => ok (none, out1)
+    | some offset =>
+      let i2 ← up_core.uri.UUri.impl.uentity_instance_id value
+      let i3 ← lift (core.convert.num.FromU64U16.from i2)
+      let (o1, out2) ← uri.put_scalar out1 offset uri.INSTANCE_ID_KEY i3
       match o1 with
-      | none => ok none
-      | some head =>
-        let r ←
-          core.array.TryFromArrayCopySlice.try_from 8#usize core.marker.CopyU8
-            head
+      | none => ok (none, out2)
+      | some offset1 =>
+        let i4 ← up_core.uri.UUri.impl.uentity_major_version value
+        let i5 ← lift (core.convert.num.FromU64U8.from i4)
+        let (o2, out3) ← uri.put_scalar out2 offset1 uri.MAJOR_VERSION_KEY i5
+        match o2 with
+        | none => ok (none, out3)
+        | some offset2 =>
+          let i6 ← up_core.uri.UUri.impl.resource_id value
+          let i7 ← lift (core.convert.num.FromU64U16.from i6)
+          uri.put_scalar out3 offset2 uri.RESOURCE_ID_KEY i7
+  else
+    let (o, out1) ←
+      message.put_block out initial_offset uri.AUTHORITY_KEY host
+    match o with
+    | none => ok (none, out1)
+    | some next =>
+      let i ← up_core.uri.UUri.impl.uentity_type_id value
+      let i1 ← lift (core.convert.num.FromU64U16.from i)
+      let (o1, out2) ← uri.put_scalar out1 next uri.TYPE_ID_KEY i1
+      match o1 with
+      | none => ok (none, out2)
+      | some offset =>
+        let i2 ← up_core.uri.UUri.impl.uentity_instance_id value
+        let i3 ← lift (core.convert.num.FromU64U16.from i2)
+        let (o2, out3) ← uri.put_scalar out2 offset uri.INSTANCE_ID_KEY i3
+        match o2 with
+        | none => ok (none, out3)
+        | some offset1 =>
+          let i4 ← up_core.uri.UUri.impl.uentity_major_version value
+          let i5 ← lift (core.convert.num.FromU64U8.from i4)
+          let (o3, out4) ←
+            uri.put_scalar out3 offset1 uri.MAJOR_VERSION_KEY i5
+          match o3 with
+          | none => ok (none, out4)
+          | some offset2 =>
+            let i6 ← up_core.uri.UUri.impl.resource_id value
+            let i7 ← lift (core.convert.num.FromU64U16.from i6)
+            uri.put_scalar out4 offset2 uri.RESOURCE_ID_KEY i7
+
+/-- [up_wire_protobuf_core::attributes::put_opt_uuri]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 508:0-527:1 -/
+def attributes.put_opt_uuri
+  (out : Slice Std.U8) (offset : Std.Usize) (key : Std.U8)
+  (address : Option up_core.uri.UUri) :
+  Result ((Option Std.Usize) × (Slice Std.U8))
+  := do
+  match address with
+  | none => ok (some offset, out)
+  | some value =>
+    let o ← uri.encoded_uuri_len value
+    match o with
+    | none => ok (none, out)
+    | some body_len =>
+      let o1 ← message.representable_len_u64 body_len
+      match o1 with
+      | none => ok (none, out)
+      | some len64 =>
+        let (o2, out1) ← message.put_byte out offset key
+        match o2 with
+        | none => ok (none, out1)
+        | some next =>
+          let (o3, out2) ← message.put_varint out1 next len64
+          match o3 with
+          | none => ok (none, out2)
+          | some body_start => uri.write_uuri_at value out2 body_start
+
+/-- [up_wire_protobuf_core::status::sign_extend_i32]:
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 393:0-397:1 -/
+def status.sign_extend_i32 (raw : Std.I32) : Result Std.U64 := do
+  let a ← lift (core.num.I32.to_le_bytes raw)
+  let b0 ← Array.index_usize a 0#usize
+  let b1 ← Array.index_usize a 1#usize
+  let b2 ← Array.index_usize a 2#usize
+  let b3 ← Array.index_usize a 3#usize
+  let sign ← if raw < 0#i32
+               then ok 255#u8
+               else ok 0#u8
+  ok (core.num.U64.from_le_bytes
+    (Array.make 8#usize [ b0, b1, b2, b3, sign, sign, sign, sign ]))
+
+/-- [up_wire_protobuf_core::attributes::int32_scalar_len]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 531:0-539:1 -/
+def attributes.int32_scalar_len (value : Std.I32) : Result Std.Usize := do
+  if value = 0#i32
+  then ok 0#usize
+  else
+    let i ← status.sign_extend_i32 value
+    let (_, size) ← varint.write_varint i
+    ok (core.num.Usize.wrapping_add size 1#usize)
+
+/-- [up_wire_protobuf_core::attributes::put_int32_scalar]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 542:0-550:1 -/
+def attributes.put_int32_scalar
+  (out : Slice Std.U8) (offset : Std.Usize) (key : Std.U8) (value : Std.I32) :
+  Result ((Option Std.Usize) × (Slice Std.U8))
+  := do
+  if value = 0#i32
+  then ok (some offset, out)
+  else
+    let (o, out1) ← message.put_byte out offset key
+    match o with
+    | none => ok (none, out1)
+    | some next =>
+      let i ← status.sign_extend_i32 value
+      message.put_varint out1 next i
+
+/-- [up_wire_protobuf_core::attributes::opt_varint_len]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 553:0-562:1 -/
+def attributes.opt_varint_len (value : Option Std.U64) : Result Std.Usize := do
+  match value with
+  | none => ok 0#usize
+  | some v =>
+    let (_, size) ← varint.write_varint v
+    ok (core.num.Usize.wrapping_add size 1#usize)
+
+/-- [up_wire_protobuf_core::attributes::put_opt_varint]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 565:0-575:1 -/
+def attributes.put_opt_varint
+  (out : Slice Std.U8) (offset : Std.Usize) (key : Std.U8)
+  (value : Option Std.U64) :
+  Result ((Option Std.Usize) × (Slice Std.U8))
+  := do
+  match value with
+  | none => ok (some offset, out)
+  | some v =>
+    let (o, out1) ← message.put_byte out offset key
+    match o with
+    | none => ok (none, out1)
+    | some next => message.put_varint out1 next v
+
+/-- [up_wire_protobuf_core::message::is_utf8_continuation]:
+    Source: 'crates/up-wire-protobuf-core/src/message.rs', lines 273:0-275:1 -/
+def message.is_utf8_continuation (byte : Std.U8) : Result Bool := do
+  let i ← lift (byte &&& 192#u8)
+  ok (i = 128#u8)
+
+/-- [up_wire_protobuf_core::message::is_valid_utf8_range]: loop body 0:
+    Source: 'crates/up-wire-protobuf-core/src/message.rs', lines 285:4-356:1 -/
+@[rust_loop_body]
+def message.is_valid_utf8_range_loop.body
+  (bytes : Slice Std.U8) (stop : Std.Usize) (idx : Std.Usize) :
+  Result (ControlFlow Std.Usize Bool)
+  := do
+  if idx < stop
+  then
+    let o ←
+      core.slice.Slice.get (core.slice.index.SliceIndexUsizeSlice Std.U8) bytes
+        idx
+    match o with
+    | none => ok (done false)
+    | some b0 =>
+      let i ← lift (b0 &&& 128#u8)
+      if i = 0#u8
+      then
+        let idx1 ← lift (core.num.Usize.wrapping_add idx 1#usize)
+        ok (cont idx1)
+      else
+        let i1 ← lift (b0 &&& 224#u8)
+        if i1 = 192#u8
+        then
+          let i2 ← lift (core.num.Usize.wrapping_sub stop idx)
+          if i2 < 2#usize
+          then ok (done false)
+          else
+            let i3 ← lift (core.num.Usize.wrapping_add idx 1#usize)
+            let o1 ←
+              core.slice.Slice.get (core.slice.index.SliceIndexUsizeSlice
+                Std.U8) bytes i3
+            match o1 with
+            | none => ok (done false)
+            | some b1 =>
+              let b ← message.is_utf8_continuation b1
+              if b
+              then
+                let i4 ← lift (b0 &&& 31#u8)
+                let i5 ← lift (core.convert.num.FromU32U8.from i4)
+                let i6 ← lift (core.num.U32.wrapping_shl i5 6#u32)
+                let i7 ← lift (b1 &&& 63#u8)
+                let i8 ← lift (core.convert.num.FromU32U8.from i7)
+                let code_point ← lift (i6 ||| i8)
+                if code_point < 128#u32
+                then ok (done false)
+                else
+                  let idx1 ← lift (core.num.Usize.wrapping_add idx 2#usize)
+                  ok (cont idx1)
+              else ok (done false)
+        else
+          let i2 ← lift (b0 &&& 240#u8)
+          if i2 = 224#u8
+          then
+            let i3 ← lift (core.num.Usize.wrapping_sub stop idx)
+            if i3 < 3#usize
+            then ok (done false)
+            else
+              let i4 ← lift (core.num.Usize.wrapping_add idx 1#usize)
+              let o1 ←
+                core.slice.Slice.get (core.slice.index.SliceIndexUsizeSlice
+                  Std.U8) bytes i4
+              match o1 with
+              | none => ok (done false)
+              | some b1 =>
+                let i5 ← lift (core.num.Usize.wrapping_add idx 2#usize)
+                let o2 ←
+                  core.slice.Slice.get (core.slice.index.SliceIndexUsizeSlice
+                    Std.U8) bytes i5
+                match o2 with
+                | none => ok (done false)
+                | some b2 =>
+                  let b ← message.is_utf8_continuation b1
+                  if b
+                  then
+                    let b3 ← message.is_utf8_continuation b2
+                    if b3
+                    then
+                      let i6 ← lift (b0 &&& 15#u8)
+                      let i7 ← lift (core.convert.num.FromU32U8.from i6)
+                      let i8 ← lift (core.num.U32.wrapping_shl i7 12#u32)
+                      let i9 ← lift (b1 &&& 63#u8)
+                      let i10 ← lift (core.convert.num.FromU32U8.from i9)
+                      let i11 ← lift (core.num.U32.wrapping_shl i10 6#u32)
+                      let i12 ← lift (i8 ||| i11)
+                      let i13 ← lift (b2 &&& 63#u8)
+                      let i14 ← lift (core.convert.num.FromU32U8.from i13)
+                      let code_point ← lift (i12 ||| i14)
+                      if code_point < 2048#u32
+                      then ok (done false)
+                      else
+                        let b4 ←
+                          if 55296#u32 <= code_point
+                          then
+                            if code_point <= 57343#u32
+                            then ok true
+                            else ok false
+                          else ok false
+                        if b4
+                        then ok (done false)
+                        else
+                          let idx1 ←
+                            lift (core.num.Usize.wrapping_add idx 3#usize)
+                          ok (cont idx1)
+                    else ok (done false)
+                  else ok (done false)
+          else
+            let i3 ← lift (b0 &&& 248#u8)
+            if i3 = 240#u8
+            then
+              let i4 ← lift (core.num.Usize.wrapping_sub stop idx)
+              if i4 < 4#usize
+              then ok (done false)
+              else
+                let i5 ← lift (core.num.Usize.wrapping_add idx 1#usize)
+                let o1 ←
+                  core.slice.Slice.get (core.slice.index.SliceIndexUsizeSlice
+                    Std.U8) bytes i5
+                match o1 with
+                | none => ok (done false)
+                | some b1 =>
+                  let i6 ← lift (core.num.Usize.wrapping_add idx 2#usize)
+                  let o2 ←
+                    core.slice.Slice.get (core.slice.index.SliceIndexUsizeSlice
+                      Std.U8) bytes i6
+                  match o2 with
+                  | none => ok (done false)
+                  | some b2 =>
+                    let i7 ← lift (core.num.Usize.wrapping_add idx 3#usize)
+                    let o3 ←
+                      core.slice.Slice.get
+                        (core.slice.index.SliceIndexUsizeSlice Std.U8) bytes i7
+                    match o3 with
+                    | none => ok (done false)
+                    | some b3 =>
+                      let b ← message.is_utf8_continuation b1
+                      if b
+                      then
+                        let b4 ← message.is_utf8_continuation b2
+                        if b4
+                        then
+                          let b5 ← message.is_utf8_continuation b3
+                          if b5
+                          then
+                            let i8 ← lift (b0 &&& 7#u8)
+                            let i9 ←
+                              lift (core.convert.num.FromU32U8.from i8)
+                            let i10 ←
+                              lift (core.num.U32.wrapping_shl i9 18#u32)
+                            let i11 ← lift (b1 &&& 63#u8)
+                            let i12 ←
+                              lift (core.convert.num.FromU32U8.from i11)
+                            let i13 ←
+                              lift (core.num.U32.wrapping_shl i12 12#u32)
+                            let i14 ← lift (i10 ||| i13)
+                            let i15 ← lift (b2 &&& 63#u8)
+                            let i16 ←
+                              lift (core.convert.num.FromU32U8.from i15)
+                            let i17 ←
+                              lift (core.num.U32.wrapping_shl i16 6#u32)
+                            let i18 ← lift (i14 ||| i17)
+                            let i19 ← lift (b3 &&& 63#u8)
+                            let i20 ←
+                              lift (core.convert.num.FromU32U8.from i19)
+                            let code_point ← lift (i18 ||| i20)
+                            let b6 ←
+                              if 65536#u32 <= code_point
+                              then
+                                if code_point <= 1114111#u32
+                                then ok true
+                                else ok false
+                              else ok false
+                            if b6
+                            then
+                              let idx1 ←
+                                lift (core.num.Usize.wrapping_add idx 4#usize)
+                              ok (cont idx1)
+                            else ok (done false)
+                          else ok (done false)
+                        else ok (done false)
+                      else ok (done false)
+            else ok (done false)
+  else ok (done true)
+
+/-- [up_wire_protobuf_core::message::is_valid_utf8_range]: loop 0:
+    Source: 'crates/up-wire-protobuf-core/src/message.rs', lines 285:4-356:1 -/
+@[rust_loop]
+def message.is_valid_utf8_range_loop
+  (bytes : Slice Std.U8) (stop : Std.Usize) (idx : Std.Usize) :
+  Result Bool
+  := do
+  loop
+    (fun idx1 => message.is_valid_utf8_range_loop.body bytes stop idx1)
+    idx
+
+/-- [up_wire_protobuf_core::message::is_valid_utf8_range]:
+    Source: 'crates/up-wire-protobuf-core/src/message.rs', lines 280:0-356:1 -/
+def message.is_valid_utf8_range
+  (bytes : Slice Std.U8) (start : Std.Usize) (stop : Std.Usize) :
+  Result Bool
+  := do
+  if start > stop
+  then ok false
+  else
+    let i := Slice.len bytes
+    if stop > i
+    then ok false
+    else message.is_valid_utf8_range_loop bytes stop start
+
+/-- [up_wire_protobuf_core::attributes::opt_utf8_len]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 579:0-592:1 -/
+def attributes.opt_utf8_len
+  (text : Option (Slice Std.U8)) :
+  Result (core.result.Result Std.Usize message.EncodeError)
+  := do
+  match text with
+  | none => ok (core.result.Result.Ok 0#usize)
+  | some bytes =>
+    let i := Slice.len bytes
+    let b ← message.is_valid_utf8_range bytes 0#usize i
+    if b
+    then
+      let o ← message.block_len bytes
+      match o with
+      | none => ok (core.result.Result.Err message.EncodeError.MessageTooLong)
+      | some len => ok (core.result.Result.Ok len)
+    else ok (core.result.Result.Err message.EncodeError.InvalidUtf8)
+
+/-- [up_wire_protobuf_core::attributes::put_opt_block]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 595:0-600:1 -/
+def attributes.put_opt_block
+  (out : Slice Std.U8) (offset : Std.Usize) (key : Std.U8)
+  (data : Option (Slice Std.U8)) :
+  Result ((Option Std.Usize) × (Slice Std.U8))
+  := do
+  match data with
+  | none => ok (some offset, out)
+  | some bytes => message.put_block out offset key bytes
+
+/-- [up_wire_protobuf_core::attributes::kind_wire_i32]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 603:0-608:1 -/
+def attributes.kind_wire_i32
+  (kind : Option up_core.attributes.kind.UMessageType) : Result Std.I32 := do
+  match kind with
+  | none => ok 0#i32
+  | some k => up_core.attributes.kind.UMessageType.impl.to_i32 k
+
+/-- [up_wire_protobuf_core::attributes::opt_u32_to_u64]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 611:0-616:1 -/
+def attributes.opt_u32_to_u64
+  (value : Option Std.U32) : Result (Option Std.U64) := do
+  match value with
+  | none => ok none
+  | some v => let i ← lift (core.convert.num.FromU64U32.from v)
+              ok (some i)
+
+/-- [up_wire_protobuf_core::attributes::opt_commstatus_to_u64]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 619:0-624:1 -/
+def attributes.opt_commstatus_to_u64
+  (value : Option up_core.status.UStatusCode) : Result (Option Std.U64) := do
+  match value with
+  | none => ok none
+  | some c =>
+    let i ← up_core.status.UStatusCode.impl.raw_code c
+    let i1 ← status.sign_extend_i32 i
+    ok (some i1)
+
+/-- [up_wire_protobuf_core::attributes::opt_encoding_to_u64]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 627:0-632:1 -/
+def attributes.opt_encoding_to_u64
+  (value : Option up_core.attributes.encoding.EncodingId) :
+  Result (Option Std.U64)
+  := do
+  match value with
+  | none => ok none
+  | some e => let i ← lift (core.convert.num.FromU64U16.from e)
+              ok (some i)
+
+/-- [up_wire_protobuf_core::attributes::encoded_uattributes_len]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 636:0-667:1 -/
+def attributes.encoded_uattributes_len
+  (value : up_core.attributes.header.UAttributesRef) :
+  Result (core.result.Result Std.Usize message.EncodeError)
+  := do
+  let r ← attributes.opt_utf8_len value.token
+  match r with
+  | core.result.Result.Ok len =>
+    let r1 ← attributes.opt_utf8_len value.traceparent
+    match r1 with
+    | core.result.Result.Ok len1 =>
+      let o ← attributes.opt_uuri_len value.source
+      match o with
+      | none => ok (core.result.Result.Err message.EncodeError.MessageTooLong)
+      | some source_len =>
+        let o1 ← attributes.opt_uuri_len value.sink
+        match o1 with
+        | none =>
+          ok (core.result.Result.Err message.EncodeError.MessageTooLong)
+        | some sink_len =>
+          let i ← attributes.opt_uuid_len value.id
+          let i1 ← attributes.kind_wire_i32 value.kind
+          let i2 ← attributes.int32_scalar_len i1
+          let i3 ← lift (core.num.Usize.wrapping_add i i2)
+          let i4 ← lift (core.num.Usize.wrapping_add i3 source_len)
+          let i5 ← lift (core.num.Usize.wrapping_add i4 sink_len)
+          let i6 ← attributes.int32_scalar_len value.priority
+          let i7 ← lift (core.num.Usize.wrapping_add i5 i6)
+          let i8 ← lift (core.convert.num.FromU64U32.from value.ttl)
+          let i9 ← uri.scalar_len i8
+          let i10 ← lift (core.num.Usize.wrapping_add i7 i9)
+          let o2 ← attributes.opt_u32_to_u64 value.permission_level
+          let i11 ← attributes.opt_varint_len o2
+          let i12 ← lift (core.num.Usize.wrapping_add i10 i11)
+          let o3 ← attributes.opt_commstatus_to_u64 value.commstatus
+          let i13 ← attributes.opt_varint_len o3
+          let i14 ← lift (core.num.Usize.wrapping_add i12 i13)
+          let i15 ← attributes.opt_uuid_len value.request_id
+          let i16 ← lift (core.num.Usize.wrapping_add i14 i15)
+          let o4 ← attributes.opt_encoding_to_u64 value.encoding
+          let i17 ← attributes.opt_varint_len o4
+          let fixed_len ← lift (core.num.Usize.wrapping_add i16 i17)
+          let r2 ← attributes.add_len fixed_len len
+          match r2 with
+          | core.result.Result.Ok sum => attributes.add_len sum len1
+          | core.result.Result.Err _ => ok r2
+    | core.result.Result.Err _ => ok r1
+  | core.result.Result.Err _ => ok r
+
+/-- [up_wire_protobuf_core::attributes::write_uattributes_at]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 671:0-726:1 -/
+def attributes.write_uattributes_at
+  (value : up_core.attributes.header.UAttributesRef) (out : Slice Std.U8)
+  (initial_offset : Std.Usize) :
+  Result ((Option Std.Usize) × (Slice Std.U8))
+  := do
+  let (o, out1) ←
+    attributes.put_opt_uuid out initial_offset attributes.ATTR_ID_KEY value.id
+  match o with
+  | none => ok (none, out1)
+  | some offset =>
+    let i ← attributes.kind_wire_i32 value.kind
+    let (o1, out2) ←
+      attributes.put_int32_scalar out1 offset attributes.ATTR_TYPE_KEY i
+    match o1 with
+    | none => ok (none, out2)
+    | some offset1 =>
+      let (o2, out3) ←
+        attributes.put_opt_uuri out2 offset1 attributes.ATTR_SOURCE_KEY
+          value.source
+      match o2 with
+      | none => ok (none, out3)
+      | some offset2 =>
+        let (o3, out4) ←
+          attributes.put_opt_uuri out3 offset2 attributes.ATTR_SINK_KEY
+            value.sink
+        match o3 with
+        | none => ok (none, out4)
+        | some offset3 =>
+          let (o4, out5) ←
+            attributes.put_int32_scalar out4 offset3
+              attributes.ATTR_PRIORITY_KEY value.priority
+          match o4 with
+          | none => ok (none, out5)
+          | some offset4 =>
+            let i1 ← lift (core.convert.num.FromU64U32.from value.ttl)
+            let (o5, out6) ←
+              uri.put_scalar out5 offset4 attributes.ATTR_TTL_KEY i1
+            match o5 with
+            | none => ok (none, out6)
+            | some offset5 =>
+              let o6 ← attributes.opt_u32_to_u64 value.permission_level
+              let (o7, out7) ←
+                attributes.put_opt_varint out6 offset5
+                  attributes.ATTR_PERMISSION_LEVEL_KEY o6
+              match o7 with
+              | none => ok (none, out7)
+              | some offset6 =>
+                let o8 ← attributes.opt_commstatus_to_u64 value.commstatus
+                let (o9, out8) ←
+                  attributes.put_opt_varint out7 offset6
+                    attributes.ATTR_COMMSTATUS_KEY o8
+                match o9 with
+                | none => ok (none, out8)
+                | some offset7 =>
+                  let (o10, out9) ←
+                    attributes.put_opt_uuid out8 offset7
+                      attributes.ATTR_REQID_KEY value.request_id
+                  match o10 with
+                  | none => ok (none, out9)
+                  | some offset8 =>
+                    let (o11, out10) ←
+                      attributes.put_opt_block out9 offset8
+                        attributes.ATTR_TOKEN_KEY value.token
+                    match o11 with
+                    | none => ok (none, out10)
+                    | some offset9 =>
+                      let (o12, out11) ←
+                        attributes.put_opt_block out10 offset9
+                          attributes.ATTR_TRACEPARENT_KEY value.traceparent
+                      match o12 with
+                      | none => ok (none, out11)
+                      | some offset10 =>
+                        let o13 ←
+                          attributes.opt_encoding_to_u64 value.encoding
+                        attributes.put_opt_varint out11 offset10
+                          attributes.ATTR_ENCODING_KEY o13
+
+/-- [up_wire_protobuf_core::attributes::encode_uattributes]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 762:0-777:1
+    Visibility: public -/
+def attributes.encode_uattributes
+  (value : up_core.attributes.header.UAttributesRef) (out : Slice Std.U8) :
+  Result ((core.result.Result Std.Usize message.EncodeError) × (Slice Std.U8))
+  := do
+  let r ← attributes.encoded_uattributes_len value
+  match r with
+  | core.result.Result.Ok len =>
+    let i := Slice.len out
+    if len > i
+    then ok (core.result.Result.Err message.EncodeError.OutputTooSmall, out)
+    else
+      let (o, out1) ← attributes.write_uattributes_at value out 0#usize
+      match o with
+      | none =>
+        ok (core.result.Result.Err message.EncodeError.OutputTooSmall, out1)
+      | some written => ok (core.result.Result.Ok written, out1)
+  | core.result.Result.Err _ => ok (r, out)
+
+/-- [up_wire_protobuf_core::attributes::encode_umessage]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 815:0-868:1
+    Visibility: public -/
+def attributes.encode_umessage
+  (value : up_core.attributes.header.UMessage) (out : Slice Std.U8) :
+  Result ((core.result.Result Std.Usize message.EncodeError) × (Slice Std.U8))
+  := do
+  match value.attributes with
+  | none =>
+    if 0#usize = 0#usize
+    then
+      match value.payload with
+      | none =>
+        let r ← attributes.add_len 0#usize 0#usize
         match r with
-        | core.result.Result.Ok word =>
-          let i ← lift (core.num.U64.from_le_bytes word)
-          ok (some i)
-        | core.result.Result.Err _ => ok none
+        | core.result.Result.Ok sum =>
+          let i := Slice.len out
+          if sum > i
+          then
+            ok (core.result.Result.Err message.EncodeError.OutputTooSmall, out)
+          else
+            if 0#usize > 0#usize
+            then
+              match value.attributes with
+              | none =>
+                let (o, out1) ←
+                  attributes.put_opt_block out 0#usize
+                    attributes.MSG_PAYLOAD_KEY none
+                match o with
+                | none =>
+                  ok (core.result.Result.Err
+                    message.EncodeError.OutputTooSmall, out1)
+                | some written => ok (core.result.Result.Ok written, out1)
+              | some ur =>
+                let o ← message.representable_len_u64 0#usize
+                match o with
+                | none =>
+                  ok (core.result.Result.Err
+                    message.EncodeError.MessageTooLong, out)
+                | some len64 =>
+                  let (o1, out1) ←
+                    message.put_byte out 0#usize attributes.MSG_ATTRIBUTES_KEY
+                  match o1 with
+                  | none =>
+                    ok (core.result.Result.Err
+                      message.EncodeError.OutputTooSmall, out1)
+                  | some next =>
+                    let (o2, out2) ← message.put_varint out1 next len64
+                    match o2 with
+                    | none =>
+                      ok (core.result.Result.Err
+                        message.EncodeError.OutputTooSmall, out2)
+                    | some body_start =>
+                      let (o3, out3) ←
+                        attributes.write_uattributes_at ur out2 body_start
+                      match o3 with
+                      | none =>
+                        ok (core.result.Result.Err
+                          message.EncodeError.OutputTooSmall, out3)
+                      | some after_attrs =>
+                        let (o4, out4) ←
+                          attributes.put_opt_block out3 after_attrs
+                            attributes.MSG_PAYLOAD_KEY none
+                        match o4 with
+                        | none =>
+                          ok (core.result.Result.Err
+                            message.EncodeError.OutputTooSmall, out4)
+                        | some written =>
+                          ok (core.result.Result.Ok written, out4)
+            else
+              let (o, out1) ←
+                attributes.put_opt_block out 0#usize attributes.MSG_PAYLOAD_KEY
+                  none
+              match o with
+              | none =>
+                ok (core.result.Result.Err message.EncodeError.OutputTooSmall,
+                  out1)
+              | some written => ok (core.result.Result.Ok written, out1)
+        | core.result.Result.Err _ => ok (r, out)
+      | some bytes =>
+        let o ← message.block_len bytes
+        match o with
+        | none =>
+          ok (core.result.Result.Err message.EncodeError.MessageTooLong, out)
+        | some len =>
+          let r ← attributes.add_len 0#usize len
+          match r with
+          | core.result.Result.Ok sum =>
+            let i := Slice.len out
+            if sum > i
+            then
+              ok (core.result.Result.Err message.EncodeError.OutputTooSmall,
+                out)
+            else
+              if 0#usize > 0#usize
+              then
+                match value.attributes with
+                | none =>
+                  let (o1, out1) ←
+                    attributes.put_opt_block out 0#usize
+                      attributes.MSG_PAYLOAD_KEY value.payload
+                  match o1 with
+                  | none =>
+                    ok (core.result.Result.Err
+                      message.EncodeError.OutputTooSmall, out1)
+                  | some written => ok (core.result.Result.Ok written, out1)
+                | some ur =>
+                  let o1 ← message.representable_len_u64 0#usize
+                  match o1 with
+                  | none =>
+                    ok (core.result.Result.Err
+                      message.EncodeError.MessageTooLong, out)
+                  | some len64 =>
+                    let (o2, out1) ←
+                      message.put_byte out 0#usize
+                        attributes.MSG_ATTRIBUTES_KEY
+                    match o2 with
+                    | none =>
+                      ok (core.result.Result.Err
+                        message.EncodeError.OutputTooSmall, out1)
+                    | some next =>
+                      let (o3, out2) ← message.put_varint out1 next len64
+                      match o3 with
+                      | none =>
+                        ok (core.result.Result.Err
+                          message.EncodeError.OutputTooSmall, out2)
+                      | some body_start =>
+                        let (o4, out3) ←
+                          attributes.write_uattributes_at ur out2 body_start
+                        match o4 with
+                        | none =>
+                          ok (core.result.Result.Err
+                            message.EncodeError.OutputTooSmall, out3)
+                        | some after_attrs =>
+                          let (o5, out4) ←
+                            attributes.put_opt_block out3 after_attrs
+                              attributes.MSG_PAYLOAD_KEY value.payload
+                          match o5 with
+                          | none =>
+                            ok (core.result.Result.Err
+                              message.EncodeError.OutputTooSmall, out4)
+                          | some written =>
+                            ok (core.result.Result.Ok written, out4)
+              else
+                let (o1, out1) ←
+                  attributes.put_opt_block out 0#usize
+                    attributes.MSG_PAYLOAD_KEY value.payload
+                match o1 with
+                | none =>
+                  ok (core.result.Result.Err
+                    message.EncodeError.OutputTooSmall, out1)
+                | some written => ok (core.result.Result.Ok written, out1)
+          | core.result.Result.Err _ => ok (r, out)
+    else
+      let o ← message.block_len_for 0#usize
+      match o with
+      | none =>
+        ok (core.result.Result.Err message.EncodeError.MessageTooLong, out)
+      | some len =>
+        match value.payload with
+        | none =>
+          let r ← attributes.add_len len 0#usize
+          match r with
+          | core.result.Result.Ok sum =>
+            let i := Slice.len out
+            if sum > i
+            then
+              ok (core.result.Result.Err message.EncodeError.OutputTooSmall,
+                out)
+            else
+              if 0#usize > 0#usize
+              then
+                match value.attributes with
+                | none =>
+                  let (o1, out1) ←
+                    attributes.put_opt_block out 0#usize
+                      attributes.MSG_PAYLOAD_KEY none
+                  match o1 with
+                  | none =>
+                    ok (core.result.Result.Err
+                      message.EncodeError.OutputTooSmall, out1)
+                  | some written => ok (core.result.Result.Ok written, out1)
+                | some ur =>
+                  let o1 ← message.representable_len_u64 0#usize
+                  match o1 with
+                  | none =>
+                    ok (core.result.Result.Err
+                      message.EncodeError.MessageTooLong, out)
+                  | some len64 =>
+                    let (o2, out1) ←
+                      message.put_byte out 0#usize
+                        attributes.MSG_ATTRIBUTES_KEY
+                    match o2 with
+                    | none =>
+                      ok (core.result.Result.Err
+                        message.EncodeError.OutputTooSmall, out1)
+                    | some next =>
+                      let (o3, out2) ← message.put_varint out1 next len64
+                      match o3 with
+                      | none =>
+                        ok (core.result.Result.Err
+                          message.EncodeError.OutputTooSmall, out2)
+                      | some body_start =>
+                        let (o4, out3) ←
+                          attributes.write_uattributes_at ur out2 body_start
+                        match o4 with
+                        | none =>
+                          ok (core.result.Result.Err
+                            message.EncodeError.OutputTooSmall, out3)
+                        | some after_attrs =>
+                          let (o5, out4) ←
+                            attributes.put_opt_block out3 after_attrs
+                              attributes.MSG_PAYLOAD_KEY none
+                          match o5 with
+                          | none =>
+                            ok (core.result.Result.Err
+                              message.EncodeError.OutputTooSmall, out4)
+                          | some written =>
+                            ok (core.result.Result.Ok written, out4)
+              else
+                let (o1, out1) ←
+                  attributes.put_opt_block out 0#usize
+                    attributes.MSG_PAYLOAD_KEY none
+                match o1 with
+                | none =>
+                  ok (core.result.Result.Err
+                    message.EncodeError.OutputTooSmall, out1)
+                | some written => ok (core.result.Result.Ok written, out1)
+          | core.result.Result.Err _ => ok (r, out)
+        | some bytes =>
+          let o1 ← message.block_len bytes
+          match o1 with
+          | none =>
+            ok (core.result.Result.Err message.EncodeError.MessageTooLong, out)
+          | some len1 =>
+            let r ← attributes.add_len len len1
+            match r with
+            | core.result.Result.Ok sum =>
+              let i := Slice.len out
+              if sum > i
+              then
+                ok (core.result.Result.Err message.EncodeError.OutputTooSmall,
+                  out)
+              else
+                if 0#usize > 0#usize
+                then
+                  match value.attributes with
+                  | none =>
+                    let (o2, out1) ←
+                      attributes.put_opt_block out 0#usize
+                        attributes.MSG_PAYLOAD_KEY value.payload
+                    match o2 with
+                    | none =>
+                      ok (core.result.Result.Err
+                        message.EncodeError.OutputTooSmall, out1)
+                    | some written => ok (core.result.Result.Ok written, out1)
+                  | some ur =>
+                    let o2 ← message.representable_len_u64 0#usize
+                    match o2 with
+                    | none =>
+                      ok (core.result.Result.Err
+                        message.EncodeError.MessageTooLong, out)
+                    | some len64 =>
+                      let (o3, out1) ←
+                        message.put_byte out 0#usize
+                          attributes.MSG_ATTRIBUTES_KEY
+                      match o3 with
+                      | none =>
+                        ok (core.result.Result.Err
+                          message.EncodeError.OutputTooSmall, out1)
+                      | some next =>
+                        let (o4, out2) ← message.put_varint out1 next len64
+                        match o4 with
+                        | none =>
+                          ok (core.result.Result.Err
+                            message.EncodeError.OutputTooSmall, out2)
+                        | some body_start =>
+                          let (o5, out3) ←
+                            attributes.write_uattributes_at ur out2 body_start
+                          match o5 with
+                          | none =>
+                            ok (core.result.Result.Err
+                              message.EncodeError.OutputTooSmall, out3)
+                          | some after_attrs =>
+                            let (o6, out4) ←
+                              attributes.put_opt_block out3 after_attrs
+                                attributes.MSG_PAYLOAD_KEY value.payload
+                            match o6 with
+                            | none =>
+                              ok (core.result.Result.Err
+                                message.EncodeError.OutputTooSmall, out4)
+                            | some written =>
+                              ok (core.result.Result.Ok written, out4)
+                else
+                  let (o2, out1) ←
+                    attributes.put_opt_block out 0#usize
+                      attributes.MSG_PAYLOAD_KEY value.payload
+                  match o2 with
+                  | none =>
+                    ok (core.result.Result.Err
+                      message.EncodeError.OutputTooSmall, out1)
+                  | some written => ok (core.result.Result.Ok written, out1)
+            | core.result.Result.Err _ => ok (r, out)
+  | some ur =>
+    let r ← attributes.encoded_uattributes_len ur
+    match r with
+    | core.result.Result.Ok len =>
+      if len = 0#usize
+      then
+        match value.payload with
+        | none =>
+          let r1 ← attributes.add_len 0#usize 0#usize
+          match r1 with
+          | core.result.Result.Ok sum =>
+            let i := Slice.len out
+            if sum > i
+            then
+              ok (core.result.Result.Err message.EncodeError.OutputTooSmall,
+                out)
+            else
+              if len > 0#usize
+              then
+                match value.attributes with
+                | none =>
+                  let (o, out1) ←
+                    attributes.put_opt_block out 0#usize
+                      attributes.MSG_PAYLOAD_KEY none
+                  match o with
+                  | none =>
+                    ok (core.result.Result.Err
+                      message.EncodeError.OutputTooSmall, out1)
+                  | some written => ok (core.result.Result.Ok written, out1)
+                | some ur1 =>
+                  let o ← message.representable_len_u64 len
+                  match o with
+                  | none =>
+                    ok (core.result.Result.Err
+                      message.EncodeError.MessageTooLong, out)
+                  | some len64 =>
+                    let (o1, out1) ←
+                      message.put_byte out 0#usize
+                        attributes.MSG_ATTRIBUTES_KEY
+                    match o1 with
+                    | none =>
+                      ok (core.result.Result.Err
+                        message.EncodeError.OutputTooSmall, out1)
+                    | some next =>
+                      let (o2, out2) ← message.put_varint out1 next len64
+                      match o2 with
+                      | none =>
+                        ok (core.result.Result.Err
+                          message.EncodeError.OutputTooSmall, out2)
+                      | some body_start =>
+                        let (o3, out3) ←
+                          attributes.write_uattributes_at ur1 out2 body_start
+                        match o3 with
+                        | none =>
+                          ok (core.result.Result.Err
+                            message.EncodeError.OutputTooSmall, out3)
+                        | some after_attrs =>
+                          let (o4, out4) ←
+                            attributes.put_opt_block out3 after_attrs
+                              attributes.MSG_PAYLOAD_KEY none
+                          match o4 with
+                          | none =>
+                            ok (core.result.Result.Err
+                              message.EncodeError.OutputTooSmall, out4)
+                          | some written =>
+                            ok (core.result.Result.Ok written, out4)
+              else
+                let (o, out1) ←
+                  attributes.put_opt_block out 0#usize
+                    attributes.MSG_PAYLOAD_KEY none
+                match o with
+                | none =>
+                  ok (core.result.Result.Err
+                    message.EncodeError.OutputTooSmall, out1)
+                | some written => ok (core.result.Result.Ok written, out1)
+          | core.result.Result.Err _ => ok (r1, out)
+        | some bytes =>
+          let o ← message.block_len bytes
+          match o with
+          | none =>
+            ok (core.result.Result.Err message.EncodeError.MessageTooLong, out)
+          | some len1 =>
+            let r1 ← attributes.add_len 0#usize len1
+            match r1 with
+            | core.result.Result.Ok sum =>
+              let i := Slice.len out
+              if sum > i
+              then
+                ok (core.result.Result.Err message.EncodeError.OutputTooSmall,
+                  out)
+              else
+                if len > 0#usize
+                then
+                  match value.attributes with
+                  | none =>
+                    let (o1, out1) ←
+                      attributes.put_opt_block out 0#usize
+                        attributes.MSG_PAYLOAD_KEY value.payload
+                    match o1 with
+                    | none =>
+                      ok (core.result.Result.Err
+                        message.EncodeError.OutputTooSmall, out1)
+                    | some written => ok (core.result.Result.Ok written, out1)
+                  | some ur1 =>
+                    let o1 ← message.representable_len_u64 len
+                    match o1 with
+                    | none =>
+                      ok (core.result.Result.Err
+                        message.EncodeError.MessageTooLong, out)
+                    | some len64 =>
+                      let (o2, out1) ←
+                        message.put_byte out 0#usize
+                          attributes.MSG_ATTRIBUTES_KEY
+                      match o2 with
+                      | none =>
+                        ok (core.result.Result.Err
+                          message.EncodeError.OutputTooSmall, out1)
+                      | some next =>
+                        let (o3, out2) ← message.put_varint out1 next len64
+                        match o3 with
+                        | none =>
+                          ok (core.result.Result.Err
+                            message.EncodeError.OutputTooSmall, out2)
+                        | some body_start =>
+                          let (o4, out3) ←
+                            attributes.write_uattributes_at ur1 out2 body_start
+                          match o4 with
+                          | none =>
+                            ok (core.result.Result.Err
+                              message.EncodeError.OutputTooSmall, out3)
+                          | some after_attrs =>
+                            let (o5, out4) ←
+                              attributes.put_opt_block out3 after_attrs
+                                attributes.MSG_PAYLOAD_KEY value.payload
+                            match o5 with
+                            | none =>
+                              ok (core.result.Result.Err
+                                message.EncodeError.OutputTooSmall, out4)
+                            | some written =>
+                              ok (core.result.Result.Ok written, out4)
+                else
+                  let (o1, out1) ←
+                    attributes.put_opt_block out 0#usize
+                      attributes.MSG_PAYLOAD_KEY value.payload
+                  match o1 with
+                  | none =>
+                    ok (core.result.Result.Err
+                      message.EncodeError.OutputTooSmall, out1)
+                  | some written => ok (core.result.Result.Ok written, out1)
+            | core.result.Result.Err _ => ok (r1, out)
+      else
+        let o ← message.block_len_for len
+        match o with
+        | none =>
+          ok (core.result.Result.Err message.EncodeError.MessageTooLong, out)
+        | some len1 =>
+          match value.payload with
+          | none =>
+            let r1 ← attributes.add_len len1 0#usize
+            match r1 with
+            | core.result.Result.Ok sum =>
+              let i := Slice.len out
+              if sum > i
+              then
+                ok (core.result.Result.Err message.EncodeError.OutputTooSmall,
+                  out)
+              else
+                if len > 0#usize
+                then
+                  match value.attributes with
+                  | none =>
+                    let (o1, out1) ←
+                      attributes.put_opt_block out 0#usize
+                        attributes.MSG_PAYLOAD_KEY none
+                    match o1 with
+                    | none =>
+                      ok (core.result.Result.Err
+                        message.EncodeError.OutputTooSmall, out1)
+                    | some written => ok (core.result.Result.Ok written, out1)
+                  | some ur1 =>
+                    let o1 ← message.representable_len_u64 len
+                    match o1 with
+                    | none =>
+                      ok (core.result.Result.Err
+                        message.EncodeError.MessageTooLong, out)
+                    | some len64 =>
+                      let (o2, out1) ←
+                        message.put_byte out 0#usize
+                          attributes.MSG_ATTRIBUTES_KEY
+                      match o2 with
+                      | none =>
+                        ok (core.result.Result.Err
+                          message.EncodeError.OutputTooSmall, out1)
+                      | some next =>
+                        let (o3, out2) ← message.put_varint out1 next len64
+                        match o3 with
+                        | none =>
+                          ok (core.result.Result.Err
+                            message.EncodeError.OutputTooSmall, out2)
+                        | some body_start =>
+                          let (o4, out3) ←
+                            attributes.write_uattributes_at ur1 out2 body_start
+                          match o4 with
+                          | none =>
+                            ok (core.result.Result.Err
+                              message.EncodeError.OutputTooSmall, out3)
+                          | some after_attrs =>
+                            let (o5, out4) ←
+                              attributes.put_opt_block out3 after_attrs
+                                attributes.MSG_PAYLOAD_KEY none
+                            match o5 with
+                            | none =>
+                              ok (core.result.Result.Err
+                                message.EncodeError.OutputTooSmall, out4)
+                            | some written =>
+                              ok (core.result.Result.Ok written, out4)
+                else
+                  let (o1, out1) ←
+                    attributes.put_opt_block out 0#usize
+                      attributes.MSG_PAYLOAD_KEY none
+                  match o1 with
+                  | none =>
+                    ok (core.result.Result.Err
+                      message.EncodeError.OutputTooSmall, out1)
+                  | some written => ok (core.result.Result.Ok written, out1)
+            | core.result.Result.Err _ => ok (r1, out)
+          | some bytes =>
+            let o1 ← message.block_len bytes
+            match o1 with
+            | none =>
+              ok (core.result.Result.Err message.EncodeError.MessageTooLong,
+                out)
+            | some len2 =>
+              let r1 ← attributes.add_len len1 len2
+              match r1 with
+              | core.result.Result.Ok sum =>
+                let i := Slice.len out
+                if sum > i
+                then
+                  ok (core.result.Result.Err
+                    message.EncodeError.OutputTooSmall, out)
+                else
+                  if len > 0#usize
+                  then
+                    match value.attributes with
+                    | none =>
+                      let (o2, out1) ←
+                        attributes.put_opt_block out 0#usize
+                          attributes.MSG_PAYLOAD_KEY value.payload
+                      match o2 with
+                      | none =>
+                        ok (core.result.Result.Err
+                          message.EncodeError.OutputTooSmall, out1)
+                      | some written =>
+                        ok (core.result.Result.Ok written, out1)
+                    | some ur1 =>
+                      let o2 ← message.representable_len_u64 len
+                      match o2 with
+                      | none =>
+                        ok (core.result.Result.Err
+                          message.EncodeError.MessageTooLong, out)
+                      | some len64 =>
+                        let (o3, out1) ←
+                          message.put_byte out 0#usize
+                            attributes.MSG_ATTRIBUTES_KEY
+                        match o3 with
+                        | none =>
+                          ok (core.result.Result.Err
+                            message.EncodeError.OutputTooSmall, out1)
+                        | some next =>
+                          let (o4, out2) ← message.put_varint out1 next len64
+                          match o4 with
+                          | none =>
+                            ok (core.result.Result.Err
+                              message.EncodeError.OutputTooSmall, out2)
+                          | some body_start =>
+                            let (o5, out3) ←
+                              attributes.write_uattributes_at ur1 out2
+                                body_start
+                            match o5 with
+                            | none =>
+                              ok (core.result.Result.Err
+                                message.EncodeError.OutputTooSmall, out3)
+                            | some after_attrs =>
+                              let (o6, out4) ←
+                                attributes.put_opt_block out3 after_attrs
+                                  attributes.MSG_PAYLOAD_KEY value.payload
+                              match o6 with
+                              | none =>
+                                ok (core.result.Result.Err
+                                  message.EncodeError.OutputTooSmall, out4)
+                              | some written =>
+                                ok (core.result.Result.Ok written, out4)
+                  else
+                    let (o2, out1) ←
+                      attributes.put_opt_block out 0#usize
+                        attributes.MSG_PAYLOAD_KEY value.payload
+                    match o2 with
+                    | none =>
+                      ok (core.result.Result.Err
+                        message.EncodeError.OutputTooSmall, out1)
+                    | some written => ok (core.result.Result.Ok written, out1)
+              | core.result.Result.Err _ => ok (r1, out)
+    | core.result.Result.Err _ => ok (r, out)
 
 /-- [up_wire_protobuf_core::varint::read_bounded_varint]: loop body 0:
     Source: 'crates/up-wire-protobuf-core/src/varint.rs', lines 63:4-82:1 -/
@@ -980,6 +3817,81 @@ def varint.low_u32 (value : Std.U64) : Result Std.U32 := do
   let b2 ← Array.index_usize a 2#usize
   let b3 ← Array.index_usize a 3#usize
   ok (core.num.U32.from_le_bytes (Array.make 4#usize [ b0, b1, b2, b3 ]))
+
+/-- [up_wire_protobuf_core::varint::read_uint32]:
+    Source: 'crates/up-wire-protobuf-core/src/varint.rs', lines 193:0-201:1
+    Visibility: public -/
+def varint.read_uint32
+  (bytes : Slice Std.U8) :
+  Result (core.result.Result (Std.U32 × Std.Usize) varint.VarintError)
+  := do
+  let o ← varint.read_varint_at_most_five_bytes bytes
+  match o with
+  | none => ok (core.result.Result.Err varint.VarintError.Malformed)
+  | some p =>
+    let (value, size) := p
+    if value >= 4294967296#u64
+    then ok (core.result.Result.Err varint.VarintError.OutOfRange)
+    else let i ← varint.low_u32 value
+         ok (core.result.Result.Ok (i, size))
+
+/-- [up_wire_protobuf_core::attributes::read_uint32_field]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 871:0-889:1 -/
+def attributes.read_uint32_field
+  (wire_type : Std.U8) (bytes : Slice Std.U8) (start : Std.Usize) :
+  Result (core.result.Result (Std.U32 × Std.Usize) message.DecodeError)
+  := do
+  if wire_type != 0#u8
+  then ok (core.result.Result.Err message.DecodeError.Malformed)
+  else
+    let o ←
+      core.slice.Slice.get (core.slice.index.SliceIndexRangeFromUsizeSlice
+        Std.U8) bytes { start }
+    match o with
+    | none => ok (core.result.Result.Err message.DecodeError.Malformed)
+    | some body =>
+      let r ← varint.read_uint32 body
+      match r with
+      | core.result.Result.Ok pair =>
+        let (value, size) := pair
+        let i ← lift (core.num.Usize.wrapping_add start size)
+        ok (core.result.Result.Ok (value, i))
+      | core.result.Result.Err ve =>
+        match ve with
+        | varint.VarintError.Malformed =>
+          ok (core.result.Result.Err message.DecodeError.Malformed)
+        | varint.VarintError.OutOfRange =>
+          ok (core.result.Result.Err message.DecodeError.OutOfRange)
+
+/-- [up_wire_protobuf_core::uuid::read_word]:
+    Source: 'crates/up-wire-protobuf-core/src/uuid.rs', lines 105:0-119:1 -/
+def uuid.read_word
+  (wire_type : Std.U8) (bytes : Slice Std.U8) (start : Std.Usize) :
+  Result (Option Std.U64)
+  := do
+  if wire_type != 1#u8
+  then ok none
+  else
+    let o ←
+      core.slice.Slice.get (core.slice.index.SliceIndexRangeFromUsizeSlice
+        Std.U8) bytes { start }
+    match o with
+    | none => ok none
+    | some body =>
+      let o1 ←
+        core.slice.Slice.get (core.slice.index.SliceIndexRangeToUsizeSlice
+          Std.U8) body { «end» := 8#usize }
+      match o1 with
+      | none => ok none
+      | some head =>
+        let r ←
+          core.array.TryFromArrayCopySlice.try_from 8#usize core.marker.CopyU8
+            head
+        match r with
+        | core.result.Result.Ok word =>
+          let i ← lift (core.num.U64.from_le_bytes word)
+          ok (some i)
+        | core.result.Result.Err _ => ok none
 
 /-- [up_wire_protobuf_core::tag::MAX_FIELD]
     Source: 'crates/up-wire-protobuf-core/src/tag.rs', lines 13:0-13:41
@@ -1257,7 +4169,7 @@ def skip.skip_field
     | some size => ok (core.result.Result.Ok size)
 
 /-- [up_wire_protobuf_core::message::skip_error]:
-    Source: 'crates/up-wire-protobuf-core/src/message.rs', lines 194:0-199:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/message.rs', lines 199:0-204:1 -/
 def message.skip_error
   (error : skip.GroupStackLimit) : Result message.DecodeError := do
   match error with
@@ -1266,7 +4178,7 @@ def message.skip_error
     ok message.DecodeError.GroupDepthExceeded
 
 /-- [up_wire_protobuf_core::message::skip_unknown]:
-    Source: 'crates/up-wire-protobuf-core/src/message.rs', lines 203:0-217:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/message.rs', lines 208:0-222:1 -/
 def message.skip_unknown
   (field_number : Std.U32) (wire_type : Std.U8) (bytes : Slice Std.U8)
   (start : Std.Usize) :
@@ -1287,8 +4199,1303 @@ def message.skip_unknown
       let de ← message.skip_error error
       ok (core.result.Result.Err de)
 
+/-- [up_wire_protobuf_core::uuid::read_uuid_into]: loop body 0:
+    Source: 'crates/up-wire-protobuf-core/src/uuid.rs', lines 132:4-161:1 -/
+@[rust_loop_body]
+def uuid.read_uuid_into_loop.body
+  (bytes : Slice Std.U8) (msb : Std.U64) (lsb : Std.U64) (offset : Std.Usize) :
+  Result (ControlFlow (Std.U64 × Std.U64 × Std.Usize) (core.result.Result
+    up_core.uuid.UUID message.DecodeError))
+  := do
+  let o ←
+    core.slice.Slice.get (core.slice.index.SliceIndexRangeFromUsizeSlice
+      Std.U8) bytes { start := offset }
+  match o with
+  | none => ok (done (core.result.Result.Err message.DecodeError.Malformed))
+  | some rest =>
+    let b ← core.slice.Slice.is_empty rest
+    if b
+    then
+      let u ← up_core.uuid.UUID.impl.from_words msb lsb
+      ok (done (core.result.Result.Ok u))
+    else
+      let o1 ← tag.read_tag rest
+      match o1 with
+      | none =>
+        ok (done (core.result.Result.Err message.DecodeError.Malformed))
+      | some p =>
+        let (key, key_len) := p
+        let start ← lift (core.num.Usize.wrapping_add offset key_len)
+        let field_number ← tag.WireTag.impl.field_number key
+        if field_number = 1#u32
+        then
+          let i ← tag.WireTag.impl.wire_type key
+          let o2 ← uuid.read_word i bytes start
+          match o2 with
+          | none =>
+            ok (done (core.result.Result.Err message.DecodeError.Malformed))
+          | some word =>
+            let (msb1, lsb1) ←
+              if field_number = 1#u32
+              then ok (word, lsb)
+              else ok (msb, word)
+            let offset1 ← lift (core.num.Usize.wrapping_add start 8#usize)
+            ok (cont (msb1, lsb1, offset1))
+        else
+          if field_number = 2#u32
+          then
+            let i ← tag.WireTag.impl.wire_type key
+            let o2 ← uuid.read_word i bytes start
+            match o2 with
+            | none =>
+              ok (done (core.result.Result.Err message.DecodeError.Malformed))
+            | some word =>
+              let (msb1, lsb1) ←
+                if field_number = 1#u32
+                then ok (word, lsb)
+                else ok (msb, word)
+              let offset1 ← lift (core.num.Usize.wrapping_add start 8#usize)
+              ok (cont (msb1, lsb1, offset1))
+          else
+            let i ← tag.WireTag.impl.wire_type key
+            let r ← message.skip_unknown field_number i bytes start
+            match r with
+            | core.result.Result.Ok stop => ok (cont (msb, lsb, stop))
+            | core.result.Result.Err error =>
+              ok (done (core.result.Result.Err error))
+
+/-- [up_wire_protobuf_core::uuid::read_uuid_into]: loop 0:
+    Source: 'crates/up-wire-protobuf-core/src/uuid.rs', lines 132:4-161:1 -/
+@[rust_loop]
+def uuid.read_uuid_into_loop
+  (bytes : Slice Std.U8) (msb : Std.U64) (lsb : Std.U64) (offset : Std.Usize) :
+  Result (core.result.Result up_core.uuid.UUID message.DecodeError)
+  := do
+  loop
+    (fun (msb1, lsb1, offset1) => uuid.read_uuid_into_loop.body bytes msb1 lsb1
+      offset1)
+    (msb, lsb, offset)
+
+/-- [up_wire_protobuf_core::uuid::read_uuid_into]:
+    Source: 'crates/up-wire-protobuf-core/src/uuid.rs', lines 124:0-161:1 -/
+@[reducible]
+def uuid.read_uuid_into
+  (bytes : Slice Std.U8) (init_msb : Std.U64) (init_lsb : Std.U64) :
+  Result (core.result.Result up_core.uuid.UUID message.DecodeError)
+  := do
+  uuid.read_uuid_into_loop bytes init_msb init_lsb 0#usize
+
+/-- [up_wire_protobuf_core::message::byte_span]:
+    Source: 'crates/up-wire-protobuf-core/src/message.rs', lines 249:0-251:1 -/
+def message.byte_span
+  (bytes : Slice Std.U8) (first : Std.Usize) (stop : Std.Usize) :
+  Result (Option (Slice Std.U8))
+  := do
+  core.slice.Slice.get (core.slice.index.SliceIndexRangeUsizeSlice Std.U8)
+    bytes { start := first, «end» := stop }
+
+/-- [up_wire_protobuf_core::message::read_block]:
+    Source: 'crates/up-wire-protobuf-core/src/message.rs', lines 227:0-244:1 -/
+def message.read_block
+  (wire_type : Std.U8) (bytes : Slice Std.U8) (start : Std.Usize) :
+  Result (core.result.Result (Std.Usize × Std.Usize) message.DecodeError)
+  := do
+  if wire_type != 2#u8
+  then ok (core.result.Result.Err message.DecodeError.Malformed)
+  else
+    let o ←
+      core.slice.Slice.get (core.slice.index.SliceIndexRangeFromUsizeSlice
+        Std.U8) bytes { start }
+    match o with
+    | none => ok (core.result.Result.Err message.DecodeError.Malformed)
+    | some body =>
+      let o1 ← varint.read_length_delimited body
+      match o1 with
+      | none => ok (core.result.Result.Err message.DecodeError.Malformed)
+      | some p =>
+        let (header, length) := p
+        let first ← lift (core.num.Usize.wrapping_add start header)
+        let i ← lift (core.num.Usize.wrapping_add first length)
+        ok (core.result.Result.Ok (first, i))
+
+/-- [up_wire_protobuf_core::attributes::read_uuid_field]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 893:0-914:1 -/
+def attributes.read_uuid_field
+  (prev : Option up_core.uuid.UUID) (wire_type : Std.U8) (bytes : Slice Std.U8)
+  (start : Std.Usize) :
+  Result (core.result.Result (up_core.uuid.UUID × Std.Usize)
+    message.DecodeError)
+  := do
+  let r ← message.read_block wire_type bytes start
+  match r with
+  | core.result.Result.Ok span =>
+    let (first, stop) := span
+    let o ← message.byte_span bytes first stop
+    match o with
+    | none => ok (core.result.Result.Err message.DecodeError.Malformed)
+    | some sub =>
+      let (init_msb, init_lsb) ←
+        match prev with
+        | none => ok (0#u64, 0#u64)
+        | some existing =>
+          do
+          let i ← up_core.uuid.UUID.impl.msb existing
+          let i1 ← up_core.uuid.UUID.impl.lsb existing
+          ok (i, i1)
+      let r1 ← uuid.read_uuid_into sub init_msb init_lsb
+      match r1 with
+      | core.result.Result.Ok merged =>
+        ok (core.result.Result.Ok (merged, stop))
+      | core.result.Result.Err error => ok (core.result.Result.Err error)
+  | core.result.Result.Err error => ok (core.result.Result.Err error)
+
+/-- [up_wire_protobuf_core::uri::{up_wire_protobuf_core::uri::UriDescriptor}::numeric_limit]:
+    Source: 'crates/up-wire-protobuf-core/src/uri.rs', lines 105:4-128:5
+    Visibility: public -/
+def uri.UriDescriptor.impl.numeric_limit
+  (self : uri.UriDescriptor) (field_number : Std.U32) : Result Std.U64 := do
+  match self with
+  | uri.UriDescriptor.Current =>
+    if field_number = 2#u32
+    then ok 65536#u64
+    else
+      if field_number = 3#u32
+      then ok 65536#u64
+      else
+        if field_number = 5#u32
+        then ok 65536#u64
+        else if field_number = 4#u32
+             then ok 256#u64
+             else ok 0#u64
+  | uri.UriDescriptor.PackedAdapter =>
+    if field_number = 2#u32
+    then ok 4294967296#u64
+    else
+      if field_number = 3#u32
+      then ok 256#u64
+      else if field_number = 4#u32
+           then ok 65536#u64
+           else ok 0#u64
+
+/-- [up_wire_protobuf_core::uri::read_uri_scalar]:
+    Source: 'crates/up-wire-protobuf-core/src/uri.rs', lines 352:0-375:1 -/
+def uri.read_uri_scalar
+  (descriptor : uri.UriDescriptor) (field_number : Std.U32)
+  (wire_type : Std.U8) (bytes : Slice Std.U8) (start : Std.Usize) :
+  Result (core.result.Result (Std.U32 × Std.Usize) message.DecodeError)
+  := do
+  if wire_type != 0#u8
+  then ok (core.result.Result.Err message.DecodeError.Malformed)
+  else
+    let o ←
+      core.slice.Slice.get (core.slice.index.SliceIndexRangeFromUsizeSlice
+        Std.U8) bytes { start }
+    match o with
+    | none => ok (core.result.Result.Err message.DecodeError.Malformed)
+    | some body =>
+      let r ← varint.read_uint32 body
+      match r with
+      | core.result.Result.Ok pair =>
+        let (value, size) := pair
+        let i ← lift (core.convert.num.FromU64U32.from value)
+        let i1 ← uri.UriDescriptor.impl.numeric_limit descriptor field_number
+        if i >= i1
+        then ok (core.result.Result.Err message.DecodeError.OutOfRange)
+        else
+          let i2 ← lift (core.num.Usize.wrapping_add start size)
+          ok (core.result.Result.Ok (value, i2))
+      | core.result.Result.Err ve =>
+        match ve with
+        | varint.VarintError.Malformed =>
+          ok (core.result.Result.Err message.DecodeError.Malformed)
+        | varint.VarintError.OutOfRange =>
+          ok (core.result.Result.Err message.DecodeError.OutOfRange)
+
+/-- [up_wire_protobuf_core::uri::{up_wire_protobuf_core::uri::UriDescriptor}::is_known_numeric_field]:
+    Source: 'crates/up-wire-protobuf-core/src/uri.rs', lines 92:4-99:5
+    Visibility: public -/
+def uri.UriDescriptor.impl.is_known_numeric_field
+  (self : uri.UriDescriptor) (field_number : Std.U32) : Result Bool := do
+  match self with
+  | uri.UriDescriptor.Current =>
+    if field_number = 2#u32
+    then ok true
+    else
+      if field_number = 3#u32
+      then ok true
+      else if field_number = 4#u32
+           then ok true
+           else ok (field_number = 5#u32)
+  | uri.UriDescriptor.PackedAdapter =>
+    if field_number = 2#u32
+    then ok true
+    else if field_number = 3#u32
+         then ok true
+         else ok (field_number = 4#u32)
+
+/-- [up_wire_protobuf_core::uri::read_uri_field]:
+    Source: 'crates/up-wire-protobuf-core/src/uri.rs', lines 378:0-422:1 -/
+def uri.read_uri_field
+  (descriptor : uri.UriDescriptor) (seen : uri.UriFields)
+  (field_number : Std.U32) (wire_type : Std.U8) (bytes : Slice Std.U8)
+  (start : Std.Usize) :
+  Result (core.result.Result (uri.UriFields × Std.Usize) message.DecodeError)
+  := do
+  if field_number = 1#u32
+  then
+    let r ← message.read_block wire_type bytes start
+    match r with
+    | core.result.Result.Ok span =>
+      let (first, stop) := span
+      let b ← message.is_valid_utf8_range bytes first stop
+      if b
+      then
+        ok (core.result.Result.Ok ({ seen with host_span := (some span) },
+          stop))
+      else ok (core.result.Result.Err message.DecodeError.Malformed)
+    | core.result.Result.Err error => ok (core.result.Result.Err error)
+  else
+    let b ←
+      uri.UriDescriptor.impl.is_known_numeric_field descriptor field_number
+    if b
+    then
+      let r ←
+        uri.read_uri_scalar descriptor field_number wire_type bytes start
+      match r with
+      | core.result.Result.Ok pair =>
+        let (value, stop) := pair
+        if field_number = 2#u32
+        then
+          ok (core.result.Result.Ok ({ seen with entity := (some value) },
+            stop))
+        else
+          if field_number = 3#u32
+          then
+            ok (core.result.Result.Ok ({ seen with third := (some value) },
+              stop))
+          else
+            if field_number = 4#u32
+            then
+              ok (core.result.Result.Ok ({ seen with fourth := (some value) },
+                stop))
+            else
+              if field_number = 5#u32
+              then
+                ok (core.result.Result.Ok ({ seen with fifth := (some value) },
+                  stop))
+              else ok (core.result.Result.Err message.DecodeError.Malformed)
+      | core.result.Result.Err error => ok (core.result.Result.Err error)
+    else
+      let r ← message.skip_unknown field_number wire_type bytes start
+      match r with
+      | core.result.Result.Ok stop => ok (core.result.Result.Ok (seen, stop))
+      | core.result.Result.Err error => ok (core.result.Result.Err error)
+
+/-- [up_wire_protobuf_core::uri::read_uri_fields]: loop body 0:
+    Source: 'crates/up-wire-protobuf-core/src/uri.rs', lines 438:4-463:1 -/
+@[rust_loop_body]
+def uri.read_uri_fields_loop.body
+  (descriptor : uri.UriDescriptor) (bytes : Slice Std.U8)
+  (seen : uri.UriFields) (offset : Std.Usize) :
+  Result (ControlFlow (uri.UriFields × Std.Usize) (core.result.Result
+    uri.UriFields message.DecodeError))
+  := do
+  let o ←
+    core.slice.Slice.get (core.slice.index.SliceIndexRangeFromUsizeSlice
+      Std.U8) bytes { start := offset }
+  match o with
+  | none => ok (done (core.result.Result.Err message.DecodeError.Malformed))
+  | some rest =>
+    let b ← core.slice.Slice.is_empty rest
+    if b
+    then ok (done (core.result.Result.Ok seen))
+    else
+      let o1 ← tag.read_tag rest
+      match o1 with
+      | none =>
+        ok (done (core.result.Result.Err message.DecodeError.Malformed))
+      | some p =>
+        let (key, key_len) := p
+        let start ← lift (core.num.Usize.wrapping_add offset key_len)
+        let i ← tag.WireTag.impl.field_number key
+        let i1 ← tag.WireTag.impl.wire_type key
+        let r ← uri.read_uri_field descriptor seen i i1 bytes start
+        match r with
+        | core.result.Result.Ok p1 =>
+          let (next, stop) := p1
+          ok (cont (next, stop))
+        | core.result.Result.Err error =>
+          ok (done (core.result.Result.Err error))
+
+/-- [up_wire_protobuf_core::uri::read_uri_fields]: loop 0:
+    Source: 'crates/up-wire-protobuf-core/src/uri.rs', lines 438:4-463:1 -/
+@[rust_loop]
+def uri.read_uri_fields_loop
+  (descriptor : uri.UriDescriptor) (bytes : Slice Std.U8)
+  (seen : uri.UriFields) (offset : Std.Usize) :
+  Result (core.result.Result uri.UriFields message.DecodeError)
+  := do
+  loop
+    (fun (seen1, offset1) => uri.read_uri_fields_loop.body descriptor bytes
+      seen1 offset1)
+    (seen, offset)
+
+/-- [up_wire_protobuf_core::uri::read_uri_fields]:
+    Source: 'crates/up-wire-protobuf-core/src/uri.rs', lines 426:0-463:1 -/
+@[reducible]
+def uri.read_uri_fields
+  (descriptor : uri.UriDescriptor) (bytes : Slice Std.U8) :
+  Result (core.result.Result uri.UriFields message.DecodeError)
+  := do
+  uri.read_uri_fields_loop descriptor bytes
+    {
+      host_span := none,
+      entity := none,
+      third := none,
+      fourth := none,
+      fifth := none
+    } 0#usize
+
+/-- [up_wire_protobuf_core::uri::merge_uri_fields]:
+    Source: 'crates/up-wire-protobuf-core/src/uri.rs', lines 315:0-349:1 -/
+def uri.merge_uri_fields
+  (acc : Option uri.UriFields) (frag : uri.UriFields) (base_offset : Std.Usize)
+  :
+  Result uri.UriFields
+  := do
+  let merged ←
+    match acc with
+    | none =>
+      ok
+        ({
+           host_span := none,
+           entity := none,
+           third := none,
+           fourth := none,
+           fifth := none
+         } : uri.UriFields)
+    | some prev => ok prev
+  let merged1 ←
+    match frag.host_span with
+    | none => ok merged
+    | some p =>
+      do
+      let (first, stop) := p
+      let i ← lift (core.num.Usize.wrapping_add base_offset first)
+      let i1 ← lift (core.num.Usize.wrapping_add base_offset stop)
+      ok { merged with host_span := (some (i, i1)) }
+  let merged2 ←
+    match frag.entity with
+    | none => ok merged1
+    | some _ => ok { merged1 with entity := frag.entity }
+  let merged3 ←
+    match frag.third with
+    | none => ok merged2
+    | some _ => ok { merged2 with third := frag.third }
+  let merged4 ←
+    match frag.fourth with
+    | none => ok merged3
+    | some _ => ok { merged3 with fourth := frag.fourth }
+  match frag.fifth with
+  | none => ok merged4
+  | some _ => ok { merged4 with fifth := frag.fifth }
+
+/-- [up_wire_protobuf_core::attributes::read_uri_submessage]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 918:0-939:1 -/
+def attributes.read_uri_submessage
+  (descriptor : uri.UriDescriptor) (prev : Option uri.UriFields)
+  (wire_type : Std.U8) (bytes : Slice Std.U8) (start : Std.Usize)
+  (base : Std.Usize) :
+  Result (core.result.Result (uri.UriFields × Std.Usize) message.DecodeError)
+  := do
+  let r ← message.read_block wire_type bytes start
+  match r with
+  | core.result.Result.Ok span =>
+    let (first, stop) := span
+    let o ← message.byte_span bytes first stop
+    match o with
+    | none => ok (core.result.Result.Err message.DecodeError.Malformed)
+    | some sub =>
+      let r1 ← uri.read_uri_fields descriptor sub
+      match r1 with
+      | core.result.Result.Ok fields =>
+        let i ← lift (core.num.Usize.wrapping_add base first)
+        let uf ← uri.merge_uri_fields prev fields i
+        ok (core.result.Result.Ok (uf, stop))
+      | core.result.Result.Err error => ok (core.result.Result.Err error)
+  | core.result.Result.Err error => ok (core.result.Result.Err error)
+
+/-- [up_wire_protobuf_core::attributes::read_utf8_field]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 944:0-959:1 -/
+def attributes.read_utf8_field
+  (wire_type : Std.U8) (bytes : Slice Std.U8) (start : Std.Usize)
+  (base : Std.Usize) :
+  Result (core.result.Result ((Std.Usize × Std.Usize) × Std.Usize)
+    message.DecodeError)
+  := do
+  let r ← message.read_block wire_type bytes start
+  match r with
+  | core.result.Result.Ok span =>
+    let (first, stop) := span
+    let b ← message.is_valid_utf8_range bytes first stop
+    if b
+    then
+      let i ← lift (core.num.Usize.wrapping_add base first)
+      let i1 ← lift (core.num.Usize.wrapping_add base stop)
+      ok (core.result.Result.Ok ((i, i1), stop))
+    else ok (core.result.Result.Err message.DecodeError.Malformed)
+  | core.result.Result.Err error => ok (core.result.Result.Err error)
+
+/-- [up_wire_protobuf_core::uri::low_u16]:
+    Source: 'crates/up-wire-protobuf-core/src/uri.rs', lines 132:0-135:1 -/
+def uri.low_u16 (value : Std.U32) : Result Std.U16 := do
+  let a ← lift (core.num.U32.to_le_bytes value)
+  let b0 ← Array.index_usize a 0#usize
+  let b1 ← Array.index_usize a 1#usize
+  ok (core.num.U16.from_le_bytes (Array.make 2#usize [ b0, b1 ]))
+
+/-- [up_wire_protobuf_core::status::signed_code]:
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 381:0-389:1 -/
+def status.signed_code (value : Std.U64) : Result (Option Std.I32) := do
+  if value < 2147483648#u64
+  then
+    let a ← lift (core.num.U64.to_le_bytes value)
+    let b0 ← Array.index_usize a 0#usize
+    let b1 ← Array.index_usize a 1#usize
+    let b2 ← Array.index_usize a 2#usize
+    let b3 ← Array.index_usize a 3#usize
+    let i ←
+      lift (core.num.I32.from_le_bytes (Array.make 4#usize [ b0, b1, b2, b3 ]))
+    ok (some i)
+  else
+    if value >= 18446744071562067968#u64
+    then
+      let a ← lift (core.num.U64.to_le_bytes value)
+      let b0 ← Array.index_usize a 0#usize
+      let b1 ← Array.index_usize a 1#usize
+      let b2 ← Array.index_usize a 2#usize
+      let b3 ← Array.index_usize a 3#usize
+      let i ←
+        lift (core.num.I32.from_le_bytes
+          (Array.make 4#usize [ b0, b1, b2, b3 ]))
+      ok (some i)
+    else ok none
+
+/-- [up_wire_protobuf_core::status::read_code]:
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 449:0-468:1 -/
+def status.read_code
+  (wire_type : Std.U8) (bytes : Slice Std.U8) (start : Std.Usize) :
+  Result (core.result.Result (Std.I32 × Std.Usize) message.DecodeError)
+  := do
+  if wire_type != 0#u8
+  then ok (core.result.Result.Err message.DecodeError.Malformed)
+  else
+    let o ←
+      core.slice.Slice.get (core.slice.index.SliceIndexRangeFromUsizeSlice
+        Std.U8) bytes { start }
+    match o with
+    | none => ok (core.result.Result.Err message.DecodeError.Malformed)
+    | some body =>
+      let o1 ← varint.read_varint body
+      match o1 with
+      | none => ok (core.result.Result.Err message.DecodeError.Malformed)
+      | some p =>
+        let (value, size) := p
+        let o2 ← status.signed_code value
+        match o2 with
+        | none => ok (core.result.Result.Err message.DecodeError.OutOfRange)
+        | some code =>
+          let i ← lift (core.num.Usize.wrapping_add start size)
+          ok (core.result.Result.Ok (code, i))
+
+/-- [up_wire_protobuf_core::attributes::read_attributes_field]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 963:0-1075:1 -/
+def attributes.read_attributes_field
+  (descriptor : uri.UriDescriptor) (acc : attributes.AttrFields)
+  (key : tag.WireTag) (bytes : Slice Std.U8) (start : Std.Usize)
+  (base : Std.Usize) :
+  Result ((core.result.Result Std.Usize message.DecodeError) ×
+    attributes.AttrFields)
+  := do
+  let field_number ← tag.WireTag.impl.field_number key
+  let wire_type ← tag.WireTag.impl.wire_type key
+  if field_number = 1#u32
+  then
+    let r ← attributes.read_uuid_field acc.id wire_type bytes start
+    match r with
+    | core.result.Result.Ok pair =>
+      let (merged, stop) := pair
+      ok (core.result.Result.Ok stop, { acc with id := (some merged) })
+    | core.result.Result.Err error => ok (core.result.Result.Err error, acc)
+  else
+    if field_number = 2#u32
+    then
+      let r ← status.read_code wire_type bytes start
+      match r with
+      | core.result.Result.Ok pair =>
+        let (val, stop) := pair
+        ok (core.result.Result.Ok stop, { acc with kind_raw := val })
+      | core.result.Result.Err error => ok (core.result.Result.Err error, acc)
+    else
+      if field_number = 3#u32
+      then
+        let r ←
+          attributes.read_uri_submessage descriptor acc.source wire_type bytes
+            start base
+        match r with
+        | core.result.Result.Ok pair =>
+          let (merged, stop) := pair
+          ok (core.result.Result.Ok stop, { acc with source := (some merged) })
+        | core.result.Result.Err error =>
+          ok (core.result.Result.Err error, acc)
+      else
+        if field_number = 4#u32
+        then
+          let r ←
+            attributes.read_uri_submessage descriptor acc.sink wire_type bytes
+              start base
+          match r with
+          | core.result.Result.Ok pair =>
+            let (merged, stop) := pair
+            ok (core.result.Result.Ok stop, { acc with sink := (some merged) })
+          | core.result.Result.Err error =>
+            ok (core.result.Result.Err error, acc)
+        else
+          if field_number = 5#u32
+          then
+            let r ← status.read_code wire_type bytes start
+            match r with
+            | core.result.Result.Ok pair =>
+              let (val, stop) := pair
+              ok (core.result.Result.Ok stop, { acc with priority := val })
+            | core.result.Result.Err error =>
+              ok (core.result.Result.Err error, acc)
+          else
+            if field_number = 6#u32
+            then
+              let r ← attributes.read_uint32_field wire_type bytes start
+              match r with
+              | core.result.Result.Ok pair =>
+                let (val, stop) := pair
+                ok (core.result.Result.Ok stop, { acc with ttl := val })
+              | core.result.Result.Err error =>
+                ok (core.result.Result.Err error, acc)
+            else
+              if field_number = 7#u32
+              then
+                let r ← attributes.read_uint32_field wire_type bytes start
+                match r with
+                | core.result.Result.Ok pair =>
+                  let (val, stop) := pair
+                  ok (core.result.Result.Ok stop,
+                    { acc with permission_level := (some val) })
+                | core.result.Result.Err error =>
+                  ok (core.result.Result.Err error, acc)
+              else
+                if field_number = 8#u32
+                then
+                  let r ← status.read_code wire_type bytes start
+                  match r with
+                  | core.result.Result.Ok pair =>
+                    let (val, stop) := pair
+                    let uc ← up_core.status.UStatusCode.impl.from_raw val
+                    ok (core.result.Result.Ok stop,
+                      { acc with commstatus := (some uc) })
+                  | core.result.Result.Err error =>
+                    ok (core.result.Result.Err error, acc)
+                else
+                  if field_number = 9#u32
+                  then
+                    let r ←
+                      attributes.read_uuid_field acc.request_id wire_type bytes
+                        start
+                    match r with
+                    | core.result.Result.Ok pair =>
+                      let (merged, stop) := pair
+                      ok (core.result.Result.Ok stop,
+                        { acc with request_id := (some merged) })
+                    | core.result.Result.Err error =>
+                      ok (core.result.Result.Err error, acc)
+                  else
+                    if field_number = 10#u32
+                    then
+                      let r ←
+                        attributes.read_utf8_field wire_type bytes start base
+                      match r with
+                      | core.result.Result.Ok pair =>
+                        let (span, stop) := pair
+                        ok (core.result.Result.Ok stop,
+                          { acc with token_span := (some span) })
+                      | core.result.Result.Err error =>
+                        ok (core.result.Result.Err error, acc)
+                    else
+                      if field_number = 11#u32
+                      then
+                        let r ←
+                          attributes.read_utf8_field wire_type bytes start base
+                        match r with
+                        | core.result.Result.Ok pair =>
+                          let (span, stop) := pair
+                          ok (core.result.Result.Ok stop,
+                            { acc with traceparent_span := (some span) })
+                        | core.result.Result.Err error =>
+                          ok (core.result.Result.Err error, acc)
+                      else
+                        if field_number = 12#u32
+                        then
+                          let r ←
+                            attributes.read_uint32_field wire_type bytes start
+                          match r with
+                          | core.result.Result.Ok pair =>
+                            let (val, stop) := pair
+                            if val >= attributes.ENCODING_LIMIT
+                            then
+                              ok (core.result.Result.Err
+                                message.DecodeError.OutOfRange, acc)
+                            else
+                              let i ← uri.low_u16 val
+                              ok (core.result.Result.Ok stop,
+                                { acc with encoding := (some i) })
+                          | core.result.Result.Err error =>
+                            ok (core.result.Result.Err error, acc)
+                        else
+                          let r ←
+                            message.skip_unknown field_number wire_type bytes
+                              start
+                          ok (r, acc)
+
+/-- [up_wire_protobuf_core::attributes::read_attributes_into]: loop body 0:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 1086:4-1101:1 -/
+@[rust_loop_body]
+def attributes.read_attributes_into_loop.body
+  (descriptor : uri.UriDescriptor) (bytes : Slice Std.U8) (base : Std.Usize)
+  (acc : attributes.AttrFields) (offset : Std.Usize) :
+  Result (ControlFlow (attributes.AttrFields × Std.Usize) ((core.result.Result
+    Unit message.DecodeError) × attributes.AttrFields))
+  := do
+  let o ←
+    core.slice.Slice.get (core.slice.index.SliceIndexRangeFromUsizeSlice
+      Std.U8) bytes { start := offset }
+  match o with
+  | none =>
+    ok (done (core.result.Result.Err message.DecodeError.Malformed, acc))
+  | some rest =>
+    let b ← core.slice.Slice.is_empty rest
+    if b
+    then ok (done (core.result.Result.Ok (), acc))
+    else
+      let o1 ← tag.read_tag rest
+      match o1 with
+      | none =>
+        ok (done (core.result.Result.Err message.DecodeError.Malformed, acc))
+      | some p =>
+        let (key, key_len) := p
+        let start ← lift (core.num.Usize.wrapping_add offset key_len)
+        let (r, acc1) ←
+          attributes.read_attributes_field descriptor acc key bytes start base
+        match r with
+        | core.result.Result.Ok stop => ok (cont (acc1, stop))
+        | core.result.Result.Err error =>
+          ok (done (core.result.Result.Err error, acc1))
+
+/-- [up_wire_protobuf_core::attributes::read_attributes_into]: loop 0:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 1086:4-1101:1 -/
+@[rust_loop]
+def attributes.read_attributes_into_loop
+  (descriptor : uri.UriDescriptor) (acc : attributes.AttrFields)
+  (bytes : Slice Std.U8) (base : Std.Usize) (offset : Std.Usize) :
+  Result ((core.result.Result Unit message.DecodeError) ×
+    attributes.AttrFields)
+  := do
+  loop
+    (fun (acc1, offset1) => attributes.read_attributes_into_loop.body
+      descriptor bytes base acc1 offset1)
+    (acc, offset)
+
+/-- [up_wire_protobuf_core::attributes::read_attributes_into]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 1079:0-1101:1 -/
+@[reducible]
+def attributes.read_attributes_into
+  (descriptor : uri.UriDescriptor) (acc : attributes.AttrFields)
+  (bytes : Slice Std.U8) (base : Std.Usize) :
+  Result ((core.result.Result Unit message.DecodeError) ×
+    attributes.AttrFields)
+  := do
+  attributes.read_attributes_into_loop descriptor acc bytes base 0#usize
+
+/-- [up_wire_protobuf_core::attributes::resolve_span]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 1104:0-1115:1 -/
+def attributes.resolve_span
+  (bytes : Slice Std.U8) (span : Option (Std.Usize × Std.Usize)) :
+  Result (core.result.Result (Option (Slice Std.U8)) message.DecodeError)
+  := do
+  match span with
+  | none => ok (core.result.Result.Ok none)
+  | some p =>
+    let (first, stop) := p
+    let o ← message.byte_span bytes first stop
+    match o with
+    | none => ok (core.result.Result.Err message.DecodeError.Malformed)
+    | some _ => ok (core.result.Result.Ok o)
+
+/-- [up_wire_protobuf_core::uri::build_authority]:
+    Source: 'crates/up-wire-protobuf-core/src/uri.rs', lines 468:0-480:1 -/
+def uri.build_authority
+  (bytes : Slice Std.U8) (span : (Std.Usize × Std.Usize)) :
+  Result (core.result.Result up_core.uri.AuthorityName message.DecodeError)
+  := do
+  let (first, stop) := span
+  let o ← message.byte_span bytes first stop
+  match o with
+  | none => ok (core.result.Result.Err message.DecodeError.Malformed)
+  | some host_bytes =>
+    let i := Slice.len host_bytes
+    if i > up_core.uri.MAX_AUTHORITY_LEN
+    then ok (core.result.Result.Err message.DecodeError.AuthorityTooLong)
+    else
+      let r ←
+        up_core.uri.authority.AuthorityName.impl.from_utf8_bytes host_bytes
+      match r with
+      | core.result.Result.Ok authority => ok (core.result.Result.Ok authority)
+      | core.result.Result.Err _ =>
+        ok (core.result.Result.Err message.DecodeError.Malformed)
+
+/-- [up_wire_protobuf_core::uri::low_u8_of_u32]:
+    Source: 'crates/up-wire-protobuf-core/src/uri.rs', lines 138:0-141:1 -/
+def uri.low_u8_of_u32 (value : Std.U32) : Result Std.U8 := do
+  let a ← lift (core.num.U32.to_le_bytes value)
+  Array.index_usize a 0#usize
+
+/-- [up_wire_protobuf_core::uri::convert_uri_fields]:
+    Source: 'crates/up-wire-protobuf-core/src/uri.rs', lines 484:0-548:1 -/
+def uri.convert_uri_fields
+  (descriptor : uri.UriDescriptor) (bytes : Slice Std.U8)
+  (fields : uri.UriFields) :
+  Result (core.result.Result up_core.uri.UUri message.DecodeError)
+  := do
+  match descriptor with
+  | uri.UriDescriptor.Current =>
+    let type_id ←
+      match fields.entity with
+      | none => ok 0#u16
+      | some v => uri.low_u16 v
+    let instance_id ←
+      match fields.third with
+      | none => ok 0#u16
+      | some v => uri.low_u16 v
+    let major ←
+      match fields.fourth with
+      | none => ok 0#u8
+      | some v => uri.low_u8_of_u32 v
+    let resource_id ←
+      match fields.fifth with
+      | none => ok 0#u16
+      | some v => uri.low_u16 v
+    match fields.host_span with
+    | none =>
+      let authority ← up_core.uri.authority.AuthorityName.impl.empty
+      let ei ← up_core.uri.EntityId.impl.from_parts type_id instance_id
+      let u ←
+        up_core.uri.UUri.impl.from_packed_fields authority ei major resource_id
+      ok (core.result.Result.Ok u)
+    | some span =>
+      let r ← uri.build_authority bytes span
+      match r with
+      | core.result.Result.Ok auth =>
+        let ei ← up_core.uri.EntityId.impl.from_parts type_id instance_id
+        let u ←
+          up_core.uri.UUri.impl.from_packed_fields auth ei major resource_id
+        ok (core.result.Result.Ok u)
+      | core.result.Result.Err error => ok (core.result.Result.Err error)
+  | uri.UriDescriptor.PackedAdapter =>
+    match fields.host_span with
+    | none => ok (core.result.Result.Err message.DecodeError.Malformed)
+    | some host_span =>
+      match fields.entity with
+      | none => ok (core.result.Result.Err message.DecodeError.Malformed)
+      | some packed =>
+        match fields.third with
+        | none => ok (core.result.Result.Err message.DecodeError.Malformed)
+        | some major_u32 =>
+          match fields.fourth with
+          | none => ok (core.result.Result.Err message.DecodeError.Malformed)
+          | some resource_u32 =>
+            let r ← uri.build_authority bytes host_span
+            match r with
+            | core.result.Result.Ok auth =>
+              let ei ← up_core.uri.EntityId.impl.from_packed packed
+              let i ← uri.low_u8_of_u32 major_u32
+              let i1 ← uri.low_u16 resource_u32
+              let u ← up_core.uri.UUri.impl.from_packed_fields auth ei i i1
+              ok (core.result.Result.Ok u)
+            | core.result.Result.Err error => ok (core.result.Result.Err error)
+
+/-- [up_wire_protobuf_core::attributes::convert_opt_uri]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 1119:0-1131:1 -/
+def attributes.convert_opt_uri
+  (descriptor : uri.UriDescriptor) (outer_bytes : Slice Std.U8)
+  (fields : Option uri.UriFields) :
+  Result (core.result.Result (Option up_core.uri.UUri) message.DecodeError)
+  := do
+  match fields with
+  | none => ok (core.result.Result.Ok none)
+  | some uri_fields =>
+    let r ← uri.convert_uri_fields descriptor outer_bytes uri_fields
+    match r with
+    | core.result.Result.Ok uri => ok (core.result.Result.Ok (some uri))
+    | core.result.Result.Err error => ok (core.result.Result.Err error)
+
+/-- [up_wire_protobuf_core::attributes::finalize_attributes]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 1136:0-1171:1 -/
+def attributes.finalize_attributes
+  (descriptor : uri.UriDescriptor) (outer_bytes : Slice Std.U8)
+  (fields : attributes.AttrFields) :
+  Result (core.result.Result attributes.DecodedAttributes message.DecodeError)
+  := do
+  let r ← attributes.convert_opt_uri descriptor outer_bytes fields.source
+  match r with
+  | core.result.Result.Ok uri =>
+    let r1 ← attributes.convert_opt_uri descriptor outer_bytes fields.sink
+    match r1 with
+    | core.result.Result.Ok uri1 =>
+      let r2 ← attributes.resolve_span outer_bytes fields.token_span
+      match r2 with
+      | core.result.Result.Ok slice =>
+        let r3 ← attributes.resolve_span outer_bytes fields.traceparent_span
+        match r3 with
+        | core.result.Result.Ok slice1 =>
+          ok (core.result.Result.Ok
+            {
+              id := fields.id,
+              kind_raw := fields.kind_raw,
+              source := uri,
+              sink := uri1,
+              priority := fields.priority,
+              ttl := fields.ttl,
+              permission_level := fields.permission_level,
+              commstatus := fields.commstatus,
+              request_id := fields.request_id,
+              token := slice,
+              traceparent := slice1,
+              encoding := fields.encoding
+            })
+        | core.result.Result.Err error => ok (core.result.Result.Err error)
+      | core.result.Result.Err error => ok (core.result.Result.Err error)
+    | core.result.Result.Err error => ok (core.result.Result.Err error)
+  | core.result.Result.Err error => ok (core.result.Result.Err error)
+
+/-- [up_wire_protobuf_core::message::{up_wire_protobuf_core::message::DecodeError}::to_status_code]:
+    Source: 'crates/up-wire-protobuf-core/src/message.rs', lines 52:4-60:5
+    Visibility: public -/
+def message.DecodeError.impl.to_status_code
+  (self : message.DecodeError) : Result up_core.status.UStatusCode := do
+  match self with
+  | message.DecodeError.Malformed =>
+    up_core.status.UStatusCode.impl.INVALID_ARGUMENT
+  | message.DecodeError.OutOfRange =>
+    up_core.status.UStatusCode.impl.OUT_OF_RANGE
+  | message.DecodeError.GroupDepthExceeded =>
+    up_core.status.UStatusCode.impl.RESOURCE_EXHAUSTED
+  | message.DecodeError.InvalidUuid =>
+    up_core.status.UStatusCode.impl.INVALID_ARGUMENT
+  | message.DecodeError.AuthorityTooLong =>
+    up_core.status.UStatusCode.impl.INVALID_ARGUMENT
+
+/-- [up_wire_protobuf_core::attributes::finalize_into_owned_attributes]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 1175:0-1225:1 -/
+def attributes.finalize_into_owned_attributes
+  {TOKEN_CAP : Std.Usize} {TRACE_CAP : Std.Usize}
+  (descriptor : uri.UriDescriptor) (outer_bytes : Slice Std.U8)
+  (fields : attributes.AttrFields)
+  (out : up_core.attributes.owned.UAttributes TOKEN_CAP TRACE_CAP) :
+  Result ((core.result.Result Unit up_core.status.UStatusCode) ×
+    (up_core.attributes.owned.UAttributes TOKEN_CAP TRACE_CAP))
+  := do
+  let r ← attributes.convert_opt_uri descriptor outer_bytes fields.source
+  match r with
+  | core.result.Result.Ok uri =>
+    let r1 ← attributes.convert_opt_uri descriptor outer_bytes fields.sink
+    match r1 with
+    | core.result.Result.Ok uri1 =>
+      let r2 ← attributes.resolve_span outer_bytes fields.token_span
+      match r2 with
+      | core.result.Result.Ok slice =>
+        let r3 ← attributes.resolve_span outer_bytes fields.traceparent_span
+        match r3 with
+        | core.result.Result.Ok slice1 =>
+          let r4 ←
+            up_core.attributes.kind.UMessageType.impl.from_i32 fields.kind_raw
+          match r4 with
+          | core.result.Result.Ok k =>
+            match uri with
+            | none =>
+              match uri1 with
+              | none =>
+                let (r5, out1) ←
+                  up_core.attributes.owned.UAttributes.impl.copy_from_raw_ref
+                    out
+                    {
+                      kind := k,
+                      id := fields.id,
+                      source := none,
+                      sink := none,
+                      priority := fields.priority,
+                      ttl := fields.ttl,
+                      permission_level := fields.permission_level,
+                      token := slice,
+                      request_id := fields.request_id,
+                      commstatus := fields.commstatus,
+                      traceparent := slice1,
+                      encoding := fields.encoding
+                    }
+                match r5 with
+                | core.result.Result.Ok _ =>
+                  ok (core.result.Result.Ok (), out1)
+                | core.result.Result.Err error =>
+                  let uc ←
+                    up_core.attributes.UAttributesError.impl.to_status_code
+                      error
+                  ok (core.result.Result.Err uc, out1)
+              | some _ =>
+                let (r5, out1) ←
+                  up_core.attributes.owned.UAttributes.impl.copy_from_raw_ref
+                    out
+                    {
+                      kind := k,
+                      id := fields.id,
+                      source := none,
+                      sink := uri1,
+                      priority := fields.priority,
+                      ttl := fields.ttl,
+                      permission_level := fields.permission_level,
+                      token := slice,
+                      request_id := fields.request_id,
+                      commstatus := fields.commstatus,
+                      traceparent := slice1,
+                      encoding := fields.encoding
+                    }
+                match r5 with
+                | core.result.Result.Ok _ =>
+                  ok (core.result.Result.Ok (), out1)
+                | core.result.Result.Err error =>
+                  let uc ←
+                    up_core.attributes.UAttributesError.impl.to_status_code
+                      error
+                  ok (core.result.Result.Err uc, out1)
+            | some _ =>
+              match uri1 with
+              | none =>
+                let (r5, out1) ←
+                  up_core.attributes.owned.UAttributes.impl.copy_from_raw_ref
+                    out
+                    {
+                      kind := k,
+                      id := fields.id,
+                      source := uri,
+                      sink := none,
+                      priority := fields.priority,
+                      ttl := fields.ttl,
+                      permission_level := fields.permission_level,
+                      token := slice,
+                      request_id := fields.request_id,
+                      commstatus := fields.commstatus,
+                      traceparent := slice1,
+                      encoding := fields.encoding
+                    }
+                match r5 with
+                | core.result.Result.Ok _ =>
+                  ok (core.result.Result.Ok (), out1)
+                | core.result.Result.Err error =>
+                  let uc ←
+                    up_core.attributes.UAttributesError.impl.to_status_code
+                      error
+                  ok (core.result.Result.Err uc, out1)
+              | some _ =>
+                let (r5, out1) ←
+                  up_core.attributes.owned.UAttributes.impl.copy_from_raw_ref
+                    out
+                    {
+                      kind := k,
+                      id := fields.id,
+                      source := uri,
+                      sink := uri1,
+                      priority := fields.priority,
+                      ttl := fields.ttl,
+                      permission_level := fields.permission_level,
+                      token := slice,
+                      request_id := fields.request_id,
+                      commstatus := fields.commstatus,
+                      traceparent := slice1,
+                      encoding := fields.encoding
+                    }
+                match r5 with
+                | core.result.Result.Ok _ =>
+                  ok (core.result.Result.Ok (), out1)
+                | core.result.Result.Err error =>
+                  let uc ←
+                    up_core.attributes.UAttributesError.impl.to_status_code
+                      error
+                  ok (core.result.Result.Err uc, out1)
+          | core.result.Result.Err error =>
+            let uc ←
+              up_core.attributes.UAttributesError.impl.to_status_code error
+            ok (core.result.Result.Err uc, out)
+        | core.result.Result.Err error =>
+          let uc ← message.DecodeError.impl.to_status_code error
+          ok (core.result.Result.Err uc, out)
+      | core.result.Result.Err error =>
+        let uc ← message.DecodeError.impl.to_status_code error
+        ok (core.result.Result.Err uc, out)
+    | core.result.Result.Err error =>
+      let uc ← message.DecodeError.impl.to_status_code error
+      ok (core.result.Result.Err uc, out)
+  | core.result.Result.Err error =>
+    let uc ← message.DecodeError.impl.to_status_code error
+    ok (core.result.Result.Err uc, out)
+
+/-- [up_wire_protobuf_core::attributes::decode_uattributes_into]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 1229:0-1239:1 -/
+def attributes.decode_uattributes_into
+  {TOKEN_CAP : Std.Usize} {TRACE_CAP : Std.Usize}
+  (descriptor : uri.UriDescriptor) (bytes : Slice Std.U8)
+  (out : up_core.attributes.owned.UAttributes TOKEN_CAP TRACE_CAP) :
+  Result ((core.result.Result Unit up_core.status.UStatusCode) ×
+    (up_core.attributes.owned.UAttributes TOKEN_CAP TRACE_CAP))
+  := do
+  let (r, acc) ←
+    attributes.read_attributes_into descriptor attributes.AttrFields.impl.EMPTY
+      bytes 0#usize
+  match r with
+  | core.result.Result.Ok _ =>
+    attributes.finalize_into_owned_attributes descriptor bytes acc out
+  | core.result.Result.Err error =>
+    let uc ← message.DecodeError.impl.to_status_code error
+    ok (core.result.Result.Err uc, out)
+
+/-- [up_wire_protobuf_core::attributes::decode_uattributes]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 1264:0-1273:1
+    Visibility: public -/
+def attributes.decode_uattributes
+  (descriptor : uri.UriDescriptor) (bytes : Slice Std.U8) :
+  Result (core.result.Result attributes.DecodedAttributes message.DecodeError)
+  := do
+  let (r, acc) ←
+    attributes.read_attributes_into descriptor attributes.AttrFields.impl.EMPTY
+      bytes 0#usize
+  match r with
+  | core.result.Result.Ok _ =>
+    attributes.finalize_attributes descriptor bytes acc
+  | core.result.Result.Err error => ok (core.result.Result.Err error)
+
+/-- [up_wire_protobuf_core::attributes::read_message_fields]: loop body 0:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 1285:4-1323:1 -/
+@[rust_loop_body]
+def attributes.read_message_fields_loop.body
+  (descriptor : uri.UriDescriptor) (bytes : Slice Std.U8)
+  (attrs : attributes.AttrFields)
+  (payload_span : Option (Std.Usize × Std.Usize)) (offset : Std.Usize) :
+  Result (ControlFlow (attributes.AttrFields × (Option (Std.Usize ×
+    Std.Usize)) × Std.Usize) ((core.result.Result (Option (Std.Usize ×
+    Std.Usize)) message.DecodeError) × attributes.AttrFields))
+  := do
+  let o ←
+    core.slice.Slice.get (core.slice.index.SliceIndexRangeFromUsizeSlice
+      Std.U8) bytes { start := offset }
+  match o with
+  | none =>
+    ok (done (core.result.Result.Err message.DecodeError.Malformed, attrs))
+  | some rest =>
+    let b ← core.slice.Slice.is_empty rest
+    if b
+    then ok (done (core.result.Result.Ok payload_span, attrs))
+    else
+      let o1 ← tag.read_tag rest
+      match o1 with
+      | none =>
+        ok (done (core.result.Result.Err message.DecodeError.Malformed, attrs))
+      | some p =>
+        let (key, key_len) := p
+        let start ← lift (core.num.Usize.wrapping_add offset key_len)
+        let field_number ← tag.WireTag.impl.field_number key
+        let wire_type ← tag.WireTag.impl.wire_type key
+        if field_number = 1#u32
+        then
+          let r ← message.read_block wire_type bytes start
+          match r with
+          | core.result.Result.Ok span =>
+            let (first, stop) := span
+            let o2 ← message.byte_span bytes first stop
+            match o2 with
+            | none =>
+              ok (done (core.result.Result.Err message.DecodeError.Malformed,
+                attrs))
+            | some sub =>
+              let (r1, attrs1) ←
+                attributes.read_attributes_into descriptor attrs sub first
+              match r1 with
+              | core.result.Result.Ok _ =>
+                ok (cont (attrs1, payload_span, stop))
+              | core.result.Result.Err error =>
+                ok (done (core.result.Result.Err error, attrs1))
+          | core.result.Result.Err error =>
+            ok (done (core.result.Result.Err error, attrs))
+        else
+          if field_number = 2#u32
+          then
+            let r ← message.read_block wire_type bytes start
+            match r with
+            | core.result.Result.Ok span =>
+              let (_, stop) := span
+              ok (cont (attrs, some span, stop))
+            | core.result.Result.Err error =>
+              ok (done (core.result.Result.Err error, attrs))
+          else
+            let r ← message.skip_unknown field_number wire_type bytes start
+            match r with
+            | core.result.Result.Ok stop =>
+              ok (cont (attrs, payload_span, stop))
+            | core.result.Result.Err error =>
+              ok (done (core.result.Result.Err error, attrs))
+
+/-- [up_wire_protobuf_core::attributes::read_message_fields]: loop 0:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 1285:4-1323:1 -/
+@[rust_loop]
+def attributes.read_message_fields_loop
+  (descriptor : uri.UriDescriptor) (attrs : attributes.AttrFields)
+  (bytes : Slice Std.U8) (payload_span : Option (Std.Usize × Std.Usize))
+  (offset : Std.Usize) :
+  Result ((core.result.Result (Option (Std.Usize × Std.Usize))
+    message.DecodeError) × attributes.AttrFields)
+  := do
+  loop
+    (fun (attrs1, payload_span1, offset1) =>
+      attributes.read_message_fields_loop.body descriptor bytes attrs1
+      payload_span1 offset1)
+    (attrs, payload_span, offset)
+
+/-- [up_wire_protobuf_core::attributes::read_message_fields]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 1278:0-1323:1 -/
+@[reducible]
+def attributes.read_message_fields
+  (descriptor : uri.UriDescriptor) (attrs : attributes.AttrFields)
+  (bytes : Slice Std.U8) :
+  Result ((core.result.Result (Option (Std.Usize × Std.Usize))
+    message.DecodeError) × attributes.AttrFields)
+  := do
+  attributes.read_message_fields_loop descriptor attrs bytes none 0#usize
+
+/-- [up_wire_protobuf_core::attributes::decode_umessage]:
+    Source: 'crates/up-wire-protobuf-core/src/attributes.rs', lines 1338:0-1384:1
+    Visibility: public -/
+def attributes.decode_umessage
+  (descriptor : uri.UriDescriptor) (bytes : Slice Std.U8) :
+  Result (core.result.Result attributes.DecodedMessage message.DecodeError)
+  := do
+  let (r, acc) ←
+    attributes.read_message_fields descriptor attributes.AttrFields.impl.EMPTY
+      bytes
+  match r with
+  | core.result.Result.Ok span =>
+    let r1 ← attributes.convert_opt_uri descriptor bytes acc.source
+    match r1 with
+    | core.result.Result.Ok uri =>
+      let r2 ← attributes.convert_opt_uri descriptor bytes acc.sink
+      match r2 with
+      | core.result.Result.Ok uri1 =>
+        let r3 ← attributes.resolve_span bytes acc.token_span
+        match r3 with
+        | core.result.Result.Ok slice =>
+          let r4 ← attributes.resolve_span bytes acc.traceparent_span
+          match r4 with
+          | core.result.Result.Ok slice1 =>
+            let r5 ← attributes.resolve_span bytes span
+            match r5 with
+            | core.result.Result.Ok slice2 =>
+              ok (core.result.Result.Ok
+                {
+                  attributes :=
+                    {
+                      id := acc.id,
+                      kind_raw := acc.kind_raw,
+                      source := uri,
+                      sink := uri1,
+                      priority := acc.priority,
+                      ttl := acc.ttl,
+                      permission_level := acc.permission_level,
+                      commstatus := acc.commstatus,
+                      request_id := acc.request_id,
+                      token := slice,
+                      traceparent := slice1,
+                      encoding := acc.encoding
+                    },
+                  payload := slice2
+                })
+            | core.result.Result.Err error => ok (core.result.Result.Err error)
+          | core.result.Result.Err error => ok (core.result.Result.Err error)
+        | core.result.Result.Err error => ok (core.result.Result.Err error)
+      | core.result.Result.Err error => ok (core.result.Result.Err error)
+    | core.result.Result.Err error => ok (core.result.Result.Err error)
+  | core.result.Result.Err error => ok (core.result.Result.Err error)
+
+/-- [up_wire_protobuf_core::codec::PROTOBUF_WIRE_FORMAT_ID]
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 27:0-27:66
+    Visibility: public -/
+@[global_simps, irreducible]
+def codec.PROTOBUF_WIRE_FORMAT_ID : up_core.frame.WireFormatId := 2#u16
+
+/-- [up_wire_protobuf_core::codec::{impl core::clone::Clone for up_wire_protobuf_core::codec::ProtobufUuidCodec}::clone]:
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 49:15-49:20
+    Visibility: public -/
+def codec.ProtobufUuidCodec.Insts.CoreCloneClone.clone
+  (self : codec.ProtobufUuidCodec) : Result codec.ProtobufUuidCodec := do
+  ok self
+
+/-- Trait implementation: [up_wire_protobuf_core::codec::{impl core::clone::Clone for up_wire_protobuf_core::codec::ProtobufUuidCodec}]
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 49:15-49:20 -/
+@[reducible]
+def codec.ProtobufUuidCodec.Insts.CoreCloneClone : core.clone.Clone
+  codec.ProtobufUuidCodec := {
+  clone := codec.ProtobufUuidCodec.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [up_wire_protobuf_core::codec::{impl core::marker::Copy for up_wire_protobuf_core::codec::ProtobufUuidCodec}]
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 49:9-49:13 -/
+@[reducible]
+def codec.ProtobufUuidCodec.Insts.CoreMarkerCopy : core.marker.Copy
+  codec.ProtobufUuidCodec := {
+  cloneInst := codec.ProtobufUuidCodec.Insts.CoreCloneClone
+}
+
+/-- [up_wire_protobuf_core::codec::{impl core::cmp::PartialEq<up_wire_protobuf_core::codec::ProtobufUuidCodec> for up_wire_protobuf_core::codec::ProtobufUuidCodec}::eq]:
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 54:4-56:5
+    Visibility: public -/
+def codec.ProtobufUuidCodec.Insts.CoreCmpPartialEqProtobufUuidCodec.eq
+  (self : codec.ProtobufUuidCodec) (_other : codec.ProtobufUuidCodec) :
+  Result Bool
+  := do
+  ok true
+
+/-- Trait implementation: [up_wire_protobuf_core::codec::{impl core::cmp::PartialEq<up_wire_protobuf_core::codec::ProtobufUuidCodec> for up_wire_protobuf_core::codec::ProtobufUuidCodec}]
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 53:0-57:1 -/
+@[reducible]
+impl_def codec.ProtobufUuidCodec.Insts.CoreCmpPartialEqProtobufUuidCodec :
+  core.cmp.PartialEq codec.ProtobufUuidCodec codec.ProtobufUuidCodec := {
+  eq := codec.ProtobufUuidCodec.Insts.CoreCmpPartialEqProtobufUuidCodec.eq
+  ne := core.cmp.PartialEq.ne.trait_default
+    codec.ProtobufUuidCodec.Insts.CoreCmpPartialEqProtobufUuidCodec
+}
+
+/-- Trait implementation: [up_wire_protobuf_core::codec::{impl core::cmp::Eq for up_wire_protobuf_core::codec::ProtobufUuidCodec}]
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 59:0-59:32 -/
+@[reducible]
+def codec.ProtobufUuidCodec.Insts.CoreCmpEq : core.cmp.Eq
+  codec.ProtobufUuidCodec := {
+  partialEqInst :=
+    codec.ProtobufUuidCodec.Insts.CoreCmpPartialEqProtobufUuidCodec
+}
+
 /-- [up_wire_protobuf_core::uuid::decode_uuid]: loop body 0:
-    Source: 'crates/up-wire-protobuf-core/src/uuid.rs', lines 149:4-178:1
+    Source: 'crates/up-wire-protobuf-core/src/uuid.rs', lines 191:4-220:1
     Visibility: public -/
 @[rust_loop_body]
 def uuid.decode_uuid_loop.body
@@ -1354,7 +5561,7 @@ def uuid.decode_uuid_loop.body
               ok (done (core.result.Result.Err error))
 
 /-- [up_wire_protobuf_core::uuid::decode_uuid]: loop 0:
-    Source: 'crates/up-wire-protobuf-core/src/uuid.rs', lines 149:4-178:1
+    Source: 'crates/up-wire-protobuf-core/src/uuid.rs', lines 191:4-220:1
     Visibility: public -/
 @[rust_loop]
 def uuid.decode_uuid_loop
@@ -1367,7 +5574,7 @@ def uuid.decode_uuid_loop
     (msb, lsb, offset)
 
 /-- [up_wire_protobuf_core::uuid::decode_uuid]:
-    Source: 'crates/up-wire-protobuf-core/src/uuid.rs', lines 145:0-178:1
+    Source: 'crates/up-wire-protobuf-core/src/uuid.rs', lines 187:0-220:1
     Visibility: public -/
 @[reducible]
 def uuid.decode_uuid
@@ -1377,7 +5584,7 @@ def uuid.decode_uuid
   uuid.decode_uuid_loop bytes 0#u64 0#u64 0#usize
 
 /-- [up_wire_protobuf_core::uuid::decode_uprotocol_uuid]:
-    Source: 'crates/up-wire-protobuf-core/src/uuid.rs', lines 201:0-210:1
+    Source: 'crates/up-wire-protobuf-core/src/uuid.rs', lines 243:0-252:1
     Visibility: public -/
 def uuid.decode_uprotocol_uuid
   (bytes : Slice Std.U8) :
@@ -1392,25 +5599,8 @@ def uuid.decode_uprotocol_uuid
     else ok (core.result.Result.Err message.DecodeError.InvalidUuid)
   | core.result.Result.Err _ => ok r
 
-/-- [up_wire_protobuf_core::message::{up_wire_protobuf_core::message::DecodeError}::to_status_code]:
-    Source: 'crates/up-wire-protobuf-core/src/message.rs', lines 52:4-60:5
-    Visibility: public -/
-def message.DecodeError.impl.to_status_code
-  (self : message.DecodeError) : Result up_core.status.UStatusCode := do
-  match self with
-  | message.DecodeError.Malformed =>
-    up_core.status.UStatusCode.impl.INVALID_ARGUMENT
-  | message.DecodeError.OutOfRange =>
-    up_core.status.UStatusCode.impl.OUT_OF_RANGE
-  | message.DecodeError.GroupDepthExceeded =>
-    up_core.status.UStatusCode.impl.RESOURCE_EXHAUSTED
-  | message.DecodeError.InvalidUuid =>
-    up_core.status.UStatusCode.impl.INVALID_ARGUMENT
-  | message.DecodeError.AuthorityTooLong =>
-    up_core.status.UStatusCode.impl.INVALID_ARGUMENT
-
 /-- [up_wire_protobuf_core::codec::{impl up_core::wire::WireCodec<up_core::uuid::UUID> for up_wire_protobuf_core::codec::ProtobufUuidCodec}::decode_into]:
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 78:4-86:5
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 84:4-92:5
     Visibility: public -/
 def codec.ProtobufUuidCodec.Insts.Up_coreWireWireCodecUUID.decode_into
   (self : codec.ProtobufUuidCodec) (bytes : Slice Std.U8)
@@ -1424,150 +5614,6 @@ def codec.ProtobufUuidCodec.Insts.Up_coreWireWireCodecUUID.decode_into
   | core.result.Result.Err error =>
     let uc ← message.DecodeError.impl.to_status_code error
     ok (core.result.Result.Err uc, out)
-
-/-- [up_wire_protobuf_core::uuid::fixed64_field]:
-    Source: 'crates/up-wire-protobuf-core/src/uuid.rs', lines 20:0-23:1 -/
-def uuid.fixed64_field
-  (key : Std.U8) (word : Std.U64) : Result (Array Std.U8 9#usize) := do
-  let w ← lift (core.num.U64.to_le_bytes word)
-  let i ← Array.index_usize w 0#usize
-  let i1 ← Array.index_usize w 1#usize
-  let i2 ← Array.index_usize w 2#usize
-  let i3 ← Array.index_usize w 3#usize
-  let i4 ← Array.index_usize w 4#usize
-  let i5 ← Array.index_usize w 5#usize
-  let i6 ← Array.index_usize w 6#usize
-  let i7 ← Array.index_usize w 7#usize
-  ok (Array.make 9#usize [ key, i, i1, i2, i3, i4, i5, i6, i7 ])
-
-/-- [up_wire_protobuf_core::uuid::LSB_KEY]
-    Source: 'crates/up-wire-protobuf-core/src/uuid.rs', lines 16:0-16:25 -/
-@[global_simps, irreducible] def uuid.LSB_KEY : Std.U8 := 17#u8
-
-/-- [up_wire_protobuf_core::uuid::MSB_KEY]
-    Source: 'crates/up-wire-protobuf-core/src/uuid.rs', lines 14:0-14:25 -/
-@[global_simps, irreducible] def uuid.MSB_KEY : Std.U8 := 9#u8
-
-/-- [up_wire_protobuf_core::uuid::uuid_message]:
-    Source: 'crates/up-wire-protobuf-core/src/uuid.rs', lines 27:0-59:1 -/
-def uuid.uuid_message
-  (id : up_core.uuid.UUID) :
-  Result ((Array Std.U8 18#usize) × Std.Usize)
-  := do
-  let msb ← up_core.uuid.UUID.impl.msb id
-  let lsb ← up_core.uuid.UUID.impl.lsb id
-  let m ← uuid.fixed64_field uuid.MSB_KEY msb
-  let l ← uuid.fixed64_field uuid.LSB_KEY lsb
-  if msb = 0#u64
-  then
-    if lsb = 0#u64
-    then let a := Array.repeat 18#usize 0#u8
-         ok (a, 0#usize)
-    else
-      let i ← Array.index_usize l 0#usize
-      let i1 ← Array.index_usize l 1#usize
-      let i2 ← Array.index_usize l 2#usize
-      let i3 ← Array.index_usize l 3#usize
-      let i4 ← Array.index_usize l 4#usize
-      let i5 ← Array.index_usize l 5#usize
-      let i6 ← Array.index_usize l 6#usize
-      let i7 ← Array.index_usize l 7#usize
-      let i8 ← Array.index_usize l 8#usize
-      ok
-        (Array.make 18#usize [
-           i, i1, i2, i3, i4, i5, i6, i7, i8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8,
-           0#u8, 0#u8, 0#u8, 0#u8
-           ], 9#usize)
-  else
-    if lsb = 0#u64
-    then
-      let i ← Array.index_usize m 0#usize
-      let i1 ← Array.index_usize m 1#usize
-      let i2 ← Array.index_usize m 2#usize
-      let i3 ← Array.index_usize m 3#usize
-      let i4 ← Array.index_usize m 4#usize
-      let i5 ← Array.index_usize m 5#usize
-      let i6 ← Array.index_usize m 6#usize
-      let i7 ← Array.index_usize m 7#usize
-      let i8 ← Array.index_usize m 8#usize
-      ok
-        (Array.make 18#usize [
-           i, i1, i2, i3, i4, i5, i6, i7, i8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8,
-           0#u8, 0#u8, 0#u8, 0#u8
-           ], 9#usize)
-    else
-      let i ← Array.index_usize m 0#usize
-      let i1 ← Array.index_usize m 1#usize
-      let i2 ← Array.index_usize m 2#usize
-      let i3 ← Array.index_usize m 3#usize
-      let i4 ← Array.index_usize m 4#usize
-      let i5 ← Array.index_usize m 5#usize
-      let i6 ← Array.index_usize m 6#usize
-      let i7 ← Array.index_usize m 7#usize
-      let i8 ← Array.index_usize m 8#usize
-      let i9 ← Array.index_usize l 0#usize
-      let i10 ← Array.index_usize l 1#usize
-      let i11 ← Array.index_usize l 2#usize
-      let i12 ← Array.index_usize l 3#usize
-      let i13 ← Array.index_usize l 4#usize
-      let i14 ← Array.index_usize l 5#usize
-      let i15 ← Array.index_usize l 6#usize
-      let i16 ← Array.index_usize l 7#usize
-      let i17 ← Array.index_usize l 8#usize
-      ok
-        (Array.make 18#usize [
-           i, i1, i2, i3, i4, i5, i6, i7, i8, i9, i10, i11, i12, i13, i14, i15,
-           i16, i17
-           ], 18#usize)
-
-/-- [up_wire_protobuf_core::message::put_bytes]: loop body 0:
-    Source: 'crates/up-wire-protobuf-core/src/message.rs', lines 358:4-368:1 -/
-@[rust_loop_body]
-def message.put_bytes_loop.body
-  (source : Slice Std.U8) (index : Std.Usize) (out : Slice Std.U8)
-  («at» : Std.Usize) :
-  Result (ControlFlow (Std.Usize × (Slice Std.U8) × Std.Usize) ((Option
-    Std.Usize) × (Slice Std.U8)))
-  := do
-  let o ←
-    core.slice.Slice.get (core.slice.index.SliceIndexUsizeSlice Std.U8) source
-      index
-  match o with
-  | none => ok (done (some «at», out))
-  | some _ =>
-    let (o1, get_mut_back) ←
-      core.slice.Slice.get_mut (core.slice.index.SliceIndexUsizeSlice Std.U8)
-        out «at»
-    match o1 with
-    | none => let out1 := get_mut_back none
-              ok (done (none, out1))
-    | some _ =>
-      let at1 ← lift (core.num.Usize.wrapping_add «at» 1#usize)
-      let index1 ← lift (core.num.Usize.wrapping_add index 1#usize)
-      let out1 := get_mut_back o
-      ok (cont (index1, out1, at1))
-
-/-- [up_wire_protobuf_core::message::put_bytes]: loop 0:
-    Source: 'crates/up-wire-protobuf-core/src/message.rs', lines 358:4-368:1 -/
-@[rust_loop]
-def message.put_bytes_loop
-  (index : Std.Usize) (out : Slice Std.U8) (source : Slice Std.U8)
-  («at» : Std.Usize) :
-  Result ((Option Std.Usize) × (Slice Std.U8))
-  := do
-  loop
-    (fun (index1, out1, at1) => message.put_bytes_loop.body source index1 out1
-      at1)
-    (index, out, «at»)
-
-/-- [up_wire_protobuf_core::message::put_bytes]:
-    Source: 'crates/up-wire-protobuf-core/src/message.rs', lines 355:0-368:1 -/
-@[reducible]
-def message.put_bytes
-  (out : Slice Std.U8) (offset : Std.Usize) (source : Slice Std.U8) :
-  Result ((Option Std.Usize) × (Slice Std.U8))
-  := do
-  message.put_bytes_loop 0#usize out source offset
 
 /-- [up_wire_protobuf_core::uuid::encode_uuid]:
     Source: 'crates/up-wire-protobuf-core/src/uuid.rs', lines 88:0-101:1
@@ -1596,7 +5642,7 @@ def uuid.encode_uuid
       | some written => ok (core.result.Result.Ok written, out1)
 
 /-- [up_wire_protobuf_core::message::{up_wire_protobuf_core::message::EncodeError}::to_status_code]:
-    Source: 'crates/up-wire-protobuf-core/src/message.rs', lines 137:4-143:5
+    Source: 'crates/up-wire-protobuf-core/src/message.rs', lines 140:4-147:5
     Visibility: public -/
 def message.EncodeError.impl.to_status_code
   (self : message.EncodeError) : Result up_core.status.UStatusCode := do
@@ -1609,9 +5655,11 @@ def message.EncodeError.impl.to_status_code
     up_core.status.UStatusCode.impl.OUT_OF_RANGE
   | message.EncodeError.InvalidDetail _ reason =>
     message.DecodeError.impl.to_status_code reason
+  | message.EncodeError.InvalidUtf8 =>
+    up_core.status.UStatusCode.impl.INVALID_ARGUMENT
 
 /-- [up_wire_protobuf_core::codec::{impl up_core::wire::WireCodec<up_core::uuid::UUID> for up_wire_protobuf_core::codec::ProtobufUuidCodec}::encode]:
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 68:4-76:5
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 74:4-82:5
     Visibility: public -/
 def codec.ProtobufUuidCodec.Insts.Up_coreWireWireCodecUUID.encode
   (self : codec.ProtobufUuidCodec) (msg : up_core.uuid.UUID)
@@ -1633,14 +5681,14 @@ def codec.ProtobufUuidCodec.Insts.Up_coreWireWireCodecUUID.encode
     ok (core.result.Result.Err uc, out)
 
 /-- [up_wire_protobuf_core::codec::{impl up_core::wire::WireCodec<up_core::uuid::UUID> for up_wire_protobuf_core::codec::ProtobufUuidCodec}::wire_format]:
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 64:4-66:5
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 70:4-72:5
     Visibility: public -/
 def codec.ProtobufUuidCodec.Insts.Up_coreWireWireCodecUUID.wire_format
   (self : codec.ProtobufUuidCodec) : Result up_core.frame.WireFormatId := do
   ok codec.PROTOBUF_WIRE_FORMAT_ID
 
 /-- Trait implementation: [up_wire_protobuf_core::codec::{impl up_core::wire::WireCodec<up_core::uuid::UUID> for up_wire_protobuf_core::codec::ProtobufUuidCodec}]
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 61:0-87:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 67:0-93:1 -/
 @[reducible]
 def codec.ProtobufUuidCodec.Insts.Up_coreWireWireCodecUUID :
   up_core.wire.WireCodec codec.ProtobufUuidCodec up_core.uuid.UUID := {
@@ -1652,7 +5700,7 @@ def codec.ProtobufUuidCodec.Insts.Up_coreWireWireCodecUUID :
 }
 
 /-- [up_wire_protobuf_core::codec::{impl core::clone::Clone for up_wire_protobuf_core::codec::OwnedStatus<MSG_CAP>}::clone]:
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 95:15-95:20
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 101:15-101:20
     Visibility: public -/
 def codec.OwnedStatus.Insts.CoreCloneClone.clone
   {MSG_CAP : Std.Usize} (self : codec.OwnedStatus MSG_CAP) :
@@ -1661,7 +5709,7 @@ def codec.OwnedStatus.Insts.CoreCloneClone.clone
   ok self
 
 /-- Trait implementation: [up_wire_protobuf_core::codec::{impl core::clone::Clone for up_wire_protobuf_core::codec::OwnedStatus<MSG_CAP>}]
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 95:15-95:20 -/
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 101:15-101:20 -/
 @[reducible]
 def codec.OwnedStatus.Insts.CoreCloneClone (MSG_CAP : Std.Usize) :
   core.clone.Clone (codec.OwnedStatus MSG_CAP) := {
@@ -1669,7 +5717,7 @@ def codec.OwnedStatus.Insts.CoreCloneClone (MSG_CAP : Std.Usize) :
 }
 
 /-- Trait implementation: [up_wire_protobuf_core::codec::{impl core::marker::Copy for up_wire_protobuf_core::codec::OwnedStatus<MSG_CAP>}]
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 95:9-95:13 -/
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 101:9-101:13 -/
 @[reducible]
 def codec.OwnedStatus.Insts.CoreMarkerCopy (MSG_CAP : Std.Usize) :
   core.marker.Copy (codec.OwnedStatus MSG_CAP) := {
@@ -1677,7 +5725,7 @@ def codec.OwnedStatus.Insts.CoreMarkerCopy (MSG_CAP : Std.Usize) :
 }
 
 /-- [up_wire_protobuf_core::codec::{up_wire_protobuf_core::codec::OwnedStatus<MSG_CAP>}::from_code]:
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 108:4-115:5
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 114:4-121:5
     Visibility: public -/
 def codec.OwnedStatus.impl.from_code
   (MSG_CAP : Std.Usize) (code : up_core.status.UStatusCode) :
@@ -1687,7 +5735,7 @@ def codec.OwnedStatus.impl.from_code
   ok { code, message_buf := a, message_len := 0#usize, has_message := false }
 
 /-- [up_wire_protobuf_core::codec::{up_wire_protobuf_core::codec::OwnedStatus<MSG_CAP>}::EMPTY]
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 105:4-105:61
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 111:4-111:61
     Visibility: public -/
 @[global_simps, irreducible]
 def codec.OwnedStatus.impl.EMPTY (MSG_CAP : Std.Usize)
@@ -1696,7 +5744,7 @@ def codec.OwnedStatus.impl.EMPTY (MSG_CAP : Std.Usize)
   codec.OwnedStatus.impl.from_code MSG_CAP uc
 
 /-- [up_wire_protobuf_core::codec::{up_wire_protobuf_core::codec::OwnedStatus<MSG_CAP>}::with_message]:
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 125:4-139:5
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 131:4-145:5
     Visibility: public -/
 def codec.OwnedStatus.impl.with_message
   (MSG_CAP : Std.Usize) (code : up_core.status.UStatusCode) (text : Option Str)
@@ -1731,7 +5779,7 @@ def codec.OwnedStatus.impl.with_message
           })
 
 /-- [up_wire_protobuf_core::codec::{up_wire_protobuf_core::codec::OwnedStatus<MSG_CAP>}::code]:
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 143:4-145:5
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 149:4-151:5
     Visibility: public -/
 def codec.OwnedStatus.impl.code
   {MSG_CAP : Std.Usize} (self : codec.OwnedStatus MSG_CAP) :
@@ -1740,7 +5788,7 @@ def codec.OwnedStatus.impl.code
   ok self.code
 
 /-- [up_wire_protobuf_core::codec::{up_wire_protobuf_core::codec::OwnedStatus<MSG_CAP>}::message_bytes]:
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 149:4-154:5
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 155:4-160:5
     Visibility: public -/
 def codec.OwnedStatus.impl.message_bytes
   {MSG_CAP : Std.Usize} (self : codec.OwnedStatus MSG_CAP) :
@@ -1754,7 +5802,7 @@ def codec.OwnedStatus.impl.message_bytes
   else ok none
 
 /-- [up_wire_protobuf_core::codec::{up_wire_protobuf_core::codec::OwnedStatus<MSG_CAP>}::message]:
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 158:4-166:5
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 164:4-172:5
     Visibility: public -/
 def codec.OwnedStatus.impl.message
   {MSG_CAP : Std.Usize} (self : codec.OwnedStatus MSG_CAP) :
@@ -1770,7 +5818,7 @@ def codec.OwnedStatus.impl.message
     | core.result.Result.Err _ => ok none
 
 /-- [up_wire_protobuf_core::codec::{up_wire_protobuf_core::codec::OwnedStatus<MSG_CAP>}::as_status]:
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 169:4-171:5
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 175:4-177:5
     Visibility: public -/
 def codec.OwnedStatus.impl.as_status
   {MSG_CAP : Std.Usize} (self : codec.OwnedStatus MSG_CAP) :
@@ -1780,54 +5828,8 @@ def codec.OwnedStatus.impl.as_status
   let s ← lift (Array.to_slice (Std.Array.empty (Slice Std.U8)))
   up_core.status.UStatus.impl.with_details self.code o s
 
-/-- [up_wire_protobuf_core::message::bytes_eq]: loop body 0:
-    Source: 'crates/up-wire-protobuf-core/src/message.rs', lines 254:4-265:1 -/
-@[rust_loop_body]
-def message.bytes_eq_loop.body
-  (left : Slice Std.U8) (right : Slice Std.U8) (index : Std.Usize) :
-  Result (ControlFlow Std.Usize Bool)
-  := do
-  let o ←
-    core.slice.Slice.get (core.slice.index.SliceIndexUsizeSlice Std.U8) left
-      index
-  match o with
-  | none => ok (done true)
-  | some a =>
-    let o1 ←
-      core.slice.Slice.get (core.slice.index.SliceIndexUsizeSlice Std.U8) right
-        index
-    match o1 with
-    | none => ok (done false)
-    | some b =>
-      if a != b
-      then ok (done false)
-      else
-        let index1 ← lift (core.num.Usize.wrapping_add index 1#usize)
-        ok (cont index1)
-
-/-- [up_wire_protobuf_core::message::bytes_eq]: loop 0:
-    Source: 'crates/up-wire-protobuf-core/src/message.rs', lines 254:4-265:1 -/
-@[rust_loop]
-def message.bytes_eq_loop
-  (index : Std.Usize) (left : Slice Std.U8) (right : Slice Std.U8) :
-  Result Bool
-  := do
-  loop
-    (fun index1 => message.bytes_eq_loop.body left right index1)
-    index
-
-/-- [up_wire_protobuf_core::message::bytes_eq]:
-    Source: 'crates/up-wire-protobuf-core/src/message.rs', lines 249:0-265:1 -/
-def message.bytes_eq
-  (left : Slice Std.U8) (right : Slice Std.U8) : Result Bool := do
-  let i := Slice.len left
-  let i1 := Slice.len right
-  if i != i1
-  then ok false
-  else message.bytes_eq_loop 0#usize left right
-
 /-- [up_wire_protobuf_core::codec::{impl core::cmp::PartialEq<up_wire_protobuf_core::codec::OwnedStatus<MSG_CAP>> for up_wire_protobuf_core::codec::OwnedStatus<MSG_CAP>}::eq]:
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 175:4-184:5
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 181:4-190:5
     Visibility: public -/
 def codec.OwnedStatus.Insts.CoreCmpPartialEqOwnedStatus.eq
   {MSG_CAP : Std.Usize} (self : codec.OwnedStatus MSG_CAP)
@@ -1856,7 +5858,7 @@ def codec.OwnedStatus.Insts.CoreCmpPartialEqOwnedStatus.eq
         | some b1 => message.bytes_eq a b1
 
 /-- Trait implementation: [up_wire_protobuf_core::codec::{impl core::cmp::PartialEq<up_wire_protobuf_core::codec::OwnedStatus<MSG_CAP>> for up_wire_protobuf_core::codec::OwnedStatus<MSG_CAP>}]
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 174:0-185:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 180:0-191:1 -/
 @[reducible]
 impl_def codec.OwnedStatus.Insts.CoreCmpPartialEqOwnedStatus (MSG_CAP :
   Std.Usize) : core.cmp.PartialEq (codec.OwnedStatus MSG_CAP)
@@ -1867,7 +5869,7 @@ impl_def codec.OwnedStatus.Insts.CoreCmpPartialEqOwnedStatus (MSG_CAP :
 }
 
 /-- Trait implementation: [up_wire_protobuf_core::codec::{impl core::cmp::Eq for up_wire_protobuf_core::codec::OwnedStatus<MSG_CAP>}]
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 187:0-187:57 -/
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 193:0-193:57 -/
 @[reducible]
 def codec.OwnedStatus.Insts.CoreCmpEq (MSG_CAP : Std.Usize) : core.cmp.Eq
   (codec.OwnedStatus MSG_CAP) := {
@@ -1875,7 +5877,7 @@ def codec.OwnedStatus.Insts.CoreCmpEq (MSG_CAP : Std.Usize) : core.cmp.Eq
 }
 
 /-- [up_wire_protobuf_core::codec::{impl core::clone::Clone for up_wire_protobuf_core::codec::ProtobufStatusCodec<MSG_CAP>}::clone]:
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 222:15-222:20
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 228:15-228:20
     Visibility: public -/
 def codec.ProtobufStatusCodec.Insts.CoreCloneClone.clone
   {MSG_CAP : Std.Usize} (self : codec.ProtobufStatusCodec MSG_CAP) :
@@ -1884,7 +5886,7 @@ def codec.ProtobufStatusCodec.Insts.CoreCloneClone.clone
   ok self
 
 /-- Trait implementation: [up_wire_protobuf_core::codec::{impl core::clone::Clone for up_wire_protobuf_core::codec::ProtobufStatusCodec<MSG_CAP>}]
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 222:15-222:20 -/
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 228:15-228:20 -/
 @[reducible]
 def codec.ProtobufStatusCodec.Insts.CoreCloneClone (MSG_CAP : Std.Usize) :
   core.clone.Clone (codec.ProtobufStatusCodec MSG_CAP) := {
@@ -1892,7 +5894,7 @@ def codec.ProtobufStatusCodec.Insts.CoreCloneClone (MSG_CAP : Std.Usize) :
 }
 
 /-- Trait implementation: [up_wire_protobuf_core::codec::{impl core::marker::Copy for up_wire_protobuf_core::codec::ProtobufStatusCodec<MSG_CAP>}]
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 222:9-222:13 -/
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 228:9-228:13 -/
 @[reducible]
 def codec.ProtobufStatusCodec.Insts.CoreMarkerCopy (MSG_CAP : Std.Usize) :
   core.marker.Copy (codec.ProtobufStatusCodec MSG_CAP) := {
@@ -1900,7 +5902,7 @@ def codec.ProtobufStatusCodec.Insts.CoreMarkerCopy (MSG_CAP : Std.Usize) :
 }
 
 /-- [up_wire_protobuf_core::codec::{impl core::cmp::PartialEq<up_wire_protobuf_core::codec::ProtobufStatusCodec<MSG_CAP>> for up_wire_protobuf_core::codec::ProtobufStatusCodec<MSG_CAP>}::eq]:
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 227:4-229:5
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 233:4-235:5
     Visibility: public -/
 def codec.ProtobufStatusCodec.Insts.CoreCmpPartialEqProtobufStatusCodec.eq
   {MSG_CAP : Std.Usize} (self : codec.ProtobufStatusCodec MSG_CAP)
@@ -1910,7 +5912,7 @@ def codec.ProtobufStatusCodec.Insts.CoreCmpPartialEqProtobufStatusCodec.eq
   ok true
 
 /-- Trait implementation: [up_wire_protobuf_core::codec::{impl core::cmp::PartialEq<up_wire_protobuf_core::codec::ProtobufStatusCodec<MSG_CAP>> for up_wire_protobuf_core::codec::ProtobufStatusCodec<MSG_CAP>}]
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 226:0-230:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 232:0-236:1 -/
 @[reducible]
 impl_def codec.ProtobufStatusCodec.Insts.CoreCmpPartialEqProtobufStatusCodec
   (MSG_CAP : Std.Usize) : core.cmp.PartialEq (codec.ProtobufStatusCodec
@@ -1922,252 +5924,13 @@ impl_def codec.ProtobufStatusCodec.Insts.CoreCmpPartialEqProtobufStatusCodec
 }
 
 /-- Trait implementation: [up_wire_protobuf_core::codec::{impl core::cmp::Eq for up_wire_protobuf_core::codec::ProtobufStatusCodec<MSG_CAP>}]
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 232:0-232:65 -/
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 238:0-238:65 -/
 @[reducible]
 def codec.ProtobufStatusCodec.Insts.CoreCmpEq (MSG_CAP : Std.Usize) :
   core.cmp.Eq (codec.ProtobufStatusCodec MSG_CAP) := {
   partialEqInst :=
     codec.ProtobufStatusCodec.Insts.CoreCmpPartialEqProtobufStatusCodec MSG_CAP
 }
-
-/-- [up_wire_protobuf_core::message::is_utf8_continuation]:
-    Source: 'crates/up-wire-protobuf-core/src/message.rs', lines 268:0-270:1 -/
-def message.is_utf8_continuation (byte : Std.U8) : Result Bool := do
-  let i ← lift (byte &&& 192#u8)
-  ok (i = 128#u8)
-
-/-- [up_wire_protobuf_core::message::is_valid_utf8_range]: loop body 0:
-    Source: 'crates/up-wire-protobuf-core/src/message.rs', lines 280:4-351:1 -/
-@[rust_loop_body]
-def message.is_valid_utf8_range_loop.body
-  (bytes : Slice Std.U8) (stop : Std.Usize) (idx : Std.Usize) :
-  Result (ControlFlow Std.Usize Bool)
-  := do
-  if idx < stop
-  then
-    let o ←
-      core.slice.Slice.get (core.slice.index.SliceIndexUsizeSlice Std.U8) bytes
-        idx
-    match o with
-    | none => ok (done false)
-    | some b0 =>
-      let i ← lift (b0 &&& 128#u8)
-      if i = 0#u8
-      then
-        let idx1 ← lift (core.num.Usize.wrapping_add idx 1#usize)
-        ok (cont idx1)
-      else
-        let i1 ← lift (b0 &&& 224#u8)
-        if i1 = 192#u8
-        then
-          let i2 ← lift (core.num.Usize.wrapping_sub stop idx)
-          if i2 < 2#usize
-          then ok (done false)
-          else
-            let i3 ← lift (core.num.Usize.wrapping_add idx 1#usize)
-            let o1 ←
-              core.slice.Slice.get (core.slice.index.SliceIndexUsizeSlice
-                Std.U8) bytes i3
-            match o1 with
-            | none => ok (done false)
-            | some b1 =>
-              let b ← message.is_utf8_continuation b1
-              if b
-              then
-                let i4 ← lift (b0 &&& 31#u8)
-                let i5 ← lift (core.convert.num.FromU32U8.from i4)
-                let i6 ← lift (core.num.U32.wrapping_shl i5 6#u32)
-                let i7 ← lift (b1 &&& 63#u8)
-                let i8 ← lift (core.convert.num.FromU32U8.from i7)
-                let code_point ← lift (i6 ||| i8)
-                if code_point < 128#u32
-                then ok (done false)
-                else
-                  let idx1 ← lift (core.num.Usize.wrapping_add idx 2#usize)
-                  ok (cont idx1)
-              else ok (done false)
-        else
-          let i2 ← lift (b0 &&& 240#u8)
-          if i2 = 224#u8
-          then
-            let i3 ← lift (core.num.Usize.wrapping_sub stop idx)
-            if i3 < 3#usize
-            then ok (done false)
-            else
-              let i4 ← lift (core.num.Usize.wrapping_add idx 1#usize)
-              let o1 ←
-                core.slice.Slice.get (core.slice.index.SliceIndexUsizeSlice
-                  Std.U8) bytes i4
-              match o1 with
-              | none => ok (done false)
-              | some b1 =>
-                let i5 ← lift (core.num.Usize.wrapping_add idx 2#usize)
-                let o2 ←
-                  core.slice.Slice.get (core.slice.index.SliceIndexUsizeSlice
-                    Std.U8) bytes i5
-                match o2 with
-                | none => ok (done false)
-                | some b2 =>
-                  let b ← message.is_utf8_continuation b1
-                  if b
-                  then
-                    let b3 ← message.is_utf8_continuation b2
-                    if b3
-                    then
-                      let i6 ← lift (b0 &&& 15#u8)
-                      let i7 ← lift (core.convert.num.FromU32U8.from i6)
-                      let i8 ← lift (core.num.U32.wrapping_shl i7 12#u32)
-                      let i9 ← lift (b1 &&& 63#u8)
-                      let i10 ← lift (core.convert.num.FromU32U8.from i9)
-                      let i11 ← lift (core.num.U32.wrapping_shl i10 6#u32)
-                      let i12 ← lift (i8 ||| i11)
-                      let i13 ← lift (b2 &&& 63#u8)
-                      let i14 ← lift (core.convert.num.FromU32U8.from i13)
-                      let code_point ← lift (i12 ||| i14)
-                      if code_point < 2048#u32
-                      then ok (done false)
-                      else
-                        let b4 ←
-                          if 55296#u32 <= code_point
-                          then
-                            if code_point <= 57343#u32
-                            then ok true
-                            else ok false
-                          else ok false
-                        if b4
-                        then ok (done false)
-                        else
-                          let idx1 ←
-                            lift (core.num.Usize.wrapping_add idx 3#usize)
-                          ok (cont idx1)
-                    else ok (done false)
-                  else ok (done false)
-          else
-            let i3 ← lift (b0 &&& 248#u8)
-            if i3 = 240#u8
-            then
-              let i4 ← lift (core.num.Usize.wrapping_sub stop idx)
-              if i4 < 4#usize
-              then ok (done false)
-              else
-                let i5 ← lift (core.num.Usize.wrapping_add idx 1#usize)
-                let o1 ←
-                  core.slice.Slice.get (core.slice.index.SliceIndexUsizeSlice
-                    Std.U8) bytes i5
-                match o1 with
-                | none => ok (done false)
-                | some b1 =>
-                  let i6 ← lift (core.num.Usize.wrapping_add idx 2#usize)
-                  let o2 ←
-                    core.slice.Slice.get (core.slice.index.SliceIndexUsizeSlice
-                      Std.U8) bytes i6
-                  match o2 with
-                  | none => ok (done false)
-                  | some b2 =>
-                    let i7 ← lift (core.num.Usize.wrapping_add idx 3#usize)
-                    let o3 ←
-                      core.slice.Slice.get
-                        (core.slice.index.SliceIndexUsizeSlice Std.U8) bytes i7
-                    match o3 with
-                    | none => ok (done false)
-                    | some b3 =>
-                      let b ← message.is_utf8_continuation b1
-                      if b
-                      then
-                        let b4 ← message.is_utf8_continuation b2
-                        if b4
-                        then
-                          let b5 ← message.is_utf8_continuation b3
-                          if b5
-                          then
-                            let i8 ← lift (b0 &&& 7#u8)
-                            let i9 ←
-                              lift (core.convert.num.FromU32U8.from i8)
-                            let i10 ←
-                              lift (core.num.U32.wrapping_shl i9 18#u32)
-                            let i11 ← lift (b1 &&& 63#u8)
-                            let i12 ←
-                              lift (core.convert.num.FromU32U8.from i11)
-                            let i13 ←
-                              lift (core.num.U32.wrapping_shl i12 12#u32)
-                            let i14 ← lift (i10 ||| i13)
-                            let i15 ← lift (b2 &&& 63#u8)
-                            let i16 ←
-                              lift (core.convert.num.FromU32U8.from i15)
-                            let i17 ←
-                              lift (core.num.U32.wrapping_shl i16 6#u32)
-                            let i18 ← lift (i14 ||| i17)
-                            let i19 ← lift (b3 &&& 63#u8)
-                            let i20 ←
-                              lift (core.convert.num.FromU32U8.from i19)
-                            let code_point ← lift (i18 ||| i20)
-                            let b6 ←
-                              if 65536#u32 <= code_point
-                              then
-                                if code_point <= 1114111#u32
-                                then ok true
-                                else ok false
-                              else ok false
-                            if b6
-                            then
-                              let idx1 ←
-                                lift (core.num.Usize.wrapping_add idx 4#usize)
-                              ok (cont idx1)
-                            else ok (done false)
-                          else ok (done false)
-                        else ok (done false)
-                      else ok (done false)
-            else ok (done false)
-  else ok (done true)
-
-/-- [up_wire_protobuf_core::message::is_valid_utf8_range]: loop 0:
-    Source: 'crates/up-wire-protobuf-core/src/message.rs', lines 280:4-351:1 -/
-@[rust_loop]
-def message.is_valid_utf8_range_loop
-  (bytes : Slice Std.U8) (stop : Std.Usize) (idx : Std.Usize) :
-  Result Bool
-  := do
-  loop
-    (fun idx1 => message.is_valid_utf8_range_loop.body bytes stop idx1)
-    idx
-
-/-- [up_wire_protobuf_core::message::is_valid_utf8_range]:
-    Source: 'crates/up-wire-protobuf-core/src/message.rs', lines 275:0-351:1 -/
-def message.is_valid_utf8_range
-  (bytes : Slice Std.U8) (start : Std.Usize) (stop : Std.Usize) :
-  Result Bool
-  := do
-  if start > stop
-  then ok false
-  else
-    let i := Slice.len bytes
-    if stop > i
-    then ok false
-    else message.is_valid_utf8_range_loop bytes stop start
-
-/-- [up_wire_protobuf_core::message::read_block]:
-    Source: 'crates/up-wire-protobuf-core/src/message.rs', lines 222:0-239:1 -/
-def message.read_block
-  (wire_type : Std.U8) (bytes : Slice Std.U8) (start : Std.Usize) :
-  Result (core.result.Result (Std.Usize × Std.Usize) message.DecodeError)
-  := do
-  if wire_type != 2#u8
-  then ok (core.result.Result.Err message.DecodeError.Malformed)
-  else
-    let o ←
-      core.slice.Slice.get (core.slice.index.SliceIndexRangeFromUsizeSlice
-        Std.U8) bytes { start }
-    match o with
-    | none => ok (core.result.Result.Err message.DecodeError.Malformed)
-    | some body =>
-      let o1 ← varint.read_length_delimited body
-      match o1 with
-      | none => ok (core.result.Result.Err message.DecodeError.Malformed)
-      | some p =>
-        let (header, length) := p
-        let first ← lift (core.num.Usize.wrapping_add start header)
-        let i ← lift (core.num.Usize.wrapping_add first length)
-        ok (core.result.Result.Ok (first, i))
 
 /-- [up_wire_protobuf_core::status::read_any_field]:
     Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 400:0-423:1 -/
@@ -2250,17 +6013,8 @@ def status.check_any
   := do
   status.check_any_loop bytes 0#usize
 
-/-- [up_wire_protobuf_core::message::byte_span]:
-    Source: 'crates/up-wire-protobuf-core/src/message.rs', lines 244:0-246:1 -/
-def message.byte_span
-  (bytes : Slice Std.U8) (first : Std.Usize) (stop : Std.Usize) :
-  Result (Option (Slice Std.U8))
-  := do
-  core.slice.Slice.get (core.slice.index.SliceIndexRangeUsizeSlice Std.U8)
-    bytes { start := first, «end» := stop }
-
 /-- [up_wire_protobuf_core::status::read_detail]:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 468:0-488:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 472:0-492:1 -/
 def status.read_detail
   (seen : status.StatusFields) (wire_type : Std.U8) (bytes : Slice Std.U8)
   (start : Std.Usize) :
@@ -2283,62 +6037,8 @@ def status.read_detail
       | core.result.Result.Err error => ok (core.result.Result.Err error)
   | core.result.Result.Err error => ok (core.result.Result.Err error)
 
-/-- [up_wire_protobuf_core::status::signed_code]:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 381:0-389:1 -/
-def status.signed_code (value : Std.U64) : Result (Option Std.I32) := do
-  if value < 2147483648#u64
-  then
-    let a ← lift (core.num.U64.to_le_bytes value)
-    let b0 ← Array.index_usize a 0#usize
-    let b1 ← Array.index_usize a 1#usize
-    let b2 ← Array.index_usize a 2#usize
-    let b3 ← Array.index_usize a 3#usize
-    let i ←
-      lift (core.num.I32.from_le_bytes (Array.make 4#usize [ b0, b1, b2, b3 ]))
-    ok (some i)
-  else
-    if value >= 18446744071562067968#u64
-    then
-      let a ← lift (core.num.U64.to_le_bytes value)
-      let b0 ← Array.index_usize a 0#usize
-      let b1 ← Array.index_usize a 1#usize
-      let b2 ← Array.index_usize a 2#usize
-      let b3 ← Array.index_usize a 3#usize
-      let i ←
-        lift (core.num.I32.from_le_bytes
-          (Array.make 4#usize [ b0, b1, b2, b3 ]))
-      ok (some i)
-    else ok none
-
-/-- [up_wire_protobuf_core::status::read_code]:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 449:0-464:1 -/
-def status.read_code
-  (wire_type : Std.U8) (bytes : Slice Std.U8) (start : Std.Usize) :
-  Result (core.result.Result (Std.I32 × Std.Usize) message.DecodeError)
-  := do
-  if wire_type != 0#u8
-  then ok (core.result.Result.Err message.DecodeError.Malformed)
-  else
-    let o ←
-      core.slice.Slice.get (core.slice.index.SliceIndexRangeFromUsizeSlice
-        Std.U8) bytes { start }
-    match o with
-    | none => ok (core.result.Result.Err message.DecodeError.Malformed)
-    | some body =>
-      let o1 ← varint.read_varint body
-      match o1 with
-      | none => ok (core.result.Result.Err message.DecodeError.Malformed)
-      | some p =>
-        let (value, size) := p
-        let o2 ← status.signed_code value
-        match o2 with
-        | none => ok (core.result.Result.Err message.DecodeError.OutOfRange)
-        | some code =>
-          let i ← lift (core.num.Usize.wrapping_add start size)
-          ok (core.result.Result.Ok (code, i))
-
 /-- [up_wire_protobuf_core::status::read_status_field]:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 492:0-527:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 496:0-531:1 -/
 def status.read_status_field
   (seen : status.StatusFields) (field_number : Std.U32) (wire_type : Std.U8)
   (bytes : Slice Std.U8) (start : Std.Usize) :
@@ -2377,7 +6077,7 @@ def status.read_status_field
         | core.result.Result.Err error => ok (core.result.Result.Err error)
 
 /-- [up_wire_protobuf_core::status::read_fields]: loop body 0:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 581:4-599:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 585:4-603:1 -/
 @[rust_loop_body]
 def status.read_fields_loop.body
   (bytes : Slice Std.U8) (seen : status.StatusFields) (offset : Std.Usize) :
@@ -2412,7 +6112,7 @@ def status.read_fields_loop.body
           ok (done (core.result.Result.Err error))
 
 /-- [up_wire_protobuf_core::status::read_fields]: loop 0:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 581:4-599:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 585:4-603:1 -/
 @[rust_loop]
 def status.read_fields_loop
   (bytes : Slice Std.U8) (seen : status.StatusFields) (offset : Std.Usize) :
@@ -2423,7 +6123,7 @@ def status.read_fields_loop
     (seen, offset)
 
 /-- [up_wire_protobuf_core::status::read_fields]:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 574:0-599:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 578:0-603:1 -/
 @[reducible]
 def status.read_fields
   (bytes : Slice Std.U8) :
@@ -2434,7 +6134,7 @@ def status.read_fields
     0#usize
 
 /-- [up_wire_protobuf_core::status::decode_status]:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 563:0-571:1
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 567:0-575:1
     Visibility: public -/
 def status.decode_status
   (bytes : Slice Std.U8) :
@@ -2471,7 +6171,7 @@ def status.DecodedStatus.impl.code
   up_core.status.UStatusCode.impl.from_raw self.fields.code_value
 
 /-- [up_wire_protobuf_core::codec::{impl up_core::wire::WireCodec<up_wire_protobuf_core::codec::OwnedStatus<MSG_CAP>> for up_wire_protobuf_core::codec::ProtobufStatusCodec<MSG_CAP>}::decode_into]:
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 255:4-278:5
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 261:4-284:5
     Visibility: public -/
 def codec.ProtobufStatusCodec.Insts.Up_coreWireWireCodecOwnedStatus.decode_into
   {MSG_CAP : Std.Usize} (self : codec.ProtobufStatusCodec MSG_CAP)
@@ -2526,7 +6226,7 @@ def codec.ProtobufStatusCodec.Insts.Up_coreWireWireCodecOwnedStatus.decode_into
     ok (core.result.Result.Err uc, out)
 
 /-- [up_wire_protobuf_core::status::write_details]: loop body 0:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 718:4-727:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 722:4-731:1 -/
 @[rust_loop_body]
 def status.write_details_loop.body
   {T : Type _} (DetailSliceInst : status.DetailSlice T) (details : T)
@@ -2546,7 +6246,7 @@ def status.write_details_loop.body
   else ok (done (some offset, out))
 
 /-- [up_wire_protobuf_core::status::write_details]: loop 0:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 718:4-727:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 722:4-731:1 -/
 @[rust_loop]
 def status.write_details_loop
   {T : Type _} (DetailSliceInst : status.DetailSlice T) (details : T)
@@ -2560,7 +6260,7 @@ def status.write_details_loop
     (out, offset, index)
 
 /-- [up_wire_protobuf_core::status::write_details]:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 710:0-727:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 714:0-731:1 -/
 @[reducible]
 def status.write_details
   {T : Type _} (DetailSliceInst : status.DetailSlice T) (details : T)
@@ -2571,7 +6271,7 @@ def status.write_details
     0#usize
 
 /-- [up_wire_protobuf_core::status::measure_details]: loop body 0:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 698:4-707:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 702:4-711:1 -/
 @[rust_loop_body]
 def status.measure_details_loop.body
   {T : Type _} (DetailSliceInst : status.DetailSlice T) (details : T)
@@ -2590,7 +6290,7 @@ def status.measure_details_loop.body
   else ok (done (core.result.Result.Ok total))
 
 /-- [up_wire_protobuf_core::status::measure_details]: loop 0:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 698:4-707:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 702:4-711:1 -/
 @[rust_loop]
 def status.measure_details_loop
   {T : Type _} (DetailSliceInst : status.DetailSlice T) (details : T)
@@ -2603,7 +6303,7 @@ def status.measure_details_loop
     (total, index)
 
 /-- [up_wire_protobuf_core::status::measure_details]:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 691:0-707:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 695:0-711:1 -/
 @[reducible]
 def status.measure_details
   {T : Type _} (DetailSliceInst : status.DetailSlice T) (details : T)
@@ -2613,144 +6313,8 @@ def status.measure_details
   status.measure_details_loop DetailSliceInst details count initial_total
     0#usize
 
-/-- [up_wire_protobuf_core::message::representable_len_u64]:
-    Source: 'crates/up-wire-protobuf-core/src/message.rs', lines 391:0-399:1 -/
-def message.representable_len_u64
-  (len : Std.Usize) : Result (Option Std.U64) := do
-  if len >= 2147483648#usize
-  then ok none
-  else
-    let r ← core.convert.num.ptr_try_from_impls.TryFromU32Usize.try_from len
-    match r with
-    | core.result.Result.Ok narrow =>
-      let i ← lift (core.convert.num.FromU64U32.from narrow)
-      ok (some i)
-    | core.result.Result.Err _ => ok none
-
-/-- [up_wire_protobuf_core::varint::store_byte]:
-    Source: 'crates/up-wire-protobuf-core/src/varint.rs', lines 136:0-141:1 -/
-def varint.store_byte
-  {N : Std.Usize} (output : Array Std.U8 N) (index : Std.Usize) (byte : Std.U8)
-  :
-  Result (Array Std.U8 N)
-  := do
-  let (s, to_slice_mut_back) ← lift (Array.to_slice_mut output)
-  let (o, get_mut_back) ←
-    core.slice.Slice.get_mut (core.slice.index.SliceIndexUsizeSlice Std.U8) s
-      index
-  match o with
-  | none => let s1 := get_mut_back none
-            ok (to_slice_mut_back s1)
-  | some _ => let s1 := get_mut_back (some byte)
-              ok (to_slice_mut_back s1)
-
-/-- [up_wire_protobuf_core::varint::low_u8]:
-    Source: 'crates/up-wire-protobuf-core/src/varint.rs', lines 45:0-48:1 -/
-def varint.low_u8 (value : Std.U64) : Result Std.U8 := do
-  let a ← lift (core.num.U64.to_le_bytes value)
-  Array.index_usize a 0#usize
-
-/-- [up_wire_protobuf_core::varint::write_varint]: loop body 0:
-    Source: 'crates/up-wire-protobuf-core/src/varint.rs', lines 160:4-173:1
-    Visibility: public -/
-@[rust_loop_body]
-def varint.write_varint_loop.body
-  (out : Array Std.U8 10#usize) (rest : Std.U64) (length : Std.Usize) :
-  Result (ControlFlow ((Array Std.U8 10#usize) × Std.U64 × Std.Usize) ((Array
-    Std.U8 10#usize) × Std.Usize))
-  := do
-  if length < 10#usize
-  then
-    let low ← varint.low_u8 rest
-    if rest < 128#u64
-    then
-      let out1 ← varint.store_byte out length low
-      let i ← lift (core.num.Usize.wrapping_add length 1#usize)
-      ok (done (out1, i))
-    else
-      let i ← lift (low ||| 128#u8)
-      let out1 ← varint.store_byte out length i
-      let rest1 ← rest >>> 7#i32
-      let length1 ← lift (core.num.Usize.wrapping_add length 1#usize)
-      ok (cont (out1, rest1, length1))
-  else ok (done (out, length))
-
-/-- [up_wire_protobuf_core::varint::write_varint]: loop 0:
-    Source: 'crates/up-wire-protobuf-core/src/varint.rs', lines 160:4-173:1
-    Visibility: public -/
-@[rust_loop]
-def varint.write_varint_loop
-  (out : Array Std.U8 10#usize) (rest : Std.U64) (length : Std.Usize) :
-  Result ((Array Std.U8 10#usize) × Std.Usize)
-  := do
-  loop
-    (fun (out1, rest1, length1) => varint.write_varint_loop.body out1 rest1
-      length1)
-    (out, rest, length)
-
-/-- [up_wire_protobuf_core::varint::write_varint]:
-    Source: 'crates/up-wire-protobuf-core/src/varint.rs', lines 155:0-173:1
-    Visibility: public -/
-def varint.write_varint
-  (value : Std.U64) : Result ((Array Std.U8 10#usize) × Std.Usize) := do
-  let out := Array.repeat 10#usize 0#u8
-  varint.write_varint_loop out value 0#usize
-
-/-- [up_wire_protobuf_core::message::put_varint]:
-    Source: 'crates/up-wire-protobuf-core/src/message.rs', lines 382:0-388:1 -/
-def message.put_varint
-  (out : Slice Std.U8) (offset : Std.Usize) (value : Std.U64) :
-  Result ((Option Std.Usize) × (Slice Std.U8))
-  := do
-  let (encoded, length) ← varint.write_varint value
-  let s ← lift (Array.to_slice encoded)
-  let o ←
-    core.slice.Slice.get (core.slice.index.SliceIndexRangeToUsizeSlice Std.U8)
-      s { «end» := length }
-  match o with
-  | none => ok (none, out)
-  | some head => message.put_bytes out offset head
-
-/-- [up_wire_protobuf_core::message::put_byte]:
-    Source: 'crates/up-wire-protobuf-core/src/message.rs', lines 372:0-379:1 -/
-def message.put_byte
-  (out : Slice Std.U8) (offset : Std.Usize) (byte : Std.U8) :
-  Result ((Option Std.Usize) × (Slice Std.U8))
-  := do
-  let (o, get_mut_back) ←
-    core.slice.Slice.get_mut (core.slice.index.SliceIndexUsizeSlice Std.U8) out
-      offset
-  match o with
-  | none => let out1 := get_mut_back none
-            ok (none, out1)
-  | some _ =>
-    let i ← lift (core.num.Usize.wrapping_add offset 1#usize)
-    let out1 := get_mut_back (some byte)
-    ok (some i, out1)
-
-/-- [up_wire_protobuf_core::message::put_block]:
-    Source: 'crates/up-wire-protobuf-core/src/message.rs', lines 414:0-425:1 -/
-def message.put_block
-  (out : Slice Std.U8) (offset : Std.Usize) (key : Std.U8)
-  (source : Slice Std.U8) :
-  Result ((Option Std.Usize) × (Slice Std.U8))
-  := do
-  let i := Slice.len source
-  let o ← message.representable_len_u64 i
-  match o with
-  | none => ok (none, out)
-  | some len64 =>
-    let (o1, out1) ← message.put_byte out offset key
-    match o1 with
-    | none => ok (none, out1)
-    | some next =>
-      let (o2, out2) ← message.put_varint out1 next len64
-      match o2 with
-      | none => ok (none, out2)
-      | some body => message.put_bytes out2 body source
-
 /-- [up_wire_protobuf_core::status::write_detail]:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 663:0-665:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 667:0-669:1 -/
 def status.write_detail
   (detail : Slice Std.U8) (out : Slice Std.U8) (offset : Std.Usize) :
   Result ((Option Std.Usize) × (Slice Std.U8))
@@ -2758,7 +6322,7 @@ def status.write_detail
   message.put_block out offset 26#u8 detail
 
 /-- [up_wire_protobuf_core::status::{impl up_wire_protobuf_core::status::DetailSlice for &'_0 [&'_1 [u8]]}::write_detail_at]:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 682:4-687:5 -/
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 686:4-691:5 -/
 def
   Shared0SliceShared1SliceU8.Insts.Up_wire_protobuf_coreStatusDetailSlice.write_detail_at
   (self : Slice (Slice Std.U8)) (index : Std.Usize) (out : Slice Std.U8)
@@ -2772,22 +6336,8 @@ def
   | none => ok (some offset, out)
   | some detail => status.write_detail detail out offset
 
-/-- [up_wire_protobuf_core::message::block_len]:
-    Source: 'crates/up-wire-protobuf-core/src/message.rs', lines 403:0-410:1 -/
-def message.block_len (source : Slice Std.U8) : Result (Option Std.Usize) := do
-  let i := Slice.len source
-  let o ← message.representable_len_u64 i
-  match o with
-  | none => ok none
-  | some len64 =>
-    let (_, header) ← varint.write_varint len64
-    let i1 := Slice.len source
-    let i2 ← lift (core.num.Usize.wrapping_add i1 header)
-    let i3 ← lift (core.num.Usize.wrapping_add i2 1#usize)
-    ok (some i3)
-
 /-- [up_wire_protobuf_core::status::detail_len]:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 623:0-635:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 627:0-639:1 -/
 def status.detail_len
   (detail : Slice Std.U8) (index : Std.Usize) (total : Std.Usize) :
   Result (core.result.Result Std.Usize message.EncodeError)
@@ -2809,7 +6359,7 @@ def status.detail_len
         reason))
 
 /-- [up_wire_protobuf_core::status::{impl up_wire_protobuf_core::status::DetailSlice for &'_0 [&'_1 [u8]]}::detail_len_at]:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 675:4-680:5 -/
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 679:4-684:5 -/
 def
   Shared0SliceShared1SliceU8.Insts.Up_wire_protobuf_coreStatusDetailSlice.detail_len_at
   (self : Slice (Slice Std.U8)) (index : Std.Usize) (total : Std.Usize) :
@@ -2823,7 +6373,7 @@ def
   | some detail => status.detail_len detail index total
 
 /-- Trait implementation: [up_wire_protobuf_core::status::{impl up_wire_protobuf_core::status::DetailSlice for &'_0 [&'_1 [u8]]}]
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 674:0-688:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 678:0-692:1 -/
 @[reducible]
 def Shared0SliceShared1SliceU8.Insts.Up_wire_protobuf_coreStatusDetailSlice :
   status.DetailSlice (Slice (Slice Std.U8)) := {
@@ -2833,22 +6383,8 @@ def Shared0SliceShared1SliceU8.Insts.Up_wire_protobuf_coreStatusDetailSlice :
     Shared0SliceShared1SliceU8.Insts.Up_wire_protobuf_coreStatusDetailSlice.write_detail_at
 }
 
-/-- [up_wire_protobuf_core::status::sign_extend_i32]:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 393:0-397:1 -/
-def status.sign_extend_i32 (raw : Std.I32) : Result Std.U64 := do
-  let a ← lift (core.num.I32.to_le_bytes raw)
-  let b0 ← Array.index_usize a 0#usize
-  let b1 ← Array.index_usize a 1#usize
-  let b2 ← Array.index_usize a 2#usize
-  let b3 ← Array.index_usize a 3#usize
-  let sign ← if raw < 0#i32
-               then ok 255#u8
-               else ok 0#u8
-  ok (core.num.U64.from_le_bytes
-    (Array.make 8#usize [ b0, b1, b2, b3, sign, sign, sign, sign ]))
-
 /-- [up_wire_protobuf_core::status::write_head]:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 639:0-659:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 643:0-663:1 -/
 def status.write_head
   (code : up_core.status.UStatusCode) (text : Option (Slice Std.U8))
   (out : Slice Std.U8) :
@@ -2883,7 +6419,7 @@ def status.write_head
       | some _ => ok (o, out1)
 
 /-- [up_wire_protobuf_core::status::head_len]:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 602:0-619:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 606:0-623:1 -/
 def status.head_len
   (code : up_core.status.UStatusCode) (text : Option (Slice Std.U8)) :
   Result (core.result.Result Std.Usize message.EncodeError)
@@ -2908,7 +6444,7 @@ def status.head_len
       ok (core.result.Result.Ok length1)
 
 /-- [up_wire_protobuf_core::status::encode_status]:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 763:0-791:1
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 767:0-795:1
     Visibility: public -/
 def status.encode_status
   (value : up_core.status.UStatus) (out : Slice Std.U8) :
@@ -2988,7 +6524,7 @@ def status.encode_status
     | core.result.Result.Err _ => ok (r, out)
 
 /-- [up_wire_protobuf_core::codec::{impl up_core::wire::WireCodec<up_wire_protobuf_core::codec::OwnedStatus<MSG_CAP>> for up_wire_protobuf_core::codec::ProtobufStatusCodec<MSG_CAP>}::encode]:
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 247:4-253:5
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 253:4-259:5
     Visibility: public -/
 def codec.ProtobufStatusCodec.Insts.Up_coreWireWireCodecOwnedStatus.encode
   {MSG_CAP : Std.Usize} (self : codec.ProtobufStatusCodec MSG_CAP)
@@ -3005,7 +6541,7 @@ def codec.ProtobufStatusCodec.Insts.Up_coreWireWireCodecOwnedStatus.encode
     ok (core.result.Result.Err uc, out1)
 
 /-- [up_wire_protobuf_core::codec::{impl up_core::wire::WireCodec<up_wire_protobuf_core::codec::OwnedStatus<MSG_CAP>> for up_wire_protobuf_core::codec::ProtobufStatusCodec<MSG_CAP>}::wire_format]:
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 243:4-245:5
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 249:4-251:5
     Visibility: public -/
 def codec.ProtobufStatusCodec.Insts.Up_coreWireWireCodecOwnedStatus.wire_format
   {MSG_CAP : Std.Usize} (self : codec.ProtobufStatusCodec MSG_CAP) :
@@ -3014,7 +6550,7 @@ def codec.ProtobufStatusCodec.Insts.Up_coreWireWireCodecOwnedStatus.wire_format
   ok codec.PROTOBUF_WIRE_FORMAT_ID
 
 /-- Trait implementation: [up_wire_protobuf_core::codec::{impl up_core::wire::WireCodec<up_wire_protobuf_core::codec::OwnedStatus<MSG_CAP>> for up_wire_protobuf_core::codec::ProtobufStatusCodec<MSG_CAP>}]
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 240:0-279:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 246:0-285:1 -/
 @[reducible]
 def codec.ProtobufStatusCodec.Insts.Up_coreWireWireCodecOwnedStatus (MSG_CAP :
   Std.Usize) : up_core.wire.WireCodec (codec.ProtobufStatusCodec MSG_CAP)
@@ -3028,14 +6564,14 @@ def codec.ProtobufStatusCodec.Insts.Up_coreWireWireCodecOwnedStatus (MSG_CAP :
 }
 
 /-- [up_wire_protobuf_core::codec::{impl core::clone::Clone for up_wire_protobuf_core::codec::ProtobufUUriCodec}::clone]:
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 315:15-315:20
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 321:15-321:20
     Visibility: public -/
 def codec.ProtobufUUriCodec.Insts.CoreCloneClone.clone
   (self : codec.ProtobufUUriCodec) : Result codec.ProtobufUUriCodec := do
   ok self
 
 /-- Trait implementation: [up_wire_protobuf_core::codec::{impl core::clone::Clone for up_wire_protobuf_core::codec::ProtobufUUriCodec}]
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 315:15-315:20 -/
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 321:15-321:20 -/
 @[reducible]
 def codec.ProtobufUUriCodec.Insts.CoreCloneClone : core.clone.Clone
   codec.ProtobufUUriCodec := {
@@ -3043,7 +6579,7 @@ def codec.ProtobufUUriCodec.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [up_wire_protobuf_core::codec::{impl core::marker::Copy for up_wire_protobuf_core::codec::ProtobufUUriCodec}]
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 315:9-315:13 -/
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 321:9-321:13 -/
 @[reducible]
 def codec.ProtobufUUriCodec.Insts.CoreMarkerCopy : core.marker.Copy
   codec.ProtobufUUriCodec := {
@@ -3051,21 +6587,21 @@ def codec.ProtobufUUriCodec.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- [up_wire_protobuf_core::codec::{up_wire_protobuf_core::codec::ProtobufUUriCodec}::new]:
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 330:4-332:5
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 336:4-338:5
     Visibility: public -/
 def codec.ProtobufUUriCodec.impl.new
   (descriptor : uri.UriDescriptor) : Result codec.ProtobufUUriCodec := do
   ok { descriptor }
 
 /-- [up_wire_protobuf_core::codec::{up_wire_protobuf_core::codec::ProtobufUUriCodec}::CURRENT]
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 323:4-323:64
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 329:4-329:64
     Visibility: public -/
 @[global_simps, irreducible]
 def codec.ProtobufUUriCodec.impl.CURRENT : Result codec.ProtobufUUriCodec :=
   codec.ProtobufUUriCodec.impl.new uri.UriDescriptor.Current
 
 /-- [up_wire_protobuf_core::codec::{up_wire_protobuf_core::codec::ProtobufUUriCodec}::PACKED_ADAPTER]
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 327:4-327:77
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 333:4-333:77
     Visibility: public -/
 @[global_simps, irreducible]
 def codec.ProtobufUUriCodec.impl.PACKED_ADAPTER
@@ -3073,7 +6609,7 @@ def codec.ProtobufUUriCodec.impl.PACKED_ADAPTER
   codec.ProtobufUUriCodec.impl.new uri.UriDescriptor.PackedAdapter
 
 /-- [up_wire_protobuf_core::codec::{up_wire_protobuf_core::codec::ProtobufUUriCodec}::descriptor]:
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 335:4-337:5
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 341:4-343:5
     Visibility: public -/
 def codec.ProtobufUUriCodec.impl.descriptor
   (self : codec.ProtobufUUriCodec) : Result uri.UriDescriptor := do
@@ -3095,7 +6631,7 @@ def uri.UriDescriptor.Insts.CoreCmpPartialEqUriDescriptor.eq
     | uri.UriDescriptor.PackedAdapter => ok true
 
 /-- [up_wire_protobuf_core::codec::{impl core::cmp::PartialEq<up_wire_protobuf_core::codec::ProtobufUUriCodec> for up_wire_protobuf_core::codec::ProtobufUUriCodec}::eq]:
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 341:4-343:5
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 347:4-349:5
     Visibility: public -/
 def codec.ProtobufUUriCodec.Insts.CoreCmpPartialEqProtobufUUriCodec.eq
   (self : codec.ProtobufUUriCodec) (other : codec.ProtobufUUriCodec) :
@@ -3105,7 +6641,7 @@ def codec.ProtobufUUriCodec.Insts.CoreCmpPartialEqProtobufUUriCodec.eq
     other.descriptor
 
 /-- Trait implementation: [up_wire_protobuf_core::codec::{impl core::cmp::PartialEq<up_wire_protobuf_core::codec::ProtobufUUriCodec> for up_wire_protobuf_core::codec::ProtobufUUriCodec}]
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 340:0-344:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 346:0-350:1 -/
 @[reducible]
 impl_def codec.ProtobufUUriCodec.Insts.CoreCmpPartialEqProtobufUUriCodec :
   core.cmp.PartialEq codec.ProtobufUUriCodec codec.ProtobufUUriCodec := {
@@ -3115,7 +6651,7 @@ impl_def codec.ProtobufUUriCodec.Insts.CoreCmpPartialEqProtobufUUriCodec :
 }
 
 /-- Trait implementation: [up_wire_protobuf_core::codec::{impl core::cmp::Eq for up_wire_protobuf_core::codec::ProtobufUUriCodec}]
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 346:0-346:32 -/
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 352:0-352:32 -/
 @[reducible]
 def codec.ProtobufUUriCodec.Insts.CoreCmpEq : core.cmp.Eq
   codec.ProtobufUUriCodec := {
@@ -3123,332 +6659,8 @@ def codec.ProtobufUUriCodec.Insts.CoreCmpEq : core.cmp.Eq
     codec.ProtobufUUriCodec.Insts.CoreCmpPartialEqProtobufUUriCodec
 }
 
-/-- [up_wire_protobuf_core::uri::build_authority]:
-    Source: 'crates/up-wire-protobuf-core/src/uri.rs', lines 392:0-404:1 -/
-def uri.build_authority
-  (bytes : Slice Std.U8) (span : (Std.Usize × Std.Usize)) :
-  Result (core.result.Result up_core.uri.AuthorityName message.DecodeError)
-  := do
-  let (first, stop) := span
-  let o ← message.byte_span bytes first stop
-  match o with
-  | none => ok (core.result.Result.Err message.DecodeError.Malformed)
-  | some host_bytes =>
-    let i := Slice.len host_bytes
-    if i > up_core.uri.MAX_AUTHORITY_LEN
-    then ok (core.result.Result.Err message.DecodeError.AuthorityTooLong)
-    else
-      let r ←
-        up_core.uri.authority.AuthorityName.impl.from_utf8_bytes host_bytes
-      match r with
-      | core.result.Result.Ok authority => ok (core.result.Result.Ok authority)
-      | core.result.Result.Err _ =>
-        ok (core.result.Result.Err message.DecodeError.Malformed)
-
-/-- [up_wire_protobuf_core::uri::low_u8_of_u32]:
-    Source: 'crates/up-wire-protobuf-core/src/uri.rs', lines 138:0-141:1 -/
-def uri.low_u8_of_u32 (value : Std.U32) : Result Std.U8 := do
-  let a ← lift (core.num.U32.to_le_bytes value)
-  Array.index_usize a 0#usize
-
-/-- [up_wire_protobuf_core::uri::low_u16]:
-    Source: 'crates/up-wire-protobuf-core/src/uri.rs', lines 132:0-135:1 -/
-def uri.low_u16 (value : Std.U32) : Result Std.U16 := do
-  let a ← lift (core.num.U32.to_le_bytes value)
-  let b0 ← Array.index_usize a 0#usize
-  let b1 ← Array.index_usize a 1#usize
-  ok (core.num.U16.from_le_bytes (Array.make 2#usize [ b0, b1 ]))
-
-/-- [up_wire_protobuf_core::uri::convert_uri_fields]:
-    Source: 'crates/up-wire-protobuf-core/src/uri.rs', lines 408:0-472:1 -/
-def uri.convert_uri_fields
-  (descriptor : uri.UriDescriptor) (bytes : Slice Std.U8)
-  (fields : uri.UriFields) :
-  Result (core.result.Result up_core.uri.UUri message.DecodeError)
-  := do
-  match descriptor with
-  | uri.UriDescriptor.Current =>
-    let type_id ←
-      match fields.entity with
-      | none => ok 0#u16
-      | some v => uri.low_u16 v
-    let instance_id ←
-      match fields.third with
-      | none => ok 0#u16
-      | some v => uri.low_u16 v
-    let major ←
-      match fields.fourth with
-      | none => ok 0#u8
-      | some v => uri.low_u8_of_u32 v
-    let resource_id ←
-      match fields.fifth with
-      | none => ok 0#u16
-      | some v => uri.low_u16 v
-    match fields.host_span with
-    | none =>
-      let authority ← up_core.uri.authority.AuthorityName.impl.empty
-      let ei ← up_core.uri.EntityId.impl.from_parts type_id instance_id
-      let u ←
-        up_core.uri.UUri.impl.from_packed_fields authority ei major resource_id
-      ok (core.result.Result.Ok u)
-    | some span =>
-      let r ← uri.build_authority bytes span
-      match r with
-      | core.result.Result.Ok auth =>
-        let ei ← up_core.uri.EntityId.impl.from_parts type_id instance_id
-        let u ←
-          up_core.uri.UUri.impl.from_packed_fields auth ei major resource_id
-        ok (core.result.Result.Ok u)
-      | core.result.Result.Err error => ok (core.result.Result.Err error)
-  | uri.UriDescriptor.PackedAdapter =>
-    match fields.host_span with
-    | none => ok (core.result.Result.Err message.DecodeError.Malformed)
-    | some host_span =>
-      match fields.entity with
-      | none => ok (core.result.Result.Err message.DecodeError.Malformed)
-      | some packed =>
-        match fields.third with
-        | none => ok (core.result.Result.Err message.DecodeError.Malformed)
-        | some major_u32 =>
-          match fields.fourth with
-          | none => ok (core.result.Result.Err message.DecodeError.Malformed)
-          | some resource_u32 =>
-            let r ← uri.build_authority bytes host_span
-            match r with
-            | core.result.Result.Ok auth =>
-              let ei ← up_core.uri.EntityId.impl.from_packed packed
-              let i ← uri.low_u8_of_u32 major_u32
-              let i1 ← uri.low_u16 resource_u32
-              let u ← up_core.uri.UUri.impl.from_packed_fields auth ei i i1
-              ok (core.result.Result.Ok u)
-            | core.result.Result.Err error => ok (core.result.Result.Err error)
-
-/-- [up_wire_protobuf_core::varint::read_uint32]:
-    Source: 'crates/up-wire-protobuf-core/src/varint.rs', lines 193:0-201:1
-    Visibility: public -/
-def varint.read_uint32
-  (bytes : Slice Std.U8) :
-  Result (core.result.Result (Std.U32 × Std.Usize) varint.VarintError)
-  := do
-  let o ← varint.read_varint_at_most_five_bytes bytes
-  match o with
-  | none => ok (core.result.Result.Err varint.VarintError.Malformed)
-  | some p =>
-    let (value, size) := p
-    if value >= 4294967296#u64
-    then ok (core.result.Result.Err varint.VarintError.OutOfRange)
-    else let i ← varint.low_u32 value
-         ok (core.result.Result.Ok (i, size))
-
-/-- [up_wire_protobuf_core::uri::{up_wire_protobuf_core::uri::UriDescriptor}::numeric_limit]:
-    Source: 'crates/up-wire-protobuf-core/src/uri.rs', lines 105:4-128:5
-    Visibility: public -/
-def uri.UriDescriptor.impl.numeric_limit
-  (self : uri.UriDescriptor) (field_number : Std.U32) : Result Std.U64 := do
-  match self with
-  | uri.UriDescriptor.Current =>
-    if field_number = 2#u32
-    then ok 65536#u64
-    else
-      if field_number = 3#u32
-      then ok 65536#u64
-      else
-        if field_number = 5#u32
-        then ok 65536#u64
-        else if field_number = 4#u32
-             then ok 256#u64
-             else ok 0#u64
-  | uri.UriDescriptor.PackedAdapter =>
-    if field_number = 2#u32
-    then ok 4294967296#u64
-    else
-      if field_number = 3#u32
-      then ok 256#u64
-      else if field_number = 4#u32
-           then ok 65536#u64
-           else ok 0#u64
-
-/-- [up_wire_protobuf_core::uri::read_uri_scalar]:
-    Source: 'crates/up-wire-protobuf-core/src/uri.rs', lines 279:0-302:1 -/
-def uri.read_uri_scalar
-  (descriptor : uri.UriDescriptor) (field_number : Std.U32)
-  (wire_type : Std.U8) (bytes : Slice Std.U8) (start : Std.Usize) :
-  Result (core.result.Result (Std.U32 × Std.Usize) message.DecodeError)
-  := do
-  if wire_type != 0#u8
-  then ok (core.result.Result.Err message.DecodeError.Malformed)
-  else
-    let o ←
-      core.slice.Slice.get (core.slice.index.SliceIndexRangeFromUsizeSlice
-        Std.U8) bytes { start }
-    match o with
-    | none => ok (core.result.Result.Err message.DecodeError.Malformed)
-    | some body =>
-      let r ← varint.read_uint32 body
-      match r with
-      | core.result.Result.Ok pair =>
-        let (value, size) := pair
-        let i ← lift (core.convert.num.FromU64U32.from value)
-        let i1 ← uri.UriDescriptor.impl.numeric_limit descriptor field_number
-        if i >= i1
-        then ok (core.result.Result.Err message.DecodeError.OutOfRange)
-        else
-          let i2 ← lift (core.num.Usize.wrapping_add start size)
-          ok (core.result.Result.Ok (value, i2))
-      | core.result.Result.Err ve =>
-        match ve with
-        | varint.VarintError.Malformed =>
-          ok (core.result.Result.Err message.DecodeError.Malformed)
-        | varint.VarintError.OutOfRange =>
-          ok (core.result.Result.Err message.DecodeError.OutOfRange)
-
-/-- [up_wire_protobuf_core::uri::{up_wire_protobuf_core::uri::UriDescriptor}::is_known_numeric_field]:
-    Source: 'crates/up-wire-protobuf-core/src/uri.rs', lines 92:4-99:5
-    Visibility: public -/
-def uri.UriDescriptor.impl.is_known_numeric_field
-  (self : uri.UriDescriptor) (field_number : Std.U32) : Result Bool := do
-  match self with
-  | uri.UriDescriptor.Current =>
-    if field_number = 2#u32
-    then ok true
-    else
-      if field_number = 3#u32
-      then ok true
-      else if field_number = 4#u32
-           then ok true
-           else ok (field_number = 5#u32)
-  | uri.UriDescriptor.PackedAdapter =>
-    if field_number = 2#u32
-    then ok true
-    else if field_number = 3#u32
-         then ok true
-         else ok (field_number = 4#u32)
-
-/-- [up_wire_protobuf_core::uri::read_uri_field]:
-    Source: 'crates/up-wire-protobuf-core/src/uri.rs', lines 305:0-349:1 -/
-def uri.read_uri_field
-  (descriptor : uri.UriDescriptor) (seen : uri.UriFields)
-  (field_number : Std.U32) (wire_type : Std.U8) (bytes : Slice Std.U8)
-  (start : Std.Usize) :
-  Result (core.result.Result (uri.UriFields × Std.Usize) message.DecodeError)
-  := do
-  if field_number = 1#u32
-  then
-    let r ← message.read_block wire_type bytes start
-    match r with
-    | core.result.Result.Ok span =>
-      let (first, stop) := span
-      let b ← message.is_valid_utf8_range bytes first stop
-      if b
-      then
-        ok (core.result.Result.Ok ({ seen with host_span := (some span) },
-          stop))
-      else ok (core.result.Result.Err message.DecodeError.Malformed)
-    | core.result.Result.Err error => ok (core.result.Result.Err error)
-  else
-    let b ←
-      uri.UriDescriptor.impl.is_known_numeric_field descriptor field_number
-    if b
-    then
-      let r ←
-        uri.read_uri_scalar descriptor field_number wire_type bytes start
-      match r with
-      | core.result.Result.Ok pair =>
-        let (value, stop) := pair
-        if field_number = 2#u32
-        then
-          ok (core.result.Result.Ok ({ seen with entity := (some value) },
-            stop))
-        else
-          if field_number = 3#u32
-          then
-            ok (core.result.Result.Ok ({ seen with third := (some value) },
-              stop))
-          else
-            if field_number = 4#u32
-            then
-              ok (core.result.Result.Ok ({ seen with fourth := (some value) },
-                stop))
-            else
-              if field_number = 5#u32
-              then
-                ok (core.result.Result.Ok ({ seen with fifth := (some value) },
-                  stop))
-              else ok (core.result.Result.Err message.DecodeError.Malformed)
-      | core.result.Result.Err error => ok (core.result.Result.Err error)
-    else
-      let r ← message.skip_unknown field_number wire_type bytes start
-      match r with
-      | core.result.Result.Ok stop => ok (core.result.Result.Ok (seen, stop))
-      | core.result.Result.Err error => ok (core.result.Result.Err error)
-
-/-- [up_wire_protobuf_core::uri::read_uri_fields]: loop body 0:
-    Source: 'crates/up-wire-protobuf-core/src/uri.rs', lines 362:4-387:1 -/
-@[rust_loop_body]
-def uri.read_uri_fields_loop.body
-  (descriptor : uri.UriDescriptor) (bytes : Slice Std.U8)
-  (seen : uri.UriFields) (offset : Std.Usize) :
-  Result (ControlFlow (uri.UriFields × Std.Usize) (core.result.Result
-    uri.UriFields message.DecodeError))
-  := do
-  let o ←
-    core.slice.Slice.get (core.slice.index.SliceIndexRangeFromUsizeSlice
-      Std.U8) bytes { start := offset }
-  match o with
-  | none => ok (done (core.result.Result.Err message.DecodeError.Malformed))
-  | some rest =>
-    let b ← core.slice.Slice.is_empty rest
-    if b
-    then ok (done (core.result.Result.Ok seen))
-    else
-      let o1 ← tag.read_tag rest
-      match o1 with
-      | none =>
-        ok (done (core.result.Result.Err message.DecodeError.Malformed))
-      | some p =>
-        let (key, key_len) := p
-        let start ← lift (core.num.Usize.wrapping_add offset key_len)
-        let i ← tag.WireTag.impl.field_number key
-        let i1 ← tag.WireTag.impl.wire_type key
-        let r ← uri.read_uri_field descriptor seen i i1 bytes start
-        match r with
-        | core.result.Result.Ok p1 =>
-          let (next, stop) := p1
-          ok (cont (next, stop))
-        | core.result.Result.Err error =>
-          ok (done (core.result.Result.Err error))
-
-/-- [up_wire_protobuf_core::uri::read_uri_fields]: loop 0:
-    Source: 'crates/up-wire-protobuf-core/src/uri.rs', lines 362:4-387:1 -/
-@[rust_loop]
-def uri.read_uri_fields_loop
-  (descriptor : uri.UriDescriptor) (bytes : Slice Std.U8)
-  (seen : uri.UriFields) (offset : Std.Usize) :
-  Result (core.result.Result uri.UriFields message.DecodeError)
-  := do
-  loop
-    (fun (seen1, offset1) => uri.read_uri_fields_loop.body descriptor bytes
-      seen1 offset1)
-    (seen, offset)
-
-/-- [up_wire_protobuf_core::uri::read_uri_fields]:
-    Source: 'crates/up-wire-protobuf-core/src/uri.rs', lines 353:0-387:1 -/
-@[reducible]
-def uri.read_uri_fields
-  (descriptor : uri.UriDescriptor) (bytes : Slice Std.U8) :
-  Result (core.result.Result uri.UriFields message.DecodeError)
-  := do
-  uri.read_uri_fields_loop descriptor bytes
-    {
-      host_span := none,
-      entity := none,
-      third := none,
-      fourth := none,
-      fifth := none
-    } 0#usize
-
 /-- [up_wire_protobuf_core::uri::decode_uuri]:
-    Source: 'crates/up-wire-protobuf-core/src/uri.rs', lines 523:0-529:1
+    Source: 'crates/up-wire-protobuf-core/src/uri.rs', lines 599:0-605:1
     Visibility: public -/
 def uri.decode_uuri
   (descriptor : uri.UriDescriptor) (bytes : Slice Std.U8) :
@@ -3461,7 +6673,7 @@ def uri.decode_uuri
   | core.result.Result.Err error => ok (core.result.Result.Err error)
 
 /-- [up_wire_protobuf_core::codec::{impl up_core::wire::WireCodec<up_core::uri::UUri> for up_wire_protobuf_core::codec::ProtobufUUriCodec}::decode_into]:
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 373:4-381:5
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 379:4-387:5
     Visibility: public -/
 def codec.ProtobufUUriCodec.Insts.Up_coreWireWireCodecUUri.decode_into
   (self : codec.ProtobufUUriCodec) (bytes : Slice Std.U8)
@@ -3476,42 +6688,8 @@ def codec.ProtobufUUriCodec.Insts.Up_coreWireWireCodecUUri.decode_into
     let uc ← message.DecodeError.impl.to_status_code error
     ok (core.result.Result.Err uc, out)
 
-/-- [up_wire_protobuf_core::uri::put_scalar]:
-    Source: 'crates/up-wire-protobuf-core/src/uri.rs', lines 157:0-165:1 -/
-def uri.put_scalar
-  (out : Slice Std.U8) (offset : Std.Usize) (key : Std.U8) (value : Std.U64) :
-  Result ((Option Std.Usize) × (Slice Std.U8))
-  := do
-  if value = 0#u64
-  then ok (some offset, out)
-  else
-    let (o, out1) ← message.put_byte out offset key
-    match o with
-    | none => ok (none, out1)
-    | some next => message.put_varint out1 next value
-
-/-- [up_wire_protobuf_core::uri::RESOURCE_ID_KEY]
-    Source: 'crates/up-wire-protobuf-core/src/uri.rs', lines 35:0-35:33 -/
-@[global_simps, irreducible] def uri.RESOURCE_ID_KEY : Std.U8 := 40#u8
-
-/-- [up_wire_protobuf_core::uri::MAJOR_VERSION_KEY]
-    Source: 'crates/up-wire-protobuf-core/src/uri.rs', lines 33:0-33:35 -/
-@[global_simps, irreducible] def uri.MAJOR_VERSION_KEY : Std.U8 := 32#u8
-
-/-- [up_wire_protobuf_core::uri::INSTANCE_ID_KEY]
-    Source: 'crates/up-wire-protobuf-core/src/uri.rs', lines 31:0-31:33 -/
-@[global_simps, irreducible] def uri.INSTANCE_ID_KEY : Std.U8 := 24#u8
-
-/-- [up_wire_protobuf_core::uri::TYPE_ID_KEY]
-    Source: 'crates/up-wire-protobuf-core/src/uri.rs', lines 29:0-29:29 -/
-@[global_simps, irreducible] def uri.TYPE_ID_KEY : Std.U8 := 16#u8
-
-/-- [up_wire_protobuf_core::uri::AUTHORITY_KEY]
-    Source: 'crates/up-wire-protobuf-core/src/uri.rs', lines 27:0-27:31 -/
-@[global_simps, irreducible] def uri.AUTHORITY_KEY : Std.U8 := 10#u8
-
 /-- [up_wire_protobuf_core::uri::write_uuri]:
-    Source: 'crates/up-wire-protobuf-core/src/uri.rs', lines 194:0-224:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/uri.rs', lines 228:0-258:1 -/
 def uri.write_uuri
   (value : up_core.uri.UUri) (out : Slice Std.U8) :
   Result ((Option Std.Usize) × (Slice Std.U8))
@@ -3569,65 +6747,8 @@ def uri.write_uuri
             let i7 ← lift (core.convert.num.FromU64U16.from i6)
             uri.put_scalar out4 offset2 uri.RESOURCE_ID_KEY i7
 
-/-- [up_wire_protobuf_core::uri::scalar_len]:
-    Source: 'crates/up-wire-protobuf-core/src/uri.rs', lines 145:0-153:1 -/
-def uri.scalar_len (value : Std.U64) : Result Std.Usize := do
-  if value = 0#u64
-  then ok 0#usize
-  else
-    let (_, size) ← varint.write_varint value
-    ok (core.num.Usize.wrapping_add size 1#usize)
-
-/-- [up_wire_protobuf_core::uri::encoded_uuri_len]:
-    Source: 'crates/up-wire-protobuf-core/src/uri.rs', lines 169:0-191:1 -/
-def uri.encoded_uuri_len
-  (value : up_core.uri.UUri) : Result (Option Std.Usize) := do
-  let host ← up_core.uri.UUri.impl.authority_bytes value
-  let b ← core.slice.Slice.is_empty host
-  if b
-  then
-    let i ← up_core.uri.UUri.impl.uentity_type_id value
-    let i1 ← lift (core.convert.num.FromU64U16.from i)
-    let type_len ← uri.scalar_len i1
-    let i2 ← up_core.uri.UUri.impl.uentity_instance_id value
-    let i3 ← lift (core.convert.num.FromU64U16.from i2)
-    let instance_len ← uri.scalar_len i3
-    let i4 ← up_core.uri.UUri.impl.uentity_major_version value
-    let i5 ← lift (core.convert.num.FromU64U8.from i4)
-    let major_len ← uri.scalar_len i5
-    let i6 ← up_core.uri.UUri.impl.resource_id value
-    let i7 ← lift (core.convert.num.FromU64U16.from i6)
-    let resource_len ← uri.scalar_len i7
-    let i8 ← lift (core.num.Usize.wrapping_add 0#usize type_len)
-    let i9 ← lift (core.num.Usize.wrapping_add i8 instance_len)
-    let i10 ← lift (core.num.Usize.wrapping_add i9 major_len)
-    let i11 ← lift (core.num.Usize.wrapping_add i10 resource_len)
-    ok (some i11)
-  else
-    let o ← message.block_len host
-    match o with
-    | none => ok none
-    | some len =>
-      let i ← up_core.uri.UUri.impl.uentity_type_id value
-      let i1 ← lift (core.convert.num.FromU64U16.from i)
-      let type_len ← uri.scalar_len i1
-      let i2 ← up_core.uri.UUri.impl.uentity_instance_id value
-      let i3 ← lift (core.convert.num.FromU64U16.from i2)
-      let instance_len ← uri.scalar_len i3
-      let i4 ← up_core.uri.UUri.impl.uentity_major_version value
-      let i5 ← lift (core.convert.num.FromU64U8.from i4)
-      let major_len ← uri.scalar_len i5
-      let i6 ← up_core.uri.UUri.impl.resource_id value
-      let i7 ← lift (core.convert.num.FromU64U16.from i6)
-      let resource_len ← uri.scalar_len i7
-      let i8 ← lift (core.num.Usize.wrapping_add len type_len)
-      let i9 ← lift (core.num.Usize.wrapping_add i8 instance_len)
-      let i10 ← lift (core.num.Usize.wrapping_add i9 major_len)
-      let i11 ← lift (core.num.Usize.wrapping_add i10 resource_len)
-      ok (some i11)
-
 /-- [up_wire_protobuf_core::uri::encode_uuri]:
-    Source: 'crates/up-wire-protobuf-core/src/uri.rs', lines 252:0-265:1
+    Source: 'crates/up-wire-protobuf-core/src/uri.rs', lines 286:0-299:1
     Visibility: public -/
 def uri.encode_uuri
   (value : up_core.uri.UUri) (out : Slice Std.U8) :
@@ -3648,7 +6769,7 @@ def uri.encode_uuri
       | some written => ok (core.result.Result.Ok written, out1)
 
 /-- [up_wire_protobuf_core::codec::{impl up_core::wire::WireCodec<up_core::uri::UUri> for up_wire_protobuf_core::codec::ProtobufUUriCodec}::encode]:
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 363:4-371:5
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 369:4-377:5
     Visibility: public -/
 def codec.ProtobufUUriCodec.Insts.Up_coreWireWireCodecUUri.encode
   (self : codec.ProtobufUUriCodec) (msg : up_core.uri.UUri)
@@ -3669,14 +6790,14 @@ def codec.ProtobufUUriCodec.Insts.Up_coreWireWireCodecUUri.encode
     ok (core.result.Result.Err uc, out)
 
 /-- [up_wire_protobuf_core::codec::{impl up_core::wire::WireCodec<up_core::uri::UUri> for up_wire_protobuf_core::codec::ProtobufUUriCodec}::wire_format]:
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 359:4-361:5
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 365:4-367:5
     Visibility: public -/
 def codec.ProtobufUUriCodec.Insts.Up_coreWireWireCodecUUri.wire_format
   (self : codec.ProtobufUUriCodec) : Result up_core.frame.WireFormatId := do
   ok codec.PROTOBUF_WIRE_FORMAT_ID
 
 /-- Trait implementation: [up_wire_protobuf_core::codec::{impl up_core::wire::WireCodec<up_core::uri::UUri> for up_wire_protobuf_core::codec::ProtobufUUriCodec}]
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 356:0-382:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 362:0-388:1 -/
 @[reducible]
 def codec.ProtobufUUriCodec.Insts.Up_coreWireWireCodecUUri :
   up_core.wire.WireCodec codec.ProtobufUUriCodec up_core.uri.UUri := {
@@ -3685,6 +6806,635 @@ def codec.ProtobufUUriCodec.Insts.Up_coreWireWireCodecUUri :
   encode := codec.ProtobufUUriCodec.Insts.Up_coreWireWireCodecUUri.encode
   decode_into :=
     codec.ProtobufUUriCodec.Insts.Up_coreWireWireCodecUUri.decode_into
+}
+
+/-- [up_wire_protobuf_core::codec::{impl core::clone::Clone for up_wire_protobuf_core::codec::ProtobufAttributesCodec<TOKEN_CAP, TRACE_CAP>}::clone]:
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 424:15-424:20
+    Visibility: public -/
+def codec.ProtobufAttributesCodec.Insts.CoreCloneClone.clone
+  {TOKEN_CAP : Std.Usize} {TRACE_CAP : Std.Usize}
+  (self : codec.ProtobufAttributesCodec TOKEN_CAP TRACE_CAP) :
+  Result (codec.ProtobufAttributesCodec TOKEN_CAP TRACE_CAP)
+  := do
+  ok self
+
+/-- Trait implementation: [up_wire_protobuf_core::codec::{impl core::clone::Clone for up_wire_protobuf_core::codec::ProtobufAttributesCodec<TOKEN_CAP, TRACE_CAP>}]
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 424:15-424:20 -/
+@[reducible]
+def codec.ProtobufAttributesCodec.Insts.CoreCloneClone (TOKEN_CAP : Std.Usize)
+  (TRACE_CAP : Std.Usize) : core.clone.Clone (codec.ProtobufAttributesCodec
+  TOKEN_CAP TRACE_CAP) := {
+  clone := codec.ProtobufAttributesCodec.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [up_wire_protobuf_core::codec::{impl core::marker::Copy for up_wire_protobuf_core::codec::ProtobufAttributesCodec<TOKEN_CAP, TRACE_CAP>}]
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 424:9-424:13 -/
+@[reducible]
+def codec.ProtobufAttributesCodec.Insts.CoreMarkerCopy (TOKEN_CAP : Std.Usize)
+  (TRACE_CAP : Std.Usize) : core.marker.Copy (codec.ProtobufAttributesCodec
+  TOKEN_CAP TRACE_CAP) := {
+  cloneInst := codec.ProtobufAttributesCodec.Insts.CoreCloneClone TOKEN_CAP
+    TRACE_CAP
+}
+
+/-- [up_wire_protobuf_core::codec::{up_wire_protobuf_core::codec::ProtobufAttributesCodec<TOKEN_CAP, TRACE_CAP>}::new]:
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 438:4-440:5
+    Visibility: public -/
+def codec.ProtobufAttributesCodec.impl.new
+  (TOKEN_CAP : Std.Usize) (TRACE_CAP : Std.Usize)
+  (descriptor : uri.UriDescriptor) :
+  Result (codec.ProtobufAttributesCodec TOKEN_CAP TRACE_CAP)
+  := do
+  ok { descriptor }
+
+/-- [up_wire_protobuf_core::codec::{up_wire_protobuf_core::codec::ProtobufAttributesCodec<TOKEN_CAP, TRACE_CAP>}::CURRENT]
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 432:4-432:64
+    Visibility: public -/
+@[global_simps, irreducible]
+def codec.ProtobufAttributesCodec.impl.CURRENT (TOKEN_CAP : Std.Usize)
+  (TRACE_CAP : Std.Usize)
+  : Result (codec.ProtobufAttributesCodec TOKEN_CAP TRACE_CAP) :=
+  codec.ProtobufAttributesCodec.impl.new TOKEN_CAP TRACE_CAP
+    uri.UriDescriptor.Current
+
+/-- [up_wire_protobuf_core::codec::{up_wire_protobuf_core::codec::ProtobufAttributesCodec<TOKEN_CAP, TRACE_CAP>}::PACKED_ADAPTER]
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 435:4-435:77
+    Visibility: public -/
+@[global_simps, irreducible]
+def codec.ProtobufAttributesCodec.impl.PACKED_ADAPTER (TOKEN_CAP : Std.Usize)
+  (TRACE_CAP : Std.Usize)
+  : Result (codec.ProtobufAttributesCodec TOKEN_CAP TRACE_CAP) :=
+  codec.ProtobufAttributesCodec.impl.new TOKEN_CAP TRACE_CAP
+    uri.UriDescriptor.PackedAdapter
+
+/-- [up_wire_protobuf_core::codec::{up_wire_protobuf_core::codec::ProtobufAttributesCodec<TOKEN_CAP, TRACE_CAP>}::descriptor]:
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 443:4-445:5
+    Visibility: public -/
+def codec.ProtobufAttributesCodec.impl.descriptor
+  {TOKEN_CAP : Std.Usize} {TRACE_CAP : Std.Usize}
+  (self : codec.ProtobufAttributesCodec TOKEN_CAP TRACE_CAP) :
+  Result uri.UriDescriptor
+  := do
+  ok self.descriptor
+
+/-- [up_wire_protobuf_core::codec::{impl core::cmp::PartialEq<up_wire_protobuf_core::codec::ProtobufAttributesCodec<TOKEN_CAP, TRACE_CAP>> for up_wire_protobuf_core::codec::ProtobufAttributesCodec<TOKEN_CAP, TRACE_CAP>}::eq]:
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 451:4-453:5
+    Visibility: public -/
+def
+  codec.ProtobufAttributesCodec.Insts.CoreCmpPartialEqProtobufAttributesCodec.eq
+  {TOKEN_CAP : Std.Usize} {TRACE_CAP : Std.Usize}
+  (self : codec.ProtobufAttributesCodec TOKEN_CAP TRACE_CAP)
+  (other : codec.ProtobufAttributesCodec TOKEN_CAP TRACE_CAP) :
+  Result Bool
+  := do
+  uri.UriDescriptor.Insts.CoreCmpPartialEqUriDescriptor.eq self.descriptor
+    other.descriptor
+
+/-- Trait implementation: [up_wire_protobuf_core::codec::{impl core::cmp::PartialEq<up_wire_protobuf_core::codec::ProtobufAttributesCodec<TOKEN_CAP, TRACE_CAP>> for up_wire_protobuf_core::codec::ProtobufAttributesCodec<TOKEN_CAP, TRACE_CAP>}]
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 448:0-454:1 -/
+@[reducible]
+impl_def
+  codec.ProtobufAttributesCodec.Insts.CoreCmpPartialEqProtobufAttributesCodec
+  (TOKEN_CAP : Std.Usize) (TRACE_CAP : Std.Usize) : core.cmp.PartialEq
+  (codec.ProtobufAttributesCodec TOKEN_CAP TRACE_CAP)
+  (codec.ProtobufAttributesCodec TOKEN_CAP TRACE_CAP) := {
+  eq :=
+    codec.ProtobufAttributesCodec.Insts.CoreCmpPartialEqProtobufAttributesCodec.eq
+  ne := core.cmp.PartialEq.ne.trait_default
+    (codec.ProtobufAttributesCodec.Insts.CoreCmpPartialEqProtobufAttributesCodec
+    TOKEN_CAP TRACE_CAP)
+}
+
+/-- Trait implementation: [up_wire_protobuf_core::codec::{impl core::cmp::Eq for up_wire_protobuf_core::codec::ProtobufAttributesCodec<TOKEN_CAP, TRACE_CAP>}]
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 456:0-459:1 -/
+@[reducible]
+def codec.ProtobufAttributesCodec.Insts.CoreCmpEq (TOKEN_CAP : Std.Usize)
+  (TRACE_CAP : Std.Usize) : core.cmp.Eq (codec.ProtobufAttributesCodec
+  TOKEN_CAP TRACE_CAP) := {
+  partialEqInst :=
+    codec.ProtobufAttributesCodec.Insts.CoreCmpPartialEqProtobufAttributesCodec
+    TOKEN_CAP TRACE_CAP
+}
+
+/-- [up_wire_protobuf_core::codec::{impl up_core::wire::WireCodec<up_core::attributes::owned::UAttributes<TOKEN_CAP, TRACE_CAP>> for up_wire_protobuf_core::codec::ProtobufAttributesCodec<TOKEN_CAP, TRACE_CAP>}::decode_into]:
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 497:4-503:5
+    Visibility: public -/
+def
+  codec.ProtobufAttributesCodec.Insts.Up_coreWireWireCodecUAttributes.decode_into
+  {TOKEN_CAP : Std.Usize} {TRACE_CAP : Std.Usize}
+  (self : codec.ProtobufAttributesCodec TOKEN_CAP TRACE_CAP)
+  (bytes : Slice Std.U8)
+  (out : up_core.attributes.owned.UAttributes TOKEN_CAP TRACE_CAP) :
+  Result ((core.result.Result Unit up_core.status.UStatusCode) ×
+    (up_core.attributes.owned.UAttributes TOKEN_CAP TRACE_CAP))
+  := do
+  attributes.decode_uattributes_into self.descriptor bytes out
+
+/-- [up_wire_protobuf_core::codec::{impl up_core::wire::WireCodec<up_core::attributes::owned::UAttributes<TOKEN_CAP, TRACE_CAP>> for up_wire_protobuf_core::codec::ProtobufAttributesCodec<TOKEN_CAP, TRACE_CAP>}::encode]:
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 480:4-495:5
+    Visibility: public -/
+def codec.ProtobufAttributesCodec.Insts.Up_coreWireWireCodecUAttributes.encode
+  {TOKEN_CAP : Std.Usize} {TRACE_CAP : Std.Usize}
+  (self : codec.ProtobufAttributesCodec TOKEN_CAP TRACE_CAP)
+  (msg : up_core.attributes.owned.UAttributes TOKEN_CAP TRACE_CAP)
+  (out : Slice Std.U8) :
+  Result ((core.result.Result Std.Usize up_core.status.UStatusCode) × (Slice
+    Std.U8))
+  := do
+  match self.descriptor with
+  | uri.UriDescriptor.Current =>
+    let view ←
+      up_core.attributes.owned.UAttributes.impl.as_attributes_ref msg
+    let (r, out1) ← attributes.encode_uattributes view out
+    match r with
+    | core.result.Result.Ok written => ok (core.result.Result.Ok written, out1)
+    | core.result.Result.Err error =>
+      let uc ← message.EncodeError.impl.to_status_code error
+      ok (core.result.Result.Err uc, out1)
+  | uri.UriDescriptor.PackedAdapter =>
+    let uc ← up_core.status.UStatusCode.impl.UNIMPLEMENTED
+    ok (core.result.Result.Err uc, out)
+
+/-- [up_wire_protobuf_core::codec::{impl up_core::wire::WireCodec<up_core::attributes::owned::UAttributes<TOKEN_CAP, TRACE_CAP>> for up_wire_protobuf_core::codec::ProtobufAttributesCodec<TOKEN_CAP, TRACE_CAP>}::wire_format]:
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 476:4-478:5
+    Visibility: public -/
+def
+  codec.ProtobufAttributesCodec.Insts.Up_coreWireWireCodecUAttributes.wire_format
+  {TOKEN_CAP : Std.Usize} {TRACE_CAP : Std.Usize}
+  (self : codec.ProtobufAttributesCodec TOKEN_CAP TRACE_CAP) :
+  Result up_core.frame.WireFormatId
+  := do
+  ok codec.PROTOBUF_WIRE_FORMAT_ID
+
+/-- Trait implementation: [up_wire_protobuf_core::codec::{impl up_core::wire::WireCodec<up_core::attributes::owned::UAttributes<TOKEN_CAP, TRACE_CAP>> for up_wire_protobuf_core::codec::ProtobufAttributesCodec<TOKEN_CAP, TRACE_CAP>}]
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 471:0-504:1 -/
+@[reducible]
+def codec.ProtobufAttributesCodec.Insts.Up_coreWireWireCodecUAttributes
+  (TOKEN_CAP : Std.Usize) (TRACE_CAP : Std.Usize) : up_core.wire.WireCodec
+  (codec.ProtobufAttributesCodec TOKEN_CAP TRACE_CAP)
+  (up_core.attributes.owned.UAttributes TOKEN_CAP TRACE_CAP) := {
+  wire_format :=
+    codec.ProtobufAttributesCodec.Insts.Up_coreWireWireCodecUAttributes.wire_format
+  encode :=
+    codec.ProtobufAttributesCodec.Insts.Up_coreWireWireCodecUAttributes.encode
+  decode_into :=
+    codec.ProtobufAttributesCodec.Insts.Up_coreWireWireCodecUAttributes.decode_into
+}
+
+/-- [up_wire_protobuf_core::codec::{up_wire_protobuf_core::codec::OwnedMessage<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>}::empty]:
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 534:4-541:5
+    Visibility: public -/
+def codec.OwnedMessage.impl.empty
+  (TOKEN_CAP : Std.Usize) (TRACE_CAP : Std.Usize) (PAYLOAD_CAP : Std.Usize) :
+  Result (codec.OwnedMessage TOKEN_CAP TRACE_CAP PAYLOAD_CAP)
+  := do
+  let a := Array.repeat PAYLOAD_CAP 0#u8
+  let u ← up_core.attributes.owned.UAttributes.impl.EMPTY TOKEN_CAP TRACE_CAP
+  ok
+    {
+      attributes := u,
+      payload_buf := a,
+      payload_len := 0#usize,
+      has_payload := false
+    }
+
+/-- [up_wire_protobuf_core::codec::{up_wire_protobuf_core::codec::OwnedMessage<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>}::EMPTY]
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 531:4-531:42
+    Visibility: public -/
+@[global_simps, irreducible]
+def codec.OwnedMessage.impl.EMPTY (TOKEN_CAP : Std.Usize) (TRACE_CAP :
+  Std.Usize) (PAYLOAD_CAP : Std.Usize)
+  : Result (codec.OwnedMessage TOKEN_CAP TRACE_CAP PAYLOAD_CAP) :=
+  codec.OwnedMessage.impl.empty TOKEN_CAP TRACE_CAP PAYLOAD_CAP
+
+/-- [up_wire_protobuf_core::codec::{up_wire_protobuf_core::codec::OwnedMessage<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>}::attributes]:
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 544:4-546:5
+    Visibility: public -/
+def codec.OwnedMessage.impl.attributes
+  {TOKEN_CAP : Std.Usize} {TRACE_CAP : Std.Usize} {PAYLOAD_CAP : Std.Usize}
+  (self : codec.OwnedMessage TOKEN_CAP TRACE_CAP PAYLOAD_CAP) :
+  Result (up_core.attributes.owned.UAttributes TOKEN_CAP TRACE_CAP)
+  := do
+  ok self.attributes
+
+/-- [up_wire_protobuf_core::codec::{up_wire_protobuf_core::codec::OwnedMessage<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>}::payload]:
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 550:4-555:5
+    Visibility: public -/
+def codec.OwnedMessage.impl.payload
+  {TOKEN_CAP : Std.Usize} {TRACE_CAP : Std.Usize} {PAYLOAD_CAP : Std.Usize}
+  (self : codec.OwnedMessage TOKEN_CAP TRACE_CAP PAYLOAD_CAP) :
+  Result (Option (Slice Std.U8))
+  := do
+  if self.has_payload
+  then
+    let s ← lift (Array.to_slice self.payload_buf)
+    core.slice.Slice.get (core.slice.index.SliceIndexRangeToUsizeSlice Std.U8)
+      s { «end» := self.payload_len }
+  else ok none
+
+/-- [up_wire_protobuf_core::codec::{up_wire_protobuf_core::codec::OwnedMessage<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>}::as_umessage]:
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 558:4-563:5
+    Visibility: public -/
+def codec.OwnedMessage.impl.as_umessage
+  {TOKEN_CAP : Std.Usize} {TRACE_CAP : Std.Usize} {PAYLOAD_CAP : Std.Usize}
+  (self : codec.OwnedMessage TOKEN_CAP TRACE_CAP PAYLOAD_CAP) :
+  Result up_core.attributes.header.UMessage
+  := do
+  let ur ←
+    up_core.attributes.owned.UAttributes.impl.as_attributes_ref self.attributes
+  let o ← codec.OwnedMessage.impl.payload self
+  ok { attributes := (some ur), payload := o }
+
+/-- [up_wire_protobuf_core::codec::{up_wire_protobuf_core::codec::OwnedMessage<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>}::copy_from_umessage]:
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 577:4-603:5
+    Visibility: public -/
+def codec.OwnedMessage.impl.copy_from_umessage
+  {TOKEN_CAP : Std.Usize} {TRACE_CAP : Std.Usize} {PAYLOAD_CAP : Std.Usize}
+  (self : codec.OwnedMessage TOKEN_CAP TRACE_CAP PAYLOAD_CAP)
+  (msg : up_core.attributes.header.UMessage) :
+  Result ((core.result.Result Unit up_core.status.UStatusCode) ×
+    (codec.OwnedMessage TOKEN_CAP TRACE_CAP PAYLOAD_CAP))
+  := do
+  match msg.payload with
+  | none =>
+    let empty ← up_core.attributes.header.UAttributesRef.impl.empty
+    match msg.attributes with
+    | none =>
+      let (r, u) ←
+        up_core.attributes.owned.UAttributes.impl.copy_from_raw_ref
+          self.attributes empty
+      match r with
+      | core.result.Result.Ok _ =>
+        ok (core.result.Result.Ok (),
+          {
+            self
+              with
+              attributes := u, payload_len := 0#usize, has_payload := false
+          })
+      | core.result.Result.Err error =>
+        let uc ←
+          up_core.attributes.UAttributesError.impl.to_status_code error
+        ok (core.result.Result.Err uc, { self with attributes := u })
+    | some ur =>
+      let (r, u) ←
+        up_core.attributes.owned.UAttributes.impl.copy_from_raw_ref
+          self.attributes ur
+      match r with
+      | core.result.Result.Ok _ =>
+        ok (core.result.Result.Ok (),
+          {
+            self
+              with
+              attributes := u, payload_len := 0#usize, has_payload := false
+          })
+      | core.result.Result.Err error =>
+        let uc ←
+          up_core.attributes.UAttributesError.impl.to_status_code error
+        ok (core.result.Result.Err uc, { self with attributes := u })
+  | some bytes =>
+    let i := Slice.len bytes
+    if i > PAYLOAD_CAP
+    then
+      let uc ← up_core.status.UStatusCode.impl.RESOURCE_EXHAUSTED
+      ok (core.result.Result.Err uc, self)
+    else
+      let empty ← up_core.attributes.header.UAttributesRef.impl.empty
+      match msg.attributes with
+      | none =>
+        let (r, u) ←
+          up_core.attributes.owned.UAttributes.impl.copy_from_raw_ref
+            self.attributes empty
+        match r with
+        | core.result.Result.Ok _ =>
+          let (s, to_slice_mut_back) ←
+            lift (Array.to_slice_mut self.payload_buf)
+          let (o, s1) ← message.put_bytes s 0#usize bytes
+          let b := core.option.Option.is_none o
+          if b
+          then
+            let uc ← up_core.status.UStatusCode.impl.RESOURCE_EXHAUSTED
+            let a := to_slice_mut_back s1
+            ok (core.result.Result.Err uc,
+              { self with attributes := u, payload_buf := a })
+          else
+            let i1 := Slice.len bytes
+            let a := to_slice_mut_back s1
+            ok (core.result.Result.Ok (),
+              {
+                attributes := u,
+                payload_buf := a,
+                payload_len := i1,
+                has_payload := true
+              })
+        | core.result.Result.Err error =>
+          let uc ←
+            up_core.attributes.UAttributesError.impl.to_status_code error
+          ok (core.result.Result.Err uc, { self with attributes := u })
+      | some ur =>
+        let (r, u) ←
+          up_core.attributes.owned.UAttributes.impl.copy_from_raw_ref
+            self.attributes ur
+        match r with
+        | core.result.Result.Ok _ =>
+          let (s, to_slice_mut_back) ←
+            lift (Array.to_slice_mut self.payload_buf)
+          let (o, s1) ← message.put_bytes s 0#usize bytes
+          let b := core.option.Option.is_none o
+          if b
+          then
+            let uc ← up_core.status.UStatusCode.impl.RESOURCE_EXHAUSTED
+            let a := to_slice_mut_back s1
+            ok (core.result.Result.Err uc,
+              { self with attributes := u, payload_buf := a })
+          else
+            let i1 := Slice.len bytes
+            let a := to_slice_mut_back s1
+            ok (core.result.Result.Ok (),
+              {
+                attributes := u,
+                payload_buf := a,
+                payload_len := i1,
+                has_payload := true
+              })
+        | core.result.Result.Err error =>
+          let uc ←
+            up_core.attributes.UAttributesError.impl.to_status_code error
+          ok (core.result.Result.Err uc, { self with attributes := u })
+
+/-- [up_wire_protobuf_core::codec::{impl core::cmp::PartialEq<up_wire_protobuf_core::codec::OwnedMessage<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>> for up_wire_protobuf_core::codec::OwnedMessage<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>}::eq]:
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 609:4-614:5
+    Visibility: public -/
+def codec.OwnedMessage.Insts.CoreCmpPartialEqOwnedMessage.eq
+  {TOKEN_CAP : Std.Usize} {TRACE_CAP : Std.Usize} {PAYLOAD_CAP : Std.Usize}
+  (self : codec.OwnedMessage TOKEN_CAP TRACE_CAP PAYLOAD_CAP)
+  (other : codec.OwnedMessage TOKEN_CAP TRACE_CAP PAYLOAD_CAP) :
+  Result Bool
+  := do
+  let ur ←
+    up_core.attributes.owned.UAttributes.impl.as_attributes_ref self.attributes
+  let ur1 ←
+    up_core.attributes.owned.UAttributes.impl.as_attributes_ref
+      other.attributes
+  let b ← attributes.attributes_ref_eq ur ur1
+  if b
+  then
+    let o ← codec.OwnedMessage.impl.payload self
+    let o1 ← codec.OwnedMessage.impl.payload other
+    status.opt_bytes_eq o o1
+  else ok false
+
+/-- Trait implementation: [up_wire_protobuf_core::codec::{impl core::cmp::PartialEq<up_wire_protobuf_core::codec::OwnedMessage<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>> for up_wire_protobuf_core::codec::OwnedMessage<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>}]
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 606:0-615:1 -/
+@[reducible]
+impl_def codec.OwnedMessage.Insts.CoreCmpPartialEqOwnedMessage (TOKEN_CAP :
+  Std.Usize) (TRACE_CAP : Std.Usize) (PAYLOAD_CAP : Std.Usize) :
+  core.cmp.PartialEq (codec.OwnedMessage TOKEN_CAP TRACE_CAP PAYLOAD_CAP)
+  (codec.OwnedMessage TOKEN_CAP TRACE_CAP PAYLOAD_CAP) := {
+  eq := codec.OwnedMessage.Insts.CoreCmpPartialEqOwnedMessage.eq
+  ne := core.cmp.PartialEq.ne.trait_default
+    (codec.OwnedMessage.Insts.CoreCmpPartialEqOwnedMessage TOKEN_CAP TRACE_CAP
+    PAYLOAD_CAP)
+}
+
+/-- Trait implementation: [up_wire_protobuf_core::codec::{impl core::cmp::Eq for up_wire_protobuf_core::codec::OwnedMessage<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>}]
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 617:0-620:1 -/
+@[reducible]
+def codec.OwnedMessage.Insts.CoreCmpEq (TOKEN_CAP : Std.Usize) (TRACE_CAP :
+  Std.Usize) (PAYLOAD_CAP : Std.Usize) : core.cmp.Eq (codec.OwnedMessage
+  TOKEN_CAP TRACE_CAP PAYLOAD_CAP) := {
+  partialEqInst := codec.OwnedMessage.Insts.CoreCmpPartialEqOwnedMessage
+    TOKEN_CAP TRACE_CAP PAYLOAD_CAP
+}
+
+/-- [up_wire_protobuf_core::codec::{impl core::clone::Clone for up_wire_protobuf_core::codec::ProtobufMessageCodec<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>}::clone]:
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 670:15-670:20
+    Visibility: public -/
+def codec.ProtobufMessageCodec.Insts.CoreCloneClone.clone
+  {TOKEN_CAP : Std.Usize} {TRACE_CAP : Std.Usize} {PAYLOAD_CAP : Std.Usize}
+  (self : codec.ProtobufMessageCodec TOKEN_CAP TRACE_CAP PAYLOAD_CAP) :
+  Result (codec.ProtobufMessageCodec TOKEN_CAP TRACE_CAP PAYLOAD_CAP)
+  := do
+  ok self
+
+/-- Trait implementation: [up_wire_protobuf_core::codec::{impl core::clone::Clone for up_wire_protobuf_core::codec::ProtobufMessageCodec<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>}]
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 670:15-670:20 -/
+@[reducible]
+def codec.ProtobufMessageCodec.Insts.CoreCloneClone (TOKEN_CAP : Std.Usize)
+  (TRACE_CAP : Std.Usize) (PAYLOAD_CAP : Std.Usize) : core.clone.Clone
+  (codec.ProtobufMessageCodec TOKEN_CAP TRACE_CAP PAYLOAD_CAP) := {
+  clone := codec.ProtobufMessageCodec.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [up_wire_protobuf_core::codec::{impl core::marker::Copy for up_wire_protobuf_core::codec::ProtobufMessageCodec<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>}]
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 670:9-670:13 -/
+@[reducible]
+def codec.ProtobufMessageCodec.Insts.CoreMarkerCopy (TOKEN_CAP : Std.Usize)
+  (TRACE_CAP : Std.Usize) (PAYLOAD_CAP : Std.Usize) : core.marker.Copy
+  (codec.ProtobufMessageCodec TOKEN_CAP TRACE_CAP PAYLOAD_CAP) := {
+  cloneInst := codec.ProtobufMessageCodec.Insts.CoreCloneClone TOKEN_CAP
+    TRACE_CAP PAYLOAD_CAP
+}
+
+/-- [up_wire_protobuf_core::codec::{up_wire_protobuf_core::codec::ProtobufMessageCodec<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>}::new]:
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 690:4-692:5
+    Visibility: public -/
+def codec.ProtobufMessageCodec.impl.new
+  (TOKEN_CAP : Std.Usize) (TRACE_CAP : Std.Usize) (PAYLOAD_CAP : Std.Usize)
+  (descriptor : uri.UriDescriptor) :
+  Result (codec.ProtobufMessageCodec TOKEN_CAP TRACE_CAP PAYLOAD_CAP)
+  := do
+  ok { descriptor }
+
+/-- [up_wire_protobuf_core::codec::{up_wire_protobuf_core::codec::ProtobufMessageCodec<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>}::CURRENT]
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 684:4-684:64
+    Visibility: public -/
+@[global_simps, irreducible]
+def codec.ProtobufMessageCodec.impl.CURRENT (TOKEN_CAP : Std.Usize) (TRACE_CAP
+  : Std.Usize) (PAYLOAD_CAP : Std.Usize)
+  : Result (codec.ProtobufMessageCodec TOKEN_CAP TRACE_CAP PAYLOAD_CAP) :=
+  codec.ProtobufMessageCodec.impl.new TOKEN_CAP TRACE_CAP PAYLOAD_CAP
+    uri.UriDescriptor.Current
+
+/-- [up_wire_protobuf_core::codec::{up_wire_protobuf_core::codec::ProtobufMessageCodec<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>}::PACKED_ADAPTER]
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 687:4-687:77
+    Visibility: public -/
+@[global_simps, irreducible]
+def codec.ProtobufMessageCodec.impl.PACKED_ADAPTER (TOKEN_CAP : Std.Usize)
+  (TRACE_CAP : Std.Usize) (PAYLOAD_CAP : Std.Usize)
+  : Result (codec.ProtobufMessageCodec TOKEN_CAP TRACE_CAP PAYLOAD_CAP) :=
+  codec.ProtobufMessageCodec.impl.new TOKEN_CAP TRACE_CAP PAYLOAD_CAP
+    uri.UriDescriptor.PackedAdapter
+
+/-- [up_wire_protobuf_core::codec::{up_wire_protobuf_core::codec::ProtobufMessageCodec<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>}::descriptor]:
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 695:4-697:5
+    Visibility: public -/
+def codec.ProtobufMessageCodec.impl.descriptor
+  {TOKEN_CAP : Std.Usize} {TRACE_CAP : Std.Usize} {PAYLOAD_CAP : Std.Usize}
+  (self : codec.ProtobufMessageCodec TOKEN_CAP TRACE_CAP PAYLOAD_CAP) :
+  Result uri.UriDescriptor
+  := do
+  ok self.descriptor
+
+/-- [up_wire_protobuf_core::codec::{impl core::cmp::PartialEq<up_wire_protobuf_core::codec::ProtobufMessageCodec<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>> for up_wire_protobuf_core::codec::ProtobufMessageCodec<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>}::eq]:
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 703:4-705:5
+    Visibility: public -/
+def codec.ProtobufMessageCodec.Insts.CoreCmpPartialEqProtobufMessageCodec.eq
+  {TOKEN_CAP : Std.Usize} {TRACE_CAP : Std.Usize} {PAYLOAD_CAP : Std.Usize}
+  (self : codec.ProtobufMessageCodec TOKEN_CAP TRACE_CAP PAYLOAD_CAP)
+  (other : codec.ProtobufMessageCodec TOKEN_CAP TRACE_CAP PAYLOAD_CAP) :
+  Result Bool
+  := do
+  uri.UriDescriptor.Insts.CoreCmpPartialEqUriDescriptor.eq self.descriptor
+    other.descriptor
+
+/-- Trait implementation: [up_wire_protobuf_core::codec::{impl core::cmp::PartialEq<up_wire_protobuf_core::codec::ProtobufMessageCodec<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>> for up_wire_protobuf_core::codec::ProtobufMessageCodec<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>}]
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 700:0-706:1 -/
+@[reducible]
+impl_def codec.ProtobufMessageCodec.Insts.CoreCmpPartialEqProtobufMessageCodec
+  (TOKEN_CAP : Std.Usize) (TRACE_CAP : Std.Usize) (PAYLOAD_CAP : Std.Usize) :
+  core.cmp.PartialEq (codec.ProtobufMessageCodec TOKEN_CAP TRACE_CAP
+  PAYLOAD_CAP) (codec.ProtobufMessageCodec TOKEN_CAP TRACE_CAP PAYLOAD_CAP)
+  := {
+  eq :=
+    codec.ProtobufMessageCodec.Insts.CoreCmpPartialEqProtobufMessageCodec.eq
+  ne := core.cmp.PartialEq.ne.trait_default
+    (codec.ProtobufMessageCodec.Insts.CoreCmpPartialEqProtobufMessageCodec
+    TOKEN_CAP TRACE_CAP PAYLOAD_CAP)
+}
+
+/-- Trait implementation: [up_wire_protobuf_core::codec::{impl core::cmp::Eq for up_wire_protobuf_core::codec::ProtobufMessageCodec<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>}]
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 708:0-711:1 -/
+@[reducible]
+def codec.ProtobufMessageCodec.Insts.CoreCmpEq (TOKEN_CAP : Std.Usize)
+  (TRACE_CAP : Std.Usize) (PAYLOAD_CAP : Std.Usize) : core.cmp.Eq
+  (codec.ProtobufMessageCodec TOKEN_CAP TRACE_CAP PAYLOAD_CAP) := {
+  partialEqInst :=
+    codec.ProtobufMessageCodec.Insts.CoreCmpPartialEqProtobufMessageCodec
+    TOKEN_CAP TRACE_CAP PAYLOAD_CAP
+}
+
+/-- [up_wire_protobuf_core::codec::{impl up_core::wire::WireCodec<up_wire_protobuf_core::codec::OwnedMessage<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>> for up_wire_protobuf_core::codec::ProtobufMessageCodec<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>}::decode_into]:
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 749:4-784:5
+    Visibility: public -/
+def
+  codec.ProtobufMessageCodec.Insts.Up_coreWireWireCodecOwnedMessage.decode_into
+  {TOKEN_CAP : Std.Usize} {TRACE_CAP : Std.Usize} {PAYLOAD_CAP : Std.Usize}
+  (self : codec.ProtobufMessageCodec TOKEN_CAP TRACE_CAP PAYLOAD_CAP)
+  (bytes : Slice Std.U8)
+  (out : codec.OwnedMessage TOKEN_CAP TRACE_CAP PAYLOAD_CAP) :
+  Result ((core.result.Result Unit up_core.status.UStatusCode) ×
+    (codec.OwnedMessage TOKEN_CAP TRACE_CAP PAYLOAD_CAP))
+  := do
+  let (r, acc) ←
+    attributes.read_message_fields self.descriptor
+      attributes.AttrFields.impl.EMPTY bytes
+  match r with
+  | core.result.Result.Ok span =>
+    let r1 ← attributes.resolve_span bytes span
+    match r1 with
+    | core.result.Result.Ok slice =>
+      match slice with
+      | none =>
+        let (r2, u) ←
+          attributes.finalize_into_owned_attributes self.descriptor bytes acc
+            out.attributes
+        match r2 with
+        | core.result.Result.Ok _ =>
+          ok (core.result.Result.Ok (),
+            {
+              out
+                with
+                attributes := u, payload_len := 0#usize, has_payload := false
+            })
+        | core.result.Result.Err _ => ok (r2, { out with attributes := u })
+      | some p =>
+        let i := Slice.len p
+        if i > PAYLOAD_CAP
+        then
+          let uc ← up_core.status.UStatusCode.impl.RESOURCE_EXHAUSTED
+          ok (core.result.Result.Err uc, out)
+        else
+          let (r2, u) ←
+            attributes.finalize_into_owned_attributes self.descriptor bytes acc
+              out.attributes
+          match r2 with
+          | core.result.Result.Ok _ =>
+            let (s, to_slice_mut_back) ←
+              lift (Array.to_slice_mut out.payload_buf)
+            let (o, s1) ← message.put_bytes s 0#usize p
+            let b := core.option.Option.is_none o
+            if b
+            then
+              let uc ← up_core.status.UStatusCode.impl.RESOURCE_EXHAUSTED
+              let a := to_slice_mut_back s1
+              ok (core.result.Result.Err uc,
+                { out with attributes := u, payload_buf := a })
+            else
+              let i1 := Slice.len p
+              let a := to_slice_mut_back s1
+              ok (core.result.Result.Ok (),
+                {
+                  attributes := u,
+                  payload_buf := a,
+                  payload_len := i1,
+                  has_payload := true
+                })
+          | core.result.Result.Err _ => ok (r2, { out with attributes := u })
+    | core.result.Result.Err error =>
+      let uc ← message.DecodeError.impl.to_status_code error
+      ok (core.result.Result.Err uc, out)
+  | core.result.Result.Err error =>
+    let uc ← message.DecodeError.impl.to_status_code error
+    ok (core.result.Result.Err uc, out)
+
+/-- [up_wire_protobuf_core::codec::{impl up_core::wire::WireCodec<up_wire_protobuf_core::codec::OwnedMessage<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>> for up_wire_protobuf_core::codec::ProtobufMessageCodec<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>}::encode]:
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 732:4-747:5
+    Visibility: public -/
+def codec.ProtobufMessageCodec.Insts.Up_coreWireWireCodecOwnedMessage.encode
+  {TOKEN_CAP : Std.Usize} {TRACE_CAP : Std.Usize} {PAYLOAD_CAP : Std.Usize}
+  (self : codec.ProtobufMessageCodec TOKEN_CAP TRACE_CAP PAYLOAD_CAP)
+  (msg : codec.OwnedMessage TOKEN_CAP TRACE_CAP PAYLOAD_CAP)
+  (out : Slice Std.U8) :
+  Result ((core.result.Result Std.Usize up_core.status.UStatusCode) × (Slice
+    Std.U8))
+  := do
+  match self.descriptor with
+  | uri.UriDescriptor.Current =>
+    let borrowed ← codec.OwnedMessage.impl.as_umessage msg
+    let (r, out1) ← attributes.encode_umessage borrowed out
+    match r with
+    | core.result.Result.Ok written => ok (core.result.Result.Ok written, out1)
+    | core.result.Result.Err error =>
+      let uc ← message.EncodeError.impl.to_status_code error
+      ok (core.result.Result.Err uc, out1)
+  | uri.UriDescriptor.PackedAdapter =>
+    let uc ← up_core.status.UStatusCode.impl.UNIMPLEMENTED
+    ok (core.result.Result.Err uc, out)
+
+/-- [up_wire_protobuf_core::codec::{impl up_core::wire::WireCodec<up_wire_protobuf_core::codec::OwnedMessage<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>> for up_wire_protobuf_core::codec::ProtobufMessageCodec<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>}::wire_format]:
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 728:4-730:5
+    Visibility: public -/
+def
+  codec.ProtobufMessageCodec.Insts.Up_coreWireWireCodecOwnedMessage.wire_format
+  {TOKEN_CAP : Std.Usize} {TRACE_CAP : Std.Usize} {PAYLOAD_CAP : Std.Usize}
+  (self : codec.ProtobufMessageCodec TOKEN_CAP TRACE_CAP PAYLOAD_CAP) :
+  Result up_core.frame.WireFormatId
+  := do
+  ok codec.PROTOBUF_WIRE_FORMAT_ID
+
+/-- Trait implementation: [up_wire_protobuf_core::codec::{impl up_core::wire::WireCodec<up_wire_protobuf_core::codec::OwnedMessage<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>> for up_wire_protobuf_core::codec::ProtobufMessageCodec<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>}]
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 723:0-785:1 -/
+@[reducible]
+def codec.ProtobufMessageCodec.Insts.Up_coreWireWireCodecOwnedMessage
+  (TOKEN_CAP : Std.Usize) (TRACE_CAP : Std.Usize) (PAYLOAD_CAP : Std.Usize) :
+  up_core.wire.WireCodec (codec.ProtobufMessageCodec TOKEN_CAP TRACE_CAP
+  PAYLOAD_CAP) (codec.OwnedMessage TOKEN_CAP TRACE_CAP PAYLOAD_CAP) := {
+  wire_format :=
+    codec.ProtobufMessageCodec.Insts.Up_coreWireWireCodecOwnedMessage.wire_format
+  encode :=
+    codec.ProtobufMessageCodec.Insts.Up_coreWireWireCodecOwnedMessage.encode
+  decode_into :=
+    codec.ProtobufMessageCodec.Insts.Up_coreWireWireCodecOwnedMessage.decode_into
 }
 
 /-- [up_wire_protobuf_core::message::{impl core::clone::Clone for up_wire_protobuf_core::message::DecodeError}::clone]:
@@ -4031,21 +7781,6 @@ def status.DecodedStatus.impl.to_status
     else let slots1 := get_mut_back (some filled1)
          ok (none, slots1)
 
-/-- [up_wire_protobuf_core::status::opt_bytes_eq]:
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 204:0-210:1 -/
-def status.opt_bytes_eq
-  (left : Option (Slice Std.U8)) (right : Option (Slice Std.U8)) :
-  Result Bool
-  := do
-  match left with
-  | none => match right with
-            | none => ok true
-            | some _ => ok false
-  | some a =>
-    match right with
-    | none => ok false
-    | some b => message.bytes_eq a b
-
 /-- [up_wire_protobuf_core::status::details_iter_eq]: loop body 0:
     Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 218:4-237:5 -/
 @[rust_loop_body]
@@ -4350,21 +8085,21 @@ def uri.UriDescriptor.Insts.CoreCmpEq : core.cmp.Eq uri.UriDescriptor := {
 }
 
 /-- [up_wire_protobuf_core::uri::{impl core::clone::Clone for up_wire_protobuf_core::uri::UriFields}::clone]:
-    Source: 'crates/up-wire-protobuf-core/src/uri.rs', lines 269:15-269:20
+    Source: 'crates/up-wire-protobuf-core/src/uri.rs', lines 303:15-303:20
     Visibility: public -/
 def uri.UriFields.Insts.CoreCloneClone.clone
   (self : uri.UriFields) : Result uri.UriFields := do
   ok self
 
 /-- Trait implementation: [up_wire_protobuf_core::uri::{impl core::clone::Clone for up_wire_protobuf_core::uri::UriFields}]
-    Source: 'crates/up-wire-protobuf-core/src/uri.rs', lines 269:15-269:20 -/
+    Source: 'crates/up-wire-protobuf-core/src/uri.rs', lines 303:15-303:20 -/
 @[reducible]
 def uri.UriFields.Insts.CoreCloneClone : core.clone.Clone uri.UriFields := {
   clone := uri.UriFields.Insts.CoreCloneClone.clone
 }
 
 /-- Trait implementation: [up_wire_protobuf_core::uri::{impl core::marker::Copy for up_wire_protobuf_core::uri::UriFields}]
-    Source: 'crates/up-wire-protobuf-core/src/uri.rs', lines 269:9-269:13 -/
+    Source: 'crates/up-wire-protobuf-core/src/uri.rs', lines 303:9-303:13 -/
 @[reducible]
 def uri.UriFields.Insts.CoreMarkerCopy : core.marker.Copy uri.UriFields := {
   cloneInst := uri.UriFields.Insts.CoreCloneClone

@@ -73,6 +73,7 @@ def encodeErrorStatusRaw : message.EncodeError → Int32
   | .MessageTooLong => 11
   | .DetailTooLong _ => 11
   | .InvalidDetail _ reason => decodeErrorStatusRaw reason
+  | .InvalidUtf8 => 3
 
 theorem encodeerror_to_status_code_spec (e : message.EncodeError) :
     message.EncodeError.impl.to_status_code e ⦃ c => absCode c = encodeErrorStatusRaw e ⦄ := by
@@ -89,6 +90,9 @@ theorem encodeerror_to_status_code_spec (e : message.EncodeError) :
   | InvalidDetail _ reason =>
     simp only [message.EncodeError.impl.to_status_code, encodeErrorStatusRaw]
     exact decodeerror_to_status_code_spec reason
+  | InvalidUtf8 =>
+    simp only [message.EncodeError.impl.to_status_code, encodeErrorStatusRaw]
+    exact WP.spec_mono ustatuscode_invalid_argument_spec (fun _ h => h.2)
 
 /-- `skip_unknown`: the GD-1 `skipFieldValue` of the body at `start`, as an absolute offset. -/
 theorem skip_unknown_spec (field : U32) (wt : U8) (bs : Slice U8) (start : Usize)

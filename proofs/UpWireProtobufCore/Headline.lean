@@ -1,20 +1,21 @@
 -- SPDX-License-Identifier: Apache-2.0
-import UpWireProtobufCore.Uri
+import UpWireProtobufCore.MessageCodec
 
 /-!
 # Headline Refinement Theorems — `UpWireProtobufCore.Headline`
 
 Every extracted function in `UpWireProtobufCore.Funs` (and `FunsExternal`) returns successfully
 in Aeneas and meets its stated postcondition anchored directly against the live pinned
-`up-spec-lean4` `v0.12.1` (`UPProtocol.Spec.Basics.{UUID,UStatus,UUri}` and
+`up-spec-lean4` `v0.12.1` (`UPProtocol.Spec.Basics.{UUID,UStatus,UUri,UAttributes}` and
 `UPProtocol.Spec.Wires.Protobuf`). `UpWireProtobufCore.Witness` instantiates every headline
 theorem on concrete extracted arguments.
 -/
 
 open Aeneas Aeneas.Std Result
 open UPProtocol.Basics UPProtocol.Wires
-open UPProtocol.Wires.Protobuf (readVar readU64 readBlock keyValid maxField varint little takeWord)
-open UpWireProtobufCore.Messages (Agrees anyValidGD statusGD writeStatusGD Decoded)
+open UPProtocol.Wires.Protobuf (readVar readU64 readBlock keyValid maxField varint little takeWord
+  int32Bytes attributesRepresentable)
+open UpWireProtobufCore.Messages (Agrees anyValidGD statusGD writeStatusGD Decoded need)
 
 namespace UpWireProtobufCore.Headline
 
@@ -1115,7 +1116,8 @@ theorem detail_len_refines (detail : Slice U8) (index total : Usize) :
        | .Err (.DetailTooLong i) => i = index ∧ 2 ^ 31 ≤ detail.length
        | .Err (.InvalidDetail i e) => i = index ∧
            anyValidGD (absBytes detail) = .error (absErr e) ∧
-           (e ≠ .GroupDepthExceeded → Protobuf.anyValid (absBytes detail) = false)) := by
+           (e ≠ .GroupDepthExceeded → Protobuf.anyValid (absBytes detail) = false)
+       | .Err .InvalidUtf8 => False) := by
   obtain ⟨r, h, hr⟩ := ok_of_spec (detail_len_spec detail index total)
   refine ⟨r, h, ?_⟩
   cases r with
@@ -1139,6 +1141,7 @@ theorem detail_len_refines (detail : Slice U8) (index total : Usize) :
       cases hv : Protobuf.anyValid (absBytes detail)
       · rfl
       · simp [hv, guard] at hf
+    | InvalidUtf8 => exact hr
 
 /-- `status::DetailSlice::detail_len_at` on `&[&[u8]]` -/
 theorem detail_slice_detail_len_at_refines (details : Slice (Slice U8)) (index total : Usize) :
@@ -1156,7 +1159,8 @@ theorem detail_slice_detail_len_at_refines (details : Slice (Slice U8)) (index t
          | .Err (.DetailTooLong i) => i = index ∧ 2 ^ 31 ≤ detail.length
          | .Err (.InvalidDetail i e) => i = index ∧
              anyValidGD (absBytes detail) = .error (absErr e) ∧
-             (e ≠ .GroupDepthExceeded → Protobuf.anyValid (absBytes detail) = false)) := by
+             (e ≠ .GroupDepthExceeded → Protobuf.anyValid (absBytes detail) = false)
+         | .Err .InvalidUtf8 => False) := by
   unfold Shared0SliceShared1SliceU8.Insts.Up_wire_protobuf_coreStatusDetailSlice.detail_len_at
   simp only [core.slice.Slice.get, core.slice.index.Usize.get, bind_ok, Slice.getElem?_Usize_eq]
   cases hget : details.val[index.val]? with
@@ -1931,5 +1935,1455 @@ theorem protobuf_uuri_codec_decode_into_refines (c : codec.ProtobufUUriCodec)
            (∀ s, uriGD (absDesc c.descriptor) (absBytes bytes) = .ok s →
              128 < s.authorityName.toUTF8.toList.length)) :=
   ok_of_spec (protobuf_uuri_codec_decode_into_spec c bytes out)
+
+/-! ## `up-core::attributes` + `platform` + `transport` items -/
+
+/-- `up_core::platform::usize_to_u32` -/
+theorem usize_to_u32_refines (n : Usize) :
+    ∃ o, up_core.platform.usize_to_u32 n = ok o ∧
+      (o.map (·.val) = (if n.val ≤ 4294967295 then some n.val else none) ∧
+       ∀ x ∈ o, varint 10 x.val = varint 5 n.val) := by
+  obtain ⟨o, h, ho⟩ := ok_of_spec (usize_to_u32_spec n)
+  refine ⟨o, h, ho, fun x hx => ?_⟩
+  simp only [Option.mem_def] at hx; subst hx
+  split at ho
+  · rename_i hle
+    simp only [Option.map_some, Option.some.injEq] at ho
+    rw [ho]; exact varint_ten_eq_five n.val (by omega)
+  · simp at ho
+
+/-- `up_core::attributes::kind::UMessageType::to_i32` -/
+theorem umessagetype_to_i32_refines (k : up_core.attributes.kind.UMessageType) :
+    ∃ r, up_core.attributes.kind.UMessageType.impl.to_i32 k = ok r ∧
+      absI32 r = (UPProtocol.Basics.descriptor (absKind k)).1 :=
+  ok_of_spec (umessagetype_to_i32_spec k)
+
+/-- `up_core::attributes::kind::UMessageType::from_i32` -/
+theorem umessagetype_from_i32_refines (raw : I32) :
+    ∃ r, up_core.attributes.kind.UMessageType.impl.from_i32 raw = ok r ∧
+      (match r with
+       | .Ok ok_k => UPProtocol.Basics.kind? (absI32 raw) = some (absOptKind ok_k)
+       | .Err e => e = .UnknownMessageType ∧ UPProtocol.Basics.kind? (absI32 raw) = none) :=
+  ok_of_spec (umessagetype_from_i32_spec raw)
+
+/-- `up_core::status::RefusalCode::INVALID_ARGUMENT` -/
+theorem refusal_code_invalid_argument_refines :
+    ∃ c, up_core.status.RefusalCode.impl.INVALID_ARGUMENT = c ∧
+      (c.refused_code = .InvalidArgument ∧
+       (({ code := Int32.ofInt (ucodeNum c.refused_code) } : UStatus).code = 3)) :=
+  ⟨_, rfl, refusal_code_invalid_argument_spec, by rw [refusal_code_invalid_argument_spec]; decide⟩
+
+/-- `up_core::status::RefusalCode::RESOURCE_EXHAUSTED` -/
+theorem refusal_code_resource_exhausted_refines :
+    ∃ c, up_core.status.RefusalCode.impl.RESOURCE_EXHAUSTED = c ∧
+      (c.refused_code = .ResourceExhausted ∧
+       (({ code := Int32.ofInt (ucodeNum c.refused_code) } : UStatus).code = 8)) :=
+  ⟨_, rfl, refusal_code_resource_exhausted_spec, by rw [refusal_code_resource_exhausted_spec]; decide⟩
+
+/-- `up_core::status::RefusalCode::to_status_code` -/
+theorem refusal_code_to_status_code_refines (c : up_core.status.RefusalCode) :
+    ∃ s, up_core.status.RefusalCode.impl.to_status_code c = ok s ∧
+      (s.raw.val = ucodeNum c.refused_code ∧
+       (({ code := absCode s } : UStatus).code).toInt = ucodeNum c.refused_code) := by
+  obtain ⟨s, h, hs⟩ := ok_of_spec (refusal_code_to_status_code_spec c)
+  refine ⟨s, h, hs, ?_⟩
+  have := Int32.toInt_ofInt_of_le (n := s.raw.val) (by scalar_tac) (by scalar_tac)
+  simpa [absCode, hs] using this
+
+/-- `up_core::attributes::UAttributesError::refusal_code` -/
+theorem uattributes_error_refusal_code_refines (e : up_core.attributes.UAttributesError) :
+    ∃ r, up_core.attributes.UAttributesError.impl.refusal_code e = ok r ∧
+      (ucodeNum r.refused_code = (({ code := attrsErrorStatusRaw e } : UStatus).code).toInt ∧
+       (r.refused_code = .InvalidArgument ∨ r.refused_code = .ResourceExhausted)) :=
+  ok_of_spec (uattributes_error_refusal_code_spec e)
+
+/-- `up_core::attributes::UAttributesError::to_status_code` -/
+theorem uattributes_error_to_status_code_refines (e : up_core.attributes.UAttributesError) :
+    ∃ c, up_core.attributes.UAttributesError.impl.to_status_code e = ok c ∧
+      (({ code := absCode c } : UStatus).code = attrsErrorStatusRaw e) :=
+  ok_of_spec (uattributes_error_to_status_code_spec e)
+
+/-- `up_core::transport::copy_into` -/
+theorem transport_copy_into_refines (dst : Slice U8) (offset : Usize) (src : Slice U8) :
+    ∃ r, up_core.transport.copy_into dst offset src = ok r ∧
+      (if offset.val + src.val.length ≤ dst.val.length then
+        r.1 = true ∧
+        (absBytes r.2 : Bytes) =
+          (absBytes dst).take offset.val ++ absBytes src ++
+            (absBytes dst).drop (offset.val + src.val.length)
+      else r.1 = false ∧ r.2 = dst) := by
+  obtain ⟨r, h, hr⟩ := ok_of_spec (transport_copy_into_spec dst offset src)
+  refine ⟨r, h, ?_⟩
+  split at hr
+  · rename_i hle
+    simp only [hle, ↓reduceIte]
+    exact ⟨hr.1, by simp [absBytes, hr.2, List.map_append, List.map_take, List.map_drop]⟩
+  · rename_i hle; simp only [hle, ↓reduceIte]; exact hr
+
+/-- `up_core::uri::authority::AuthorityName::copy_from` -/
+theorem authority_copy_from_refines (self src : up_core.uri.AuthorityName) :
+    ∃ r, up_core.uri.authority.AuthorityName.impl.copy_from self src = ok r ∧
+      (r = src ∧ ∀ (e : up_core.uri.EntityId) (m : U8) (rid : U16) (s : UUri),
+        UUriRel { authority_field := src, entity_field := e, major_field := m, resource_field := rid } s →
+        UUriRel { authority_field := r, entity_field := e, major_field := m, resource_field := rid } s) := by
+  obtain ⟨r, h, hr⟩ := ok_of_spec (authority_copy_from_spec self src)
+  exact ⟨r, h, hr, fun _ _ _ _ hs => by rwa [hr]⟩
+
+/-- `up_core::uri::UUri::copy_from` -/
+theorem uuri_copy_from_refines (self src : up_core.uri.UUri) (s : UUri) (hs : UUriRel src s) :
+    ∃ r, up_core.uri.UUri.impl.copy_from self src = ok r ∧ (r = src ∧ UUriRel r s) := by
+  obtain ⟨r, h, hr⟩ := ok_of_spec (uuri_copy_from_spec self src)
+  exact ⟨r, h, hr, hr ▸ hs⟩
+
+/-- `up_core::attributes::owned::copy_uuri_into` -/
+theorem copy_uuri_into_refines (dst address : Option up_core.uri.UUri) (s : Option UUri)
+    (hs : match address, s with | none, none => True | some ru, some su => UUriRel ru su | _, _ => False) :
+    ∃ r, up_core.attributes.owned.copy_uuri_into dst address = ok r ∧
+      (r = address ∧ (r = none ↔ s = none) ∧
+       ∀ ru su, r = some ru → s = some su → UUriRel ru su) := by
+  obtain ⟨r, h, hr⟩ := ok_of_spec (copy_uuri_into_spec dst address)
+  subst hr
+  refine ⟨r, h, rfl, ?_, fun ru su h1 h2 => ?_⟩
+  · cases r <;> cases s <;> simp_all
+  · subst h1; subst h2; exact hs
+
+/-- `up_core::attributes::text::MAX_TEXT_LEN` -/
+theorem max_text_len_refines :
+    ∃ m, up_core.attributes.text.MAX_TEXT_LEN = m ∧
+      (m.val = 4294967295 ∧ ∀ (k : UInt8) (bs : Bytes), bs.length ≤ m.val →
+        bs.length < 2 ^ 31 → (Protobuf.block k bs).length = 1 + (varint 5 bs.length).length + bs.length) :=
+  ⟨_, rfl, max_text_len_val, fun k bs _ _ => by simp [Protobuf.block, List.length_append, List.length_cons]; omega⟩
+
+/-- `up_core::attributes::text::BoundedText::ZERO` -/
+theorem bounded_zero_refines (N : Usize) :
+    ∃ t, up_core.attributes.text.BoundedText.impl.ZERO N = t ∧
+      (t.length.val = 0 ∧ storedText t = [] ∧ Protobuf.string? (storedText t) = some "") :=
+  ⟨_, rfl, (bounded_zero_spec N).1, (bounded_zero_spec N).2, by rw [(bounded_zero_spec N).2]; decide⟩
+
+/-- `up_core::attributes::text::BoundedText::as_bytes` -/
+theorem bounded_as_bytes_refines {N : Usize} (t : up_core.attributes.text.BoundedText N) :
+    ∃ r, up_core.attributes.text.BoundedText.impl.as_bytes t = ok r ∧
+      (absBytes r = storedText t ∧ Protobuf.string? (absBytes r) = Protobuf.string? (storedText t) ∧
+       (t.length.val ≤ N.val → r.length = t.length.val)) := by
+  obtain ⟨r, h, h1, h2⟩ := ok_of_spec (bounded_as_bytes_spec t)
+  exact ⟨r, h, h1, by rw [h1], h2⟩
+
+/-- `up_core::attributes::text::BoundedText::clear` -/
+theorem bounded_clear_refines {N : Usize} (t : up_core.attributes.text.BoundedText N) :
+    ∃ r, up_core.attributes.text.BoundedText.impl.clear t = ok r ∧
+      (r.length.val = 0 ∧ storedText r = [] ∧ Protobuf.string? (storedText r) = some "" ∧
+       r.bytes = Array.repeat N 0#u8) := by
+  obtain ⟨r, h, h1, h2, h3⟩ := ok_of_spec (bounded_clear_spec t)
+  exact ⟨r, h, h1, h2, by rw [h2]; decide, h3⟩
+
+/-- `up_core::attributes::text::BoundedText::copy_from_bytes` -/
+theorem bounded_copy_from_bytes_refines {N : Usize} (t : up_core.attributes.text.BoundedText N)
+    (text : Slice U8) :
+    ∃ r, up_core.attributes.text.BoundedText.impl.copy_from_bytes t text = ok r ∧
+      (if TextFits N text then
+        r.length.val = text.length ∧ r.length.val ≤ N.val ∧ storedText r = absBytes text ∧
+        Protobuf.string? (storedText r) = Protobuf.string? (absBytes text)
+      else r = t) := by
+  obtain ⟨r, h, hr⟩ := ok_of_spec (bounded_copy_from_bytes_spec t text)
+  refine ⟨r, h, ?_⟩
+  by_cases hf : TextFits N text
+  · rw [ite_eq_left hf] at hr ⊢; exact ⟨hr.1, hr.2.1, hr.2.2, by rw [hr.2.2]⟩
+  · rw [ite_eq_right hf] at hr ⊢; exact hr
+
+/-- `up_core::attributes::text::TokenSlot::EMPTY` -/
+theorem token_slot_empty_refines (N : Usize) :
+    ∃ slot, up_core.attributes.text.TokenSlot.impl.EMPTY N = slot ∧
+      (slot.present = false ∧ slot.text.length.val = 0 ∧
+       (if slot.present then some (storedText slot.text) else none) =
+         (({} : Protobuf.DecodedAttributes).token.map (fun s => s.toUTF8.toList))) :=
+  ⟨_, rfl, (token_slot_empty_spec N).1, (token_slot_empty_spec N).2,
+    by rw [(token_slot_empty_spec N).1]; rfl⟩
+
+/-- `up_core::attributes::text::TokenSlot::as_bytes` -/
+theorem token_slot_as_bytes_refines {N : Usize} (slot : up_core.attributes.text.TokenSlot N) :
+    ∃ o, up_core.attributes.text.TokenSlot.impl.as_bytes slot = ok o ∧
+      (o.map absBytes = (if slot.present then some (storedText slot.text) else none) ∧
+       o.bind (fun bs => Protobuf.string? (absBytes bs)) =
+         if slot.present then Protobuf.string? (storedText slot.text) else none) := by
+  obtain ⟨o, h, ho⟩ := ok_of_spec (token_slot_as_bytes_spec slot)
+  refine ⟨o, h, ho, ?_⟩
+  cases hpres : slot.present <;> cases o <;> simp_all
+
+/-- `up_core::attributes::text::TokenSlot::put_into` -/
+theorem token_slot_put_into_refines {N : Usize} (slot : up_core.attributes.text.TokenSlot N)
+    (bytes : Option (Slice U8)) (hfit : ∀ s, bytes = some s → TextFits N s) :
+    ∃ r, up_core.attributes.text.TokenSlot.impl.put_into slot bytes = ok r ∧
+      ((if r.present then some (storedText r.text) else none) = bytes.map absBytes ∧
+       (r.present = true → r.text.length.val ≤ N.val) ∧
+       ∀ t : Option String, bytes.map absBytes = t.map (fun s => s.toUTF8.toList) →
+         (if r.present then some (storedText r.text) else none) =
+           (({ token := t } : Protobuf.DecodedAttributes).token.map (fun s => s.toUTF8.toList))) := by
+  obtain ⟨r, h, h1, h2⟩ := ok_of_spec (token_slot_put_into_spec slot bytes hfit)
+  exact ⟨r, h, h1, h2, fun t ht => by rw [h1, ht]⟩
+
+/-- `up_core::attributes::trace::TraceParent::as_bytes` -/
+theorem traceparent_as_bytes_refines {N : Usize} (tp : up_core.attributes.trace.TraceParent N) :
+    ∃ r, up_core.attributes.trace.TraceParent.impl.as_bytes tp = ok r ∧
+      (absBytes r = storedText tp.text ∧ Protobuf.string? (absBytes r) = Protobuf.string? (storedText tp.text) ∧
+       (tp.text.length.val ≤ N.val → r.length = tp.text.length.val)) := by
+  obtain ⟨r, h, h1, h2⟩ := ok_of_spec (traceparent_as_bytes_spec tp)
+  exact ⟨r, h, h1, by rw [h1], h2⟩
+
+/-- `up_core::attributes::trace::TraceParent::put_into` -/
+theorem traceparent_put_into_refines {N : Usize}
+    (dst : Option (up_core.attributes.trace.TraceParent N))
+    (bytes : Option (Slice U8)) (hfit : ∀ s, bytes = some s → TextFits N s) :
+    ∃ r, up_core.attributes.trace.TraceParent.impl.put_into dst bytes = ok r ∧
+      (r.map (fun tp => storedText tp.text) = bytes.map absBytes ∧
+       (∀ tp, r = some tp → tp.text.length.val ≤ N.val) ∧
+       ∀ t : Option String, bytes.map absBytes = t.map (fun s => s.toUTF8.toList) →
+         r.map (fun tp => storedText tp.text) =
+           (({ traceparent := t } : Protobuf.DecodedAttributes).traceparent.map (fun s => s.toUTF8.toList))) := by
+  obtain ⟨r, h, h1, h2⟩ := ok_of_spec (traceparent_put_into_spec dst bytes hfit)
+  exact ⟨r, h, h1, h2, fun t ht => by rw [h1, ht]⟩
+
+/-- `up_core::attributes::header::UAttributesRef::empty` -/
+theorem uattributes_ref_empty_refines :
+    ∃ r, up_core.attributes.header.UAttributesRef.impl.empty = ok r ∧
+      UAttributesRefRel r ({} : Protobuf.DecodedAttributes) :=
+  ok_of_spec uattributes_ref_empty_spec
+
+/-- `up_core::attributes::owned::text_too_long` -/
+theorem text_too_long_refines (bytes : Option (Slice U8)) (limit : Usize) :
+    ∃ b, up_core.attributes.owned.text_too_long bytes limit = ok b ∧
+      (b = decide (∃ s, bytes = some s ∧ ¬ TextFits limit s) ∧
+       ∀ s : String, bytes.map absBytes = some s.toUTF8.toList →
+         b = decide (¬ (s.toUTF8.toList.length ≤ limit.val ∧ s.toUTF8.toList.length ≤ 4294967295)) ∧
+         b = !ownedCapsFit limit limit { token := some s }) := by
+  obtain ⟨b, h, hb⟩ := ok_of_spec (text_too_long_spec bytes limit)
+  refine ⟨b, h, hb, fun s hs => ?_⟩
+  cases bytes with
+  | none => simp at hs
+  | some sl =>
+    simp only [Option.map_some, Option.some.injEq] at hs
+    have hlen : s.toUTF8.toList.length = sl.length := by rw [← hs, absBytes_length]
+    refine ⟨?_, ?_⟩
+    · rw [hb, hlen]; simp [TextFits]
+    · rw [hb]; unfold ownedCapsFit
+      simp only [Option.all_some, Option.all_none, Bool.and_true]
+      rw [hlen]
+      by_cases hp : TextFits limit sl
+      · simp [hp, TextFits]
+      · simp [hp]; simp only [TextFits, Slice.length] at hp; omega
+
+/-- `up_core::attributes::owned::UAttributes::empty_raw` -/
+theorem uattributes_empty_raw_refines (T R : Usize) :
+    ∃ o, up_core.attributes.owned.UAttributes.impl.empty_raw T R = ok o ∧
+      OwnedAttributesRel o ({} : Protobuf.DecodedAttributes) :=
+  ok_of_spec (uattributes_empty_raw_spec T R)
+
+/-- `up_core::attributes::owned::UAttributes::EMPTY` -/
+theorem uattributes_empty_refines (T R : Usize) :
+    ∃ o, up_core.attributes.owned.UAttributes.impl.EMPTY T R = ok o ∧
+      OwnedAttributesRel o ({} : Protobuf.DecodedAttributes) :=
+  ok_of_spec (uattributes_empty_spec T R)
+
+/-- `up_core::attributes::owned::UAttributes::fits_ref` -/
+theorem uattributes_fits_ref_refines (T R : Usize) (view : up_core.attributes.header.UAttributesRef)
+    (a : Protobuf.DecodedAttributes) (hrel : UAttributesRefRel view a) :
+    ∃ r, up_core.attributes.owned.UAttributes.impl.fits_ref T R view = ok r ∧
+      (match r with
+       | .Ok _ => ownedCapsFit T R a = true ∧
+           (∀ s, view.token = some s → TextFits T s) ∧
+           (∀ s, view.traceparent = some s → TextFits R s)
+       | .Err .TokenTooLong => ownedCapsFit T R a = false ∧
+           ∃ s, view.token = some s ∧ ¬ TextFits T s
+       | .Err .TraceParentTooLong => ownedCapsFit T R a = false ∧
+           (∀ s, view.token = some s → TextFits T s) ∧
+           ∃ s, view.traceparent = some s ∧ ¬ TextFits R s
+       | .Err _ => False) := by
+  obtain ⟨r, h, hr⟩ := ok_of_spec (uattributes_fits_ref_spec T R view)
+  refine ⟨r, h, ?_⟩
+  cases r with
+  | Ok _ =>
+    refine ⟨?_, hr.1, hr.2⟩
+    unfold ownedCapsFit
+    have h1 : a.token.all (fun s => decide (s.toUTF8.toList.length ≤ T.val ∧ s.toUTF8.toList.length ≤ 4294967295)) = true := by
+      have ht := hrel.token
+      cases hat : a.token with
+      | none => rfl
+      | some s =>
+        cases hvt : view.token with
+        | none => rw [hat, hvt] at ht; simp at ht
+        | some bs =>
+          rw [hat, hvt] at ht; simp only [Option.map_some, Option.some.injEq] at ht
+          have hlen : s.toUTF8.toList.length = bs.length := by rw [← ht, absBytes_length]
+          simp only [Option.all_some, decide_eq_true_eq, hlen]
+          exact hr.1 bs hvt
+    have h2 : a.traceparent.all (fun s => decide (s.toUTF8.toList.length ≤ R.val ∧ s.toUTF8.toList.length ≤ 4294967295)) = true := by
+      have ht := hrel.traceparent
+      cases hat : a.traceparent with
+      | none => rfl
+      | some s =>
+        cases hvt : view.traceparent with
+        | none => rw [hat, hvt] at ht; simp at ht
+        | some bs =>
+          rw [hat, hvt] at ht; simp only [Option.map_some, Option.some.injEq] at ht
+          have hlen : s.toUTF8.toList.length = bs.length := by rw [← ht, absBytes_length]
+          simp only [Option.all_some, decide_eq_true_eq, hlen]
+          exact hr.2 bs hvt
+    rw [h1, h2]; rfl
+  | Err e =>
+    cases e with
+    | TokenTooLong =>
+      obtain ⟨bs, hbs, hnf⟩ := hr
+      refine ⟨?_, bs, hbs, hnf⟩
+      unfold ownedCapsFit
+      have ht := hrel.token
+      cases hat : a.token with
+      | none => rw [hat, hbs] at ht; simp at ht
+      | some s =>
+        rw [hat, hbs] at ht; simp only [Option.map_some, Option.some.injEq] at ht
+        have hlen : s.toUTF8.toList.length = bs.length := by rw [← ht, absBytes_length]
+        have hf : decide (s.toUTF8.toList.length ≤ T.val ∧ s.toUTF8.toList.length ≤ 4294967295) = false := by
+          rw [decide_eq_false_iff_not, hlen]; exact hnf
+        simp only [Option.all_some, hf, Bool.false_and]
+    | TraceParentTooLong =>
+      obtain ⟨htok, bs, hbs, hnf⟩ := hr
+      refine ⟨?_, htok, bs, hbs, hnf⟩
+      unfold ownedCapsFit
+      have ht := hrel.traceparent
+      cases hat : a.traceparent with
+      | none => rw [hat, hbs] at ht; simp at ht
+      | some s =>
+        rw [hat, hbs] at ht; simp only [Option.map_some, Option.some.injEq] at ht
+        have hlen : s.toUTF8.toList.length = bs.length := by rw [← ht, absBytes_length]
+        have hf : decide (s.toUTF8.toList.length ≤ R.val ∧ s.toUTF8.toList.length ≤ 4294967295) = false := by
+          rw [decide_eq_false_iff_not, hlen]; exact hnf
+        simp only [Option.all_some, hf, Bool.and_false]
+    | UnknownMessageType => exact hr
+    | UnknownPriority => exact hr
+    | EncodingTooWide => exact hr
+
+/-- `up_core::attributes::owned::UAttributes::copy_fields_from_ref` -/
+theorem uattributes_copy_fields_from_ref_refines {T R : Usize}
+    (self : up_core.attributes.owned.UAttributes T R)
+    (view : up_core.attributes.header.UAttributesRef)
+    (a : Protobuf.DecodedAttributes) (hrel : UAttributesRefRel view a)
+    (htok : ∀ s, view.token = some s → TextFits T s)
+    (htr : ∀ s, view.traceparent = some s → TextFits R s) :
+    ∃ o, up_core.attributes.owned.UAttributes.impl.copy_fields_from_ref self view = ok o ∧
+      OwnedAttributesRel o a :=
+  ok_of_spec (uattributes_copy_fields_from_ref_spec self view a hrel htok htr)
+
+/-- `up_core::attributes::owned::UAttributes::copy_from_raw_ref` -/
+theorem uattributes_copy_from_raw_ref_refines {T R : Usize}
+    (self : up_core.attributes.owned.UAttributes T R)
+    (view : up_core.attributes.header.UAttributesRef)
+    (a : Protobuf.DecodedAttributes) (hrel : UAttributesRefRel view a) :
+    ∃ r, up_core.attributes.owned.UAttributes.impl.copy_from_raw_ref self view = ok r ∧
+      (match r with
+       | (.Ok _, out') => OwnedAttributesRel out' a
+       | (.Err e, out') => out' = self ∧
+           ((e = .TokenTooLong ∧ ∃ s, view.token = some s ∧ ¬ TextFits T s) ∨
+            (e = .TraceParentTooLong ∧ ∃ s, view.traceparent = some s ∧ ¬ TextFits R s))) :=
+  ok_of_spec (uattributes_copy_from_raw_ref_spec self view a hrel)
+
+/-- `up_core::attributes::owned::UAttributes::source` -/
+theorem uattributes_source_refines {T R : Usize}
+    (o : up_core.attributes.owned.UAttributes T R)
+    (a : Protobuf.DecodedAttributes) (h : OwnedAttributesRel o a) :
+    ∃ r, up_core.attributes.owned.UAttributes.impl.source o = ok r ∧
+      (r = o.source ∧ match r, a.source with | none, none => True | some ru, some su => UUriRel ru su | _, _ => False) := by
+  obtain ⟨r, heq, hr⟩ := ok_of_spec (uattributes_source_spec o)
+  exact ⟨r, heq, hr, hr ▸ h.source⟩
+
+/-- `up_core::attributes::owned::UAttributes::sink` -/
+theorem uattributes_sink_refines {T R : Usize}
+    (o : up_core.attributes.owned.UAttributes T R)
+    (a : Protobuf.DecodedAttributes) (h : OwnedAttributesRel o a) :
+    ∃ r, up_core.attributes.owned.UAttributes.impl.sink o = ok r ∧
+      (r = o.sink ∧ match r, a.sink with | none, none => True | some ru, some su => UUriRel ru su | _, _ => False) := by
+  obtain ⟨r, heq, hr⟩ := ok_of_spec (uattributes_sink_spec o)
+  exact ⟨r, heq, hr, hr ▸ h.sink⟩
+
+/-- `up_core::attributes::owned::UAttributes::expose_token` -/
+theorem uattributes_expose_token_refines {T R : Usize}
+    (o : up_core.attributes.owned.UAttributes T R)
+    (a : Protobuf.DecodedAttributes) (h : OwnedAttributesRel o a) :
+    ∃ r, up_core.attributes.owned.UAttributes.impl.expose_token o = ok r ∧
+      r.map absBytes = a.token.map (fun s => s.toUTF8.toList) := by
+  obtain ⟨r, heq, hr⟩ := ok_of_spec (uattributes_expose_token_spec o)
+  exact ⟨r, heq, hr.trans h.token⟩
+
+/-- `up_core::attributes::owned::UAttributes::token` -/
+theorem uattributes_token_refines {T R : Usize}
+    (o : up_core.attributes.owned.UAttributes T R)
+    (a : Protobuf.DecodedAttributes) (h : OwnedAttributesRel o a) :
+    ∃ r, up_core.attributes.owned.UAttributes.impl.token o = ok r ∧
+      r.map absBytes = a.token.map (fun s => s.toUTF8.toList) := by
+  obtain ⟨r, heq, hr⟩ := ok_of_spec (uattributes_token_spec o)
+  exact ⟨r, heq, hr.trans h.token⟩
+
+/-- `up_core::attributes::owned::UAttributes::traceparent` -/
+theorem uattributes_traceparent_refines {T R : Usize}
+    (o : up_core.attributes.owned.UAttributes T R)
+    (a : Protobuf.DecodedAttributes) (h : OwnedAttributesRel o a) :
+    ∃ r, up_core.attributes.owned.UAttributes.impl.traceparent o = ok r ∧
+      r.map absBytes = a.traceparent.map (fun s => s.toUTF8.toList) := by
+  obtain ⟨r, heq, hr⟩ := ok_of_spec (uattributes_traceparent_spec o)
+  exact ⟨r, heq, hr.trans h.traceparent⟩
+
+/-- `up_core::attributes::owned::UAttributes::as_attributes_ref` -/
+theorem uattributes_as_attributes_ref_refines {T R : Usize}
+    (o : up_core.attributes.owned.UAttributes T R)
+    (a : Protobuf.DecodedAttributes) (h : OwnedAttributesRel o a) :
+    ∃ view, up_core.attributes.owned.UAttributes.impl.as_attributes_ref o = ok view ∧
+      UAttributesRefRel view a :=
+  ok_of_spec (uattributes_as_attributes_ref_spec o a h)
+
+/-! ## New helpers in `message.rs`, `uuid.rs`, `uri.rs` -/
+
+/-- `message::block_len_for` -/
+theorem block_len_for_refines (body_len : Usize) :
+    ∃ o, message.block_len_for body_len = ok o ∧
+      (match o with
+       | none => 2 ^ 31 ≤ body_len.val
+       | some n => body_len.val < 2 ^ 31 ∧
+           n.val = 1 + (varint 5 body_len.val).length + body_len.val ∧
+           ∀ (key : UInt8) (bs : Bytes), bs.length = body_len.val →
+             n.val = (Protobuf.block key bs).length) :=
+  ok_of_spec (block_len_for_spec body_len)
+
+/-- `uuid::read_uuid_into` -/
+theorem read_uuid_into_refines (bs : Slice U8) (init_msb init_lsb : U64) :
+    ∃ r, uuid.read_uuid_into bs init_msb init_lsb = ok r ∧
+      (r ≠ .Err .OutOfRange ∧ r ≠ .Err .InvalidUuid ∧ r ≠ .Err .AuthorityTooLong ∧
+       (match r, readWordsGD bs.length (wordsUuid init_msb init_lsb) (absBytes bs) with
+        | .Ok u, .ok su => absUuid u = su
+        | .Err e, .error e' => absErr e = e'
+        | _, _ => False) ∧
+       Agrees (readWordsGD bs.length (wordsUuid init_msb init_lsb) (absBytes bs))
+         (Protobuf.readWords bs.length (wordsUuid init_msb init_lsb) (absBytes bs))) := by
+  obtain ⟨r, h, h1, h2, h3, h4⟩ := ok_of_spec (read_uuid_into_spec bs init_msb init_lsb)
+  exact ⟨r, h, h1, h2, h3, h4, readWordsGD_agrees bs.length (wordsUuid init_msb init_lsb) (absBytes bs)⟩
+
+/-- `uri::write_uuri_at` -/
+theorem write_uuri_at_refines (u : up_core.uri.UUri) (s : UUri) (h : UUriRel u s)
+    (out : Slice U8) (initial : Usize) (hinit : initial.val ≤ out.length) :
+    ∃ r, uri.write_uuri_at u out initial = ok r ∧ Emit true out initial.val (Protobuf.uri s) r :=
+  ok_of_spec (write_uuri_at_spec u s h out initial hinit)
+
+/-- `uri::merge_uri_fields` -/
+theorem merge_uri_fields_refines (d : Protobuf.Descriptor) (outer sub : Slice U8)
+    (acc : Option uri.UriFields) (frag : uri.UriFields) (base_offset : Usize)
+    (sacc : Option Protobuf.Fields) (sfrag : Protobuf.Fields)
+    (hacc : match acc, sacc with | none, none => True | some r, some f => UriFieldsRel d outer r f | _, _ => False)
+    (hfrag : UriFieldsRel d sub frag sfrag)
+    (hbase : base_offset.val + sub.length ≤ outer.length)
+    (hsub : absBytes sub = absRange outer base_offset.val (base_offset.val + sub.length)) :
+    ∃ r, uri.merge_uri_fields acc frag base_offset = ok r ∧
+      UriFieldsRel d outer r (mergeFields (sacc.getD {}) sfrag) :=
+  ok_of_spec (merge_uri_fields_spec d outer sub acc frag base_offset sacc sfrag hacc hfrag hbase hsub)
+
+/-! ## `attributes.rs` (`UAttributes` / `UMessage` protobuf codec) -/
+
+/-- `attributes::ATTR_ID_KEY` -/
+theorem attr_id_key_refines :
+    ∃ k, attributes.ATTR_ID_KEY = k ∧
+      ∀ id : UUID, (Protobuf.uattributes { id := some id }).head? = some (toByte k) :=
+  ⟨_, rfl, fun id => by simp [attr_id_key_eq, toByte, Protobuf.uattributes, Protobuf.block]⟩
+
+/-- `attributes::ATTR_TYPE_KEY` -/
+theorem attr_type_key_refines :
+    ∃ k, attributes.ATTR_TYPE_KEY = k ∧
+      ∀ c : Int32, c ≠ 0 → (Protobuf.uattributes { kind := c }).head? = some (toByte k) :=
+  ⟨_, rfl, fun c hc => by simp [attr_type_key_eq, toByte, Protobuf.uattributes, hc]⟩
+
+/-- `attributes::ATTR_SOURCE_KEY` -/
+theorem attr_source_key_refines :
+    ∃ k, attributes.ATTR_SOURCE_KEY = k ∧
+      ∀ u : UUri, (Protobuf.uattributes { source := some u }).head? = some (toByte k) :=
+  ⟨_, rfl, fun u => by simp [attr_source_key_eq, toByte, Protobuf.uattributes, Protobuf.block]⟩
+
+/-- `attributes::ATTR_SINK_KEY` -/
+theorem attr_sink_key_refines :
+    ∃ k, attributes.ATTR_SINK_KEY = k ∧
+      ∀ u : UUri, (Protobuf.uattributes { sink := some u }).head? = some (toByte k) :=
+  ⟨_, rfl, fun u => by simp [attr_sink_key_eq, toByte, Protobuf.uattributes, Protobuf.block]⟩
+
+/-- `attributes::ATTR_PRIORITY_KEY` -/
+theorem attr_priority_key_refines :
+    ∃ k, attributes.ATTR_PRIORITY_KEY = k ∧
+      ∀ p : Int32, p ≠ 0 → (Protobuf.uattributes { priority := p }).head? = some (toByte k) :=
+  ⟨_, rfl, fun p hp => by simp [attr_priority_key_eq, toByte, Protobuf.uattributes, hp]⟩
+
+/-- `attributes::ATTR_TTL_KEY` -/
+theorem attr_ttl_key_refines :
+    ∃ k, attributes.ATTR_TTL_KEY = k ∧
+      ∀ ttl : Fin (2 ^ 32), ttl.val ≠ 0 → (Protobuf.uattributes { ttl := ttl }).head? = some (toByte k) :=
+  ⟨_, rfl, fun ttl ht => by simp [attr_ttl_key_eq, toByte, Protobuf.uattributes, Protobuf.scalar, ht]⟩
+
+/-- `attributes::ATTR_PERMISSION_LEVEL_KEY` -/
+theorem attr_permission_level_key_refines :
+    ∃ k, attributes.ATTR_PERMISSION_LEVEL_KEY = k ∧
+      ∀ pl : Fin (2 ^ 32), (Protobuf.uattributes { permissionLevel := some pl }).head? = some (toByte k) :=
+  ⟨_, rfl, fun pl => by simp [attr_permission_level_key_eq, toByte, Protobuf.uattributes, Protobuf.scalar]⟩
+
+/-- `attributes::ATTR_COMMSTATUS_KEY` -/
+theorem attr_commstatus_key_refines :
+    ∃ k, attributes.ATTR_COMMSTATUS_KEY = k ∧
+      ∀ cs : Int32, (Protobuf.uattributes { commstatus := some cs }).head? = some (toByte k) :=
+  ⟨_, rfl, fun cs => by simp [attr_commstatus_key_eq, toByte, Protobuf.uattributes, Protobuf.scalar]⟩
+
+/-- `attributes::ATTR_REQID_KEY` -/
+theorem attr_reqid_key_refines :
+    ∃ k, attributes.ATTR_REQID_KEY = k ∧
+      ∀ rid : UUID, (Protobuf.uattributes { requestId := some rid }).head? = some (toByte k) :=
+  ⟨_, rfl, fun rid => by simp [attr_reqid_key_eq, toByte, Protobuf.uattributes, Protobuf.scalar, Protobuf.block]⟩
+
+/-- `attributes::ATTR_TOKEN_KEY` -/
+theorem attr_token_key_refines :
+    ∃ k, attributes.ATTR_TOKEN_KEY = k ∧
+      ∀ tok : String, (Protobuf.uattributes { token := some tok }).head? = some (toByte k) :=
+  ⟨_, rfl, fun tok => by simp [attr_token_key_eq, toByte, Protobuf.uattributes, Protobuf.scalar, Protobuf.block]⟩
+
+/-- `attributes::ATTR_TRACEPARENT_KEY` -/
+theorem attr_traceparent_key_refines :
+    ∃ k, attributes.ATTR_TRACEPARENT_KEY = k ∧
+      ∀ tr : String, (Protobuf.uattributes { traceparent := some tr }).head? = some (toByte k) :=
+  ⟨_, rfl, fun tr => by simp [attr_traceparent_key_eq, toByte, Protobuf.uattributes, Protobuf.scalar, Protobuf.block]⟩
+
+/-- `attributes::ATTR_ENCODING_KEY` -/
+theorem attr_encoding_key_refines :
+    ∃ k, attributes.ATTR_ENCODING_KEY = k ∧
+      ∀ enc : Fin 65536, (Protobuf.uattributes { encoding := some enc }).head? = some (toByte k) :=
+  ⟨_, rfl, fun enc => by simp [attr_encoding_key_eq, toByte, Protobuf.uattributes, Protobuf.scalar]⟩
+
+/-- `attributes::MSG_ATTRIBUTES_KEY` -/
+theorem msg_attributes_key_refines :
+    ∃ k, attributes.MSG_ATTRIBUTES_KEY = k ∧
+      ∀ (a : Protobuf.DecodedAttributes) (pay : Option Bytes),
+        (Protobuf.uattributes a).isEmpty = false →
+        (Protobuf.umessage { attributes := a, payload := pay }).head? = some (toByte k) :=
+  ⟨_, rfl, fun a pay hne => by simp [msg_attributes_key_eq, toByte, Protobuf.umessage, Protobuf.block, hne]⟩
+
+/-- `attributes::MSG_PAYLOAD_KEY` -/
+theorem msg_payload_key_refines :
+    ∃ k, attributes.MSG_PAYLOAD_KEY = k ∧
+      ∀ pay : Bytes, (Protobuf.umessage { attributes := {}, payload := some pay }).head? = some (toByte k) :=
+  ⟨_, rfl, fun pay => by
+    have hemp : (Protobuf.uattributes {}).isEmpty = true := by decide
+    simp [msg_payload_key_eq, toByte, Protobuf.umessage, Protobuf.block, hemp]⟩
+
+/-- `attributes::ENCODING_LIMIT` -/
+theorem encoding_limit_refines :
+    ∃ lim, attributes.ENCODING_LIMIT = lim ∧
+      (lim.val = 65536 ∧ ∀ (e : Fin 65536), e.val < lim.val ∧
+        (Protobuf.uattributes { encoding := some e }).head? = some 96) :=
+  ⟨_, rfl, encoding_limit_val, fun e => ⟨by rw [encoding_limit_val]; exact e.isLt,
+    by simp [Protobuf.uattributes, Protobuf.scalar]⟩⟩
+
+/-- `attributes::AttrFields::EMPTY` -/
+theorem attr_fields_empty_refines (d : Protobuf.Descriptor) (outer : Slice U8) :
+    ∃ f, attributes.AttrFields.impl.EMPTY = f ∧ AttrFieldsRel d outer f ({} : Protobuf.WireAttributes) :=
+  ⟨_, rfl, attr_fields_empty_rel d outer⟩
+
+/-- `attributes::DecodedAttributes::id` -/
+theorem decoded_attributes_id_refines (d : attributes.DecodedAttributes)
+    (a : Protobuf.DecodedAttributes) (h : DecodedAttributesRel d a) :
+    ∃ o, attributes.DecodedAttributes.impl.id d = ok o ∧ (o = d.id ∧ o.map absUuid = a.id) :=
+  ok_of_spec (decoded_attributes_id_spec d a h)
+
+/-- `attributes::DecodedAttributes::kind_raw` -/
+theorem decoded_attributes_kind_raw_refines (d : attributes.DecodedAttributes)
+    (a : Protobuf.DecodedAttributes) (h : DecodedAttributesRel d a) :
+    ∃ k, attributes.DecodedAttributes.impl.kind_raw d = ok k ∧ (k = d.kind_raw ∧ absI32 k = a.kind) :=
+  ok_of_spec (decoded_attributes_kind_raw_spec d a h)
+
+/-- `attributes::DecodedAttributes::kind` -/
+theorem decoded_attributes_kind_refines (d : attributes.DecodedAttributes)
+    (a : Protobuf.DecodedAttributes) (h : DecodedAttributesRel d a) :
+    ∃ r, attributes.DecodedAttributes.impl.kind d = ok r ∧
+      (match r with
+       | .Ok ok_k => UPProtocol.Basics.kind? a.kind = some (absOptKind ok_k)
+       | .Err e => e = .UnknownMessageType ∧ UPProtocol.Basics.kind? a.kind = none) :=
+  ok_of_spec (decoded_attributes_kind_spec d a h)
+
+/-- `attributes::DecodedAttributes::source` -/
+theorem decoded_attributes_source_refines (d : attributes.DecodedAttributes)
+    (a : Protobuf.DecodedAttributes) (h : DecodedAttributesRel d a) :
+    ∃ o, attributes.DecodedAttributes.impl.source d = ok o ∧
+      (o = d.source ∧ match o, a.source with | none, none => True | some ru, some su => UUriRel ru su | _, _ => False) := by
+  obtain ⟨o, heq, ho⟩ := ok_of_spec (decoded_attributes_source_spec d)
+  exact ⟨o, heq, ho, ho ▸ h.source⟩
+
+/-- `attributes::DecodedAttributes::sink` -/
+theorem decoded_attributes_sink_refines (d : attributes.DecodedAttributes)
+    (a : Protobuf.DecodedAttributes) (h : DecodedAttributesRel d a) :
+    ∃ o, attributes.DecodedAttributes.impl.sink d = ok o ∧
+      (o = d.sink ∧ match o, a.sink with | none, none => True | some ru, some su => UUriRel ru su | _, _ => False) := by
+  obtain ⟨o, heq, ho⟩ := ok_of_spec (decoded_attributes_sink_spec d)
+  exact ⟨o, heq, ho, ho ▸ h.sink⟩
+
+/-- `attributes::DecodedAttributes::priority` -/
+theorem decoded_attributes_priority_refines (d : attributes.DecodedAttributes)
+    (a : Protobuf.DecodedAttributes) (h : DecodedAttributesRel d a) :
+    ∃ p, attributes.DecodedAttributes.impl.priority d = ok p ∧ (p = d.priority ∧ absI32 p = a.priority) :=
+  ok_of_spec (decoded_attributes_priority_spec d a h)
+
+/-- `attributes::DecodedAttributes::ttl` -/
+theorem decoded_attributes_ttl_refines (d : attributes.DecodedAttributes)
+    (a : Protobuf.DecodedAttributes) (h : DecodedAttributesRel d a) :
+    ∃ t, attributes.DecodedAttributes.impl.ttl d = ok t ∧ (t = d.ttl ∧ t.val = a.ttl.val) :=
+  ok_of_spec (decoded_attributes_ttl_spec d a h)
+
+/-- `attributes::DecodedAttributes::permission_level` -/
+theorem decoded_attributes_permission_level_refines (d : attributes.DecodedAttributes)
+    (a : Protobuf.DecodedAttributes) (h : DecodedAttributesRel d a) :
+    ∃ p, attributes.DecodedAttributes.impl.permission_level d = ok p ∧
+      (p = d.permission_level ∧ p.map (·.val) = a.permissionLevel.map (·.val)) :=
+  ok_of_spec (decoded_attributes_permission_level_spec d a h)
+
+/-- `attributes::DecodedAttributes::commstatus` -/
+theorem decoded_attributes_commstatus_refines (d : attributes.DecodedAttributes)
+    (a : Protobuf.DecodedAttributes) (h : DecodedAttributesRel d a) :
+    ∃ c, attributes.DecodedAttributes.impl.commstatus d = ok c ∧
+      (c = d.commstatus ∧ c.map absCode = a.commstatus) :=
+  ok_of_spec (decoded_attributes_commstatus_spec d a h)
+
+/-- `attributes::DecodedAttributes::request_id` -/
+theorem decoded_attributes_request_id_refines (d : attributes.DecodedAttributes)
+    (a : Protobuf.DecodedAttributes) (h : DecodedAttributesRel d a) :
+    ∃ o, attributes.DecodedAttributes.impl.request_id d = ok o ∧
+      (o = d.request_id ∧ o.map absUuid = a.requestId) :=
+  ok_of_spec (decoded_attributes_request_id_spec d a h)
+
+/-- `attributes::DecodedAttributes::token_bytes` -/
+theorem decoded_attributes_token_bytes_refines (d : attributes.DecodedAttributes)
+    (a : Protobuf.DecodedAttributes) (h : DecodedAttributesRel d a) :
+    ∃ o, attributes.DecodedAttributes.impl.token_bytes d = ok o ∧
+      (o = d.token ∧ o.map absBytes = a.token.map (fun s => s.toUTF8.toList)) :=
+  ok_of_spec (decoded_attributes_token_bytes_spec d a h)
+
+/-- `attributes::DecodedAttributes::token` -/
+theorem decoded_attributes_token_refines (d : attributes.DecodedAttributes)
+    (a : Protobuf.DecodedAttributes) (h : DecodedAttributesRel d a) :
+    ∃ o, attributes.DecodedAttributes.impl.token d = ok o ∧
+      o.map absBytes = a.token.map (fun s => s.toUTF8.toList) :=
+  ok_of_spec (decoded_attributes_token_spec d a h)
+
+/-- `attributes::DecodedAttributes::traceparent_bytes` -/
+theorem decoded_attributes_traceparent_bytes_refines (d : attributes.DecodedAttributes)
+    (a : Protobuf.DecodedAttributes) (h : DecodedAttributesRel d a) :
+    ∃ o, attributes.DecodedAttributes.impl.traceparent_bytes d = ok o ∧
+      (o = d.traceparent ∧ o.map absBytes = a.traceparent.map (fun s => s.toUTF8.toList)) :=
+  ok_of_spec (decoded_attributes_traceparent_bytes_spec d a h)
+
+/-- `attributes::DecodedAttributes::traceparent` -/
+theorem decoded_attributes_traceparent_refines (d : attributes.DecodedAttributes)
+    (a : Protobuf.DecodedAttributes) (h : DecodedAttributesRel d a) :
+    ∃ o, attributes.DecodedAttributes.impl.traceparent d = ok o ∧
+      o.map absBytes = a.traceparent.map (fun s => s.toUTF8.toList) :=
+  ok_of_spec (decoded_attributes_traceparent_spec d a h)
+
+/-- `attributes::DecodedAttributes::encoding` -/
+theorem decoded_attributes_encoding_refines (d : attributes.DecodedAttributes)
+    (a : Protobuf.DecodedAttributes) (h : DecodedAttributesRel d a) :
+    ∃ o, attributes.DecodedAttributes.impl.encoding d = ok o ∧
+      (o = d.encoding ∧ o.map (·.val) = a.encoding.map (·.val)) :=
+  ok_of_spec (decoded_attributes_encoding_spec d a h)
+
+/-- `attributes::DecodedAttributes::as_attributes_ref` -/
+theorem decoded_attributes_as_attributes_ref_refines (d : attributes.DecodedAttributes)
+    (a : Protobuf.DecodedAttributes) (h : DecodedAttributesRel d a) :
+    ∃ r, attributes.DecodedAttributes.impl.as_attributes_ref d = ok r ∧
+      (match r with
+       | .Ok view => UAttributesRefRel view a ∧ UPProtocol.Basics.kind? a.kind = some (absOptKind view.kind)
+       | .Err e => e = .UnknownMessageType ∧ UPProtocol.Basics.kind? a.kind = none) :=
+  ok_of_spec (decoded_attributes_as_attributes_ref_spec d a h)
+
+/-- `attributes::opt_uuid_eq` -/
+theorem opt_uuid_eq_refines (a b : Option up_core.uuid.UUID) :
+    ∃ r, attributes.opt_uuid_eq a b = ok r ∧ r = decide (a.map absUuid = b.map absUuid) :=
+  ok_of_spec (opt_uuid_eq_spec a b)
+
+/-- `attributes::uuri_eq` -/
+theorem uuri_eq_refines (u1 u2 : up_core.uri.UUri) (s1 s2 : UUri)
+    (h1 : UUriRel u1 s1) (h2 : UUriRel u2 s2) :
+    ∃ b, attributes.uuri_eq u1 u2 = ok b ∧ b = decide (s1 = s2) :=
+  ok_of_spec (uuri_eq_spec u1 u2 s1 s2 h1 h2)
+
+/-- `attributes::opt_uuri_eq` -/
+theorem opt_uuri_eq_refines (o1 o2 : Option up_core.uri.UUri) (s1 s2 : Option UUri)
+    (h1 : match o1, s1 with | none, none => True | some u, some s => UUriRel u s | _, _ => False)
+    (h2 : match o2, s2 with | none, none => True | some u, some s => UUriRel u s | _, _ => False) :
+    ∃ b, attributes.opt_uuri_eq o1 o2 = ok b ∧ b = decide (s1 = s2) :=
+  ok_of_spec (opt_uuri_eq_spec o1 o2 s1 s2 h1 h2)
+
+/-- `attributes::opt_u32_eq` -/
+theorem opt_u32_eq_refines (a b : Option U32) (sa sb : Option (Fin (2 ^ 32)))
+    (ha : a.map (·.val) = sa.map (·.val)) (hb : b.map (·.val) = sb.map (·.val)) :
+    ∃ r, attributes.opt_u32_eq a b = ok r ∧
+      r = decide (({ permissionLevel := sa } : Protobuf.DecodedAttributes) =
+        { permissionLevel := sb }) := by
+  obtain ⟨r, h, hr⟩ := ok_of_spec (opt_u32_eq_spec a b)
+  refine ⟨r, h, ?_⟩
+  rw [hr, ha, hb]
+  simp only [decide_eq_decide, Protobuf.DecodedAttributes.mk.injEq, true_and, and_true]
+  cases sa <;> cases sb <;> simp [Fin.ext_iff]
+
+/-- `attributes::opt_status_code_eq` -/
+theorem opt_status_code_eq_refines (a b : Option up_core.status.UStatusCode) :
+    ∃ r, attributes.opt_status_code_eq a b = ok r ∧
+      r = decide (({ commstatus := a.map absCode } : Protobuf.DecodedAttributes) =
+        { commstatus := b.map absCode }) := by
+  obtain ⟨r, h, hr⟩ := ok_of_spec (opt_status_code_eq_spec a b)
+  exact ⟨r, h, by rw [hr]; simp [Protobuf.DecodedAttributes.mk.injEq]⟩
+
+/-- `attributes::opt_encoding_eq` -/
+theorem opt_encoding_eq_refines (a b : Option up_core.attributes.encoding.EncodingId)
+    (sa sb : Option (Fin 65536))
+    (ha : a.map (·.val) = sa.map (·.val)) (hb : b.map (·.val) = sb.map (·.val)) :
+    ∃ r, attributes.opt_encoding_eq a b = ok r ∧
+      r = decide (({ encoding := sa } : Protobuf.DecodedAttributes) =
+        { encoding := sb }) := by
+  obtain ⟨r, h, hr⟩ := ok_of_spec (opt_encoding_eq_spec a b)
+  refine ⟨r, h, ?_⟩
+  rw [hr, ha, hb]
+  simp only [decide_eq_decide, Protobuf.DecodedAttributes.mk.injEq, true_and]
+  cases sa <;> cases sb <;> simp [Fin.ext_iff]
+
+/-- `attributes::opt_kind_eq` -/
+theorem opt_kind_eq_refines (a b : Option up_core.attributes.kind.UMessageType) :
+    ∃ r, attributes.opt_kind_eq a b = ok r ∧
+      r = decide ((UPProtocol.Basics.descriptor (absOptKind a)).1 =
+        (UPProtocol.Basics.descriptor (absOptKind b)).1) :=
+  ok_of_spec (opt_kind_eq_spec a b)
+
+/-- `attributes::attributes_ref_eq` -/
+theorem attributes_ref_eq_refines (r1 r2 : up_core.attributes.header.UAttributesRef)
+    (a1 a2 : Protobuf.DecodedAttributes)
+    (h1 : UAttributesRefRel r1 a1) (h2 : UAttributesRefRel r2 a2) :
+    ∃ b, attributes.attributes_ref_eq r1 r2 = ok b ∧ b = decide (a1 = a2) :=
+  ok_of_spec (attributes_ref_eq_spec r1 r2 a1 a2 h1 h2)
+
+/-- `attributes::DecodedAttributes::eq` -/
+theorem decoded_attributes_eq_refines (d1 d2 : attributes.DecodedAttributes)
+    (a1 a2 : Protobuf.DecodedAttributes)
+    (h1 : DecodedAttributesRel d1 a1) (h2 : DecodedAttributesRel d2 a2) :
+    ∃ b, attributes.DecodedAttributes.Insts.CoreCmpPartialEqDecodedAttributes.eq d1 d2 = ok b ∧
+      b = decide (a1 = a2) :=
+  ok_of_spec (decoded_attributes_eq_spec d1 d2 a1 a2 h1 h2)
+
+/-- `attributes::DecodedMessage::attributes` -/
+theorem decoded_message_attributes_refines (m : attributes.DecodedMessage)
+    (w : Protobuf.WireMessage) (h : DecodedMessageRel m w) :
+    ∃ a, attributes.DecodedMessage.impl.attributes m = ok a ∧
+      (a = m.attributes ∧ DecodedAttributesRel a w.attributes) := by
+  obtain ⟨a, heq, ha⟩ := ok_of_spec (decoded_message_attributes_spec m)
+  exact ⟨a, heq, ha, ha ▸ h.attributes⟩
+
+/-- `attributes::DecodedMessage::payload` -/
+theorem decoded_message_payload_refines (m : attributes.DecodedMessage)
+    (w : Protobuf.WireMessage) (h : DecodedMessageRel m w) :
+    ∃ p, attributes.DecodedMessage.impl.payload m = ok p ∧
+      (p = m.payload ∧ p.map absBytes = w.payload) :=
+  ok_of_spec (decoded_message_payload_spec m w h)
+
+/-- `attributes::DecodedMessage::as_umessage` -/
+theorem decoded_message_as_umessage_refines (m : attributes.DecodedMessage)
+    (w : Protobuf.WireMessage) (h : DecodedMessageRel m w) :
+    ∃ r, attributes.DecodedMessage.impl.as_umessage m = ok r ∧
+      (match r with
+       | .Ok um => (∃ view, um.attributes = some view ∧ UAttributesRefRel view w.attributes) ∧
+           um.payload.map absBytes = w.payload
+       | .Err e => e = .UnknownMessageType ∧ UPProtocol.Basics.kind? w.attributes.kind = none) :=
+  ok_of_spec (decoded_message_as_umessage_spec m w h)
+
+/-- `attributes::DecodedMessage::eq` -/
+theorem decoded_message_eq_refines (m1 m2 : attributes.DecodedMessage)
+    (w1 w2 : Protobuf.WireMessage)
+    (h1 : DecodedMessageRel m1 w1) (h2 : DecodedMessageRel m2 w2) :
+    ∃ b, attributes.DecodedMessage.Insts.CoreCmpPartialEqDecodedMessage.eq m1 m2 = ok b ∧
+      b = decide (w1 = w2) :=
+  ok_of_spec (decoded_message_eq_spec m1 m2 w1 w2 h1 h2)
+
+/-- `attributes::add_len` -/
+theorem add_len_refines (total delta : Usize) :
+    ∃ r, attributes.add_len total delta = ok r ∧
+      (match r with
+       | .Ok s => s.val = total.val + delta.val ∧ total.val + delta.val ≤ Usize.max ∧
+           ∀ (a b : Bytes), a.length = total.val → b.length = delta.val → (a ++ b).length = s.val
+       | .Err e => e = .OutputTooSmall ∧ Usize.max < total.val + delta.val) := by
+  obtain ⟨r, h, hr⟩ := ok_of_spec (add_len_spec total delta)
+  refine ⟨r, h, ?_⟩
+  cases r with
+  | Ok s => exact ⟨hr.1, hr.2, fun a b ha hb => by simp [ha, hb, hr.1]⟩
+  | Err e => exact hr
+
+/-- `attributes::opt_uuid_len` -/
+theorem opt_uuid_len_refines (id : Option up_core.uuid.UUID) :
+    ∃ n, attributes.opt_uuid_len id = ok n ∧
+      ((∀ key : UInt8,
+        n.val = (((id.map absUuid).map (fun i => Protobuf.block key (Protobuf.uuid i))).getD []).length) ∧
+       n.val ≤ 20) :=
+  ok_of_spec (opt_uuid_len_spec id)
+
+/-- `attributes::put_opt_uuid` -/
+theorem put_opt_uuid_refines (out : Slice U8) (offset : Usize) (key : U8)
+    (id : Option up_core.uuid.UUID) (hoff : offset.val ≤ out.length) :
+    ∃ r, attributes.put_opt_uuid out offset key id = ok r ∧
+      Emit true out offset.val
+        (((id.map absUuid).map (fun i => Protobuf.block (UInt8.ofNat key.val) (Protobuf.uuid i))).getD []) r :=
+  ok_of_spec (put_opt_uuid_spec out offset key id hoff)
+
+/-- `attributes::opt_uuri_len` -/
+theorem opt_uuri_len_refines (o : Option up_core.uri.UUri) (s : Option UUri)
+    (h : match o, s with | none, none => True | some ru, some su => UUriRel ru su | _, _ => False) :
+    ∃ r, attributes.opt_uuri_len o = ok r ∧
+      (∃ n, r = some n ∧ n.val ≤ 149 ∧
+        ∀ key : UInt8, n.val = ((s.map (fun u => Protobuf.block key (Protobuf.uri u))).getD []).length) :=
+  ok_of_spec (opt_uuri_len_spec o s h)
+
+/-- `attributes::put_opt_uuri` -/
+theorem put_opt_uuri_refines (out : Slice U8) (offset : Usize) (key : U8)
+    (o : Option up_core.uri.UUri) (s : Option UUri)
+    (h : match o, s with | none, none => True | some ru, some su => UUriRel ru su | _, _ => False)
+    (hoff : offset.val ≤ out.length) :
+    ∃ r, attributes.put_opt_uuri out offset key o = ok r ∧
+      Emit true out offset.val
+        ((s.map (fun u => Protobuf.block (UInt8.ofNat key.val) (Protobuf.uri u))).getD []) r :=
+  ok_of_spec (put_opt_uuri_spec out offset key o s h hoff)
+
+/-- `attributes::int32_scalar_len` -/
+theorem int32_scalar_len_refines (v : I32) :
+    ∃ n, attributes.int32_scalar_len v = ok n ∧
+      ((∀ key : UInt8,
+        n.val = (if absI32 v = 0 then ([] : Bytes) else key :: int32Bytes (absI32 v)).length) ∧
+       n.val ≤ 11) :=
+  ok_of_spec (int32_scalar_len_spec v)
+
+/-- `attributes::put_int32_scalar` -/
+theorem put_int32_scalar_refines (out : Slice U8) (offset : Usize) (key : U8) (v : I32)
+    (hoff : offset.val ≤ out.length) :
+    ∃ r, attributes.put_int32_scalar out offset key v = ok r ∧
+      Emit true out offset.val
+        (if absI32 v = 0 then ([] : Bytes) else UInt8.ofNat key.val :: int32Bytes (absI32 v)) r :=
+  ok_of_spec (put_int32_scalar_spec out offset key v hoff)
+
+/-- `attributes::opt_varint_len` -/
+theorem opt_varint_len_refines (v : Option U64) :
+    ∃ n, attributes.opt_varint_len v = ok n ∧
+      ((∀ key : UInt8,
+        n.val = ((v.map (fun x => key :: varint 10 x.val)).getD []).length) ∧
+       n.val ≤ 11) :=
+  ok_of_spec (opt_varint_len_spec v)
+
+/-- `attributes::put_opt_varint` -/
+theorem put_opt_varint_refines (out : Slice U8) (offset : Usize) (key : U8) (v : Option U64)
+    (hoff : offset.val ≤ out.length) :
+    ∃ r, attributes.put_opt_varint out offset key v = ok r ∧
+      Emit true out offset.val
+        ((v.map (fun x => UInt8.ofNat key.val :: varint 10 x.val)).getD []) r :=
+  ok_of_spec (put_opt_varint_spec out offset key v hoff)
+
+/-- `attributes::opt_utf8_len` -/
+theorem opt_utf8_len_refines (text : Option (Slice U8)) :
+    ∃ r, attributes.opt_utf8_len text = ok r ∧
+      (match text with
+       | none => r = .Ok 0#usize
+       | some bs =>
+         match Protobuf.string? (absBytes bs) with
+         | none => r = .Err .InvalidUtf8
+         | some s =>
+           if bs.length < 2 ^ 31 then
+             ∃ n, r = .Ok n ∧ ∀ key : UInt8, n.val = (Protobuf.block key s.toUTF8.toList).length
+           else r = .Err .MessageTooLong) :=
+  ok_of_spec (opt_utf8_len_spec text)
+
+/-- `attributes::put_opt_block` -/
+theorem put_opt_block_refines (out : Slice U8) (offset : Usize) (key : U8)
+    (data : Option (Slice U8)) (hoff : offset.val ≤ out.length)
+    (h31 : ∀ bs, data = some bs → bs.length < 2 ^ 31) :
+    ∃ r, attributes.put_opt_block out offset key data = ok r ∧
+      Emit true out offset.val
+        ((data.map (fun bs => Protobuf.block (UInt8.ofNat key.val) (absBytes bs))).getD []) r :=
+  ok_of_spec (put_opt_block_spec out offset key data hoff h31)
+
+/-- `attributes::kind_wire_i32` -/
+theorem kind_wire_i32_refines (k : Option up_core.attributes.kind.UMessageType) :
+    ∃ r, attributes.kind_wire_i32 k = ok r ∧
+      absI32 r = (UPProtocol.Basics.descriptor (absOptKind k)).1 :=
+  ok_of_spec (kind_wire_i32_spec k)
+
+/-- `attributes::opt_u32_to_u64` -/
+theorem opt_u32_to_u64_refines (v : Option U32) :
+    ∃ o, attributes.opt_u32_to_u64 v = ok o ∧
+      (o.map (·.val) = v.map (·.val) ∧
+       o.map (fun x => varint 10 x.val) = v.map (fun x => varint 5 x.val)) := by
+  obtain ⟨o, h, h1, h2⟩ := ok_of_spec (opt_u32_to_u64_spec v)
+  refine ⟨o, h, h1, ?_⟩
+  cases v <;> cases o <;> simp_all only [Option.map_none, Option.map_some, Option.some.injEq, reduceCtorEq]
+  rename_i x y
+  have hlt := h2 y rfl
+  exact varint_ten_eq_five x.val (by omega)
+
+/-- `attributes::opt_commstatus_to_u64` -/
+theorem opt_commstatus_to_u64_refines (v : Option up_core.status.UStatusCode) :
+    ∃ o, attributes.opt_commstatus_to_u64 v = ok o ∧
+      o.map (fun x => varint 10 x.val) = v.map (fun c => int32Bytes (absCode c)) :=
+  ok_of_spec (opt_commstatus_to_u64_spec v)
+
+/-- `attributes::opt_encoding_to_u64` -/
+theorem opt_encoding_to_u64_refines (v : Option up_core.attributes.encoding.EncodingId) :
+    ∃ o, attributes.opt_encoding_to_u64 v = ok o ∧
+      (o.map (·.val) = v.map (·.val) ∧
+       o.map (fun x => varint 10 x.val) = v.map (fun x => varint 5 x.val)) := by
+  obtain ⟨o, h, h1, h2⟩ := ok_of_spec (opt_encoding_to_u64_spec v)
+  refine ⟨o, h, h1, ?_⟩
+  cases v <;> cases o <;> simp_all only [Option.map_none, Option.map_some, Option.some.injEq, reduceCtorEq]
+  rename_i x y
+  have hlt := h2 y rfl
+  exact varint_ten_eq_five x.val (by omega)
+
+/-- `attributes::encoded_uattributes_len` -/
+theorem encoded_uattributes_len_refines (v : up_core.attributes.header.UAttributesRef)
+    (a : Protobuf.DecodedAttributes) (h : UAttributesRefRel v a) :
+    ∃ r, attributes.encoded_uattributes_len v = ok r ∧
+      (match r with
+       | .Ok n => attributesRepresentable a = true ∧ n.val = (Protobuf.uattributes a).length
+       | .Err .OutputTooSmall => attributesRepresentable a = true ∧
+           Usize.max < (Protobuf.uattributes a).length
+       | .Err .MessageTooLong => attributesRepresentable a = false
+       | .Err _ => False) :=
+  ok_of_spec (encoded_uattributes_len_spec v a h)
+
+/-- `attributes::write_uattributes_at` -/
+theorem write_uattributes_at_refines (v : up_core.attributes.header.UAttributesRef)
+    (a : Protobuf.DecodedAttributes) (h : UAttributesRefRel v a)
+    (hrep : attributesRepresentable a = true)
+    (out : Slice U8) (initial : Usize) (hinit : initial.val ≤ out.length) :
+    ∃ r, attributes.write_uattributes_at v out initial = ok r ∧
+      Emit true out initial.val (Protobuf.uattributes a) r :=
+  ok_of_spec (write_uattributes_at_spec v a h hrep out initial hinit)
+
+/-- `attributes::encode_uattributes` -/
+theorem encode_uattributes_refines (v : up_core.attributes.header.UAttributesRef)
+    (a : Protobuf.DecodedAttributes) (h : UAttributesRefRel v a) (out : Slice U8) :
+    ∃ r, attributes.encode_uattributes v out = ok r ∧
+      (match r with
+       | (.Ok n, out') => ∃ bs, Protobuf.writeAttributes? a = some bs ∧
+           n.val = bs.length ∧ bs.length ≤ out.length ∧ out'.length = out.length ∧
+           Splice out out' 0 bs
+       | (.Err e, out') => out' = out ∧
+           (e = .OutputTooSmall → ∀ bs, Protobuf.writeAttributes? a = some bs → out.length < bs.length) ∧
+           (e ≠ .OutputTooSmall → Protobuf.writeAttributes? a = none)) :=
+  ok_of_spec (encode_uattributes_spec v a h out)
+
+/-- `attributes::encode_umessage` -/
+theorem encode_umessage_refines (m : up_core.attributes.header.UMessage)
+    (w : Protobuf.WireMessage) (h : UMessageRel m w) (out : Slice U8) :
+    ∃ r, attributes.encode_umessage m out = ok r ∧
+      (match r with
+       | (.Ok n, out') => ∃ bs, Protobuf.writeMessage? w = some bs ∧
+           n.val = bs.length ∧ bs.length ≤ out.length ∧ out'.length = out.length ∧
+           Splice out out' 0 bs
+       | (.Err e, out') => out' = out ∧
+           (e = .OutputTooSmall → ∀ bs, Protobuf.writeMessage? w = some bs → out.length < bs.length) ∧
+           (e ≠ .OutputTooSmall → Protobuf.writeMessage? w = none)) :=
+  ok_of_spec (encode_umessage_spec m w h out)
+
+/-- `attributes::read_uint32_field` -/
+theorem read_uint32_field_refines (wt : U8) (bs : Slice U8) (start : Usize)
+    (hs : start.val ≤ bs.length) :
+    ∃ r, attributes.read_uint32_field wt bs start = ok r ∧
+      (r ≠ .Err .GroupDepthExceeded ∧ r ≠ .Err .InvalidUuid ∧ r ≠ .Err .AuthorityTooLong ∧
+       (match r, uint32Step wt.val ((absBytes bs).drop start.val) with
+        | .Ok (v, stop), .ok (sv, after) =>
+            v.val = sv.val ∧ start.val < stop.val ∧ stop.val ≤ bs.length ∧
+            (absBytes bs).drop stop.val = after
+        | .Err e, .error e' => absErr e = e'
+        | _, _ => False) ∧
+       Agrees (uint32Step wt.val ((absBytes bs).drop start.val))
+         (if wt.val = 0 then
+            (readVar 5 ((absBytes bs).drop start.val)).bind fun (n, rest) =>
+              if h : n < 2 ^ 32 then some (⟨n, h⟩, rest) else none
+          else none)) := by
+  obtain ⟨r, h, h1, h2, h3, h4⟩ := ok_of_spec (read_uint32_field_spec wt bs start hs)
+  refine ⟨r, h, h1, h2, h3, h4, ?_⟩
+  unfold uint32Step Messages.check
+  by_cases h0 : wt.val = 0
+  · simp only [h0, ↓reduceIte, Bind.bind, Except.bind]
+    cases hrv : readVar 5 ((absBytes bs).drop start.val) with
+    | none => simp [need, Agrees]
+    | some p =>
+      obtain ⟨n, rest⟩ := p
+      by_cases hlt : n < 4294967296
+      · simp [need, hlt, Agrees]
+      · simp [need, hlt, Agrees]
+  · simp [h0, Agrees, Bind.bind, Except.bind]
+
+/-- `attributes::read_uuid_field` -/
+theorem read_uuid_field_refines (prev : Option up_core.uuid.UUID) (wt : U8)
+    (bs : Slice U8) (start : Usize) (hs : start.val ≤ bs.length) :
+    ∃ r, attributes.read_uuid_field prev wt bs start = ok r ∧
+      (r ≠ .Err .OutOfRange ∧ r ≠ .Err .InvalidUuid ∧ r ≠ .Err .AuthorityTooLong ∧
+       match r, (blockStep wt.val ((absBytes bs).drop start.val) >>= fun (ubs, after) =>
+           readWordsGD ubs.length ((prev.map absUuid).getD ⟨0, 0⟩) ubs >>= fun id =>
+             pure (id, after)) with
+       | .Ok (u, stop), .ok (su, after) =>
+           absUuid u = su ∧ start.val < stop.val ∧ stop.val ≤ bs.length ∧
+           (absBytes bs).drop stop.val = after
+       | .Err e, .error e' => absErr e = e'
+       | _, _ => False) :=
+  ok_of_spec (read_uuid_field_spec prev wt bs start hs)
+
+/-- `attributes::read_uri_submessage` -/
+theorem read_uri_submessage_refines (d : uri.UriDescriptor) (outer : Slice U8)
+    (prev : Option uri.UriFields) (sprev : Option Protobuf.Fields)
+    (hprev : match prev, sprev with
+      | none, none => True
+      | some r, some f => UriFieldsRel (absDesc d) outer r f
+      | _, _ => False)
+    (wt : U8) (bs : Slice U8) (start base : Usize)
+    (hs : start.val ≤ bs.length)
+    (hbase : base.val + bs.length ≤ outer.length)
+    (hsub_outer : absBytes bs = absRange outer base.val (base.val + bs.length)) :
+    ∃ r, attributes.read_uri_submessage d prev wt bs start base = ok r ∧
+      (r ≠ .Err .InvalidUuid ∧ r ≠ .Err .AuthorityTooLong ∧
+       match r, (blockStep wt.val ((absBytes bs).drop start.val) >>= fun (ubs, after) =>
+           fieldsGD (absDesc d) ubs.length (sprev.getD {}) ubs >>= fun f =>
+             pure (f, after)) with
+       | .Ok (uf, stop), .ok (sf, after) =>
+           UriFieldsRel (absDesc d) outer uf sf ∧ start.val < stop.val ∧ stop.val ≤ bs.length ∧
+           (absBytes bs).drop stop.val = after
+       | .Err e, .error e' => absErr e = e'
+       | _, _ => False) :=
+  ok_of_spec (read_uri_submessage_spec d outer prev sprev hprev wt bs start base hs hbase hsub_outer)
+
+/-- `attributes::read_utf8_field` -/
+theorem read_utf8_field_refines (outer : Slice U8) (wt : U8) (bs : Slice U8) (start base : Usize)
+    (hs : start.val ≤ bs.length)
+    (hbase : base.val + bs.length ≤ outer.length)
+    (hsub_outer : absBytes bs = absRange outer base.val (base.val + bs.length)) :
+    ∃ r, attributes.read_utf8_field wt bs start base = ok r ∧
+      (r ≠ .Err .OutOfRange ∧ r ≠ .Err .GroupDepthExceeded ∧ r ≠ .Err .InvalidUuid ∧
+       r ≠ .Err .AuthorityTooLong ∧
+       match r, (blockStep wt.val ((absBytes bs).drop start.val) >>= fun (sbs, after) =>
+           need (Protobuf.string? sbs) >>= fun s => pure (s, after)) with
+       | .Ok (span, stop), .ok (s, after) =>
+           span.1.val ≤ span.2.val ∧ span.2.val ≤ outer.length ∧
+           absRange outer span.1.val span.2.val = s.toUTF8.toList ∧
+           start.val < stop.val ∧ stop.val ≤ bs.length ∧ (absBytes bs).drop stop.val = after
+       | .Err e, .error e' => absErr e = e'
+       | _, _ => False) :=
+  ok_of_spec (read_utf8_field_spec outer wt bs start base hs hbase hsub_outer)
+
+/-- `attributes::read_attributes_field` -/
+theorem read_attributes_field_refines (d : uri.UriDescriptor) (outer : Slice U8)
+    (acc : attributes.AttrFields) (a : Protobuf.WireAttributes)
+    (key : tag.WireTag) (bs : Slice U8) (start base : Usize)
+    (hs : start.val ≤ bs.length)
+    (hbase : base.val + bs.length ≤ outer.length)
+    (hsub_outer : absBytes bs = absRange outer base.val (base.val + bs.length))
+    (hrel : AttrFieldsRel (absDesc d) outer acc a) :
+    ∃ r, attributes.read_attributes_field d acc key bs start base = ok r ∧
+      AttrStepOut (absDesc d) outer bs start.val r
+        (attrFieldStep (absDesc d) a key.field_num.val key.kind.val ((absBytes bs).drop start.val)) :=
+  ok_of_spec (read_attributes_field_spec d outer acc a key bs start base hs hbase hsub_outer hrel)
+
+/-- `attributes::read_attributes_into` -/
+theorem read_attributes_into_refines (d : uri.UriDescriptor) (outer : Slice U8)
+    (acc : attributes.AttrFields) (a : Protobuf.WireAttributes)
+    (bs : Slice U8) (base : Usize)
+    (hbase : base.val + bs.length ≤ outer.length)
+    (hsub_outer : absBytes bs = absRange outer base.val (base.val + bs.length))
+    (hrel : AttrFieldsRel (absDesc d) outer acc a) :
+    ∃ r, attributes.read_attributes_into d acc bs base = ok r ∧
+      (AttrReadOut (absDesc d) outer r (readAttributesGD (absDesc d) bs.length a (absBytes bs)) ∧
+       Agrees (readAttributesGD (absDesc d) bs.length a (absBytes bs))
+         (Protobuf.readAttributes (absDesc d) bs.length a (absBytes bs))) := by
+  obtain ⟨r, h, hr⟩ := ok_of_spec (read_attributes_into_spec d outer acc a bs base hbase hsub_outer hrel)
+  exact ⟨r, h, hr, readAttributesGD_agrees (absDesc d) bs.length a (absBytes bs)⟩
+
+/-- `attributes::resolve_span` -/
+theorem resolve_span_refines (bs : Slice U8) (span : Option (Usize × Usize))
+    (hb : ∀ p, span = some p → p.1.val ≤ p.2.val ∧ p.2.val ≤ bs.length) :
+    ∃ r, attributes.resolve_span bs span = ok r ∧
+      (∃ o, r = .Ok o ∧ o.map absBytes = span.map (fun p => absRange bs p.1.val p.2.val) ∧
+        o.bind (fun sl => Protobuf.string? (absBytes sl)) =
+          span.bind (fun p => Protobuf.string? (absRange bs p.1.val p.2.val))) := by
+  obtain ⟨r, h, o, ho, hmap⟩ := ok_of_spec (resolve_span_spec bs span hb)
+  refine ⟨r, h, o, ho, hmap, ?_⟩
+  cases span <;> cases o <;> simp_all
+
+/-- `attributes::convert_opt_uri` -/
+theorem convert_opt_uri_refines (d : uri.UriDescriptor) (outer : Slice U8)
+    (rf : Option uri.UriFields) (sf : Option Protobuf.Fields)
+    (hrel : match rf, sf with
+      | none, none => True
+      | some r, some f => UriFieldsRel (absDesc d) outer r f
+      | _, _ => False) :
+    ∃ r, attributes.convert_opt_uri d outer rf = ok r ∧
+      (match sf.mapM (Protobuf.convert? (absDesc d)) with
+       | none => r = .Err .Malformed
+       | some ou =>
+         match ou with
+         | none => r = .Ok none
+         | some u =>
+           if u.authorityName.toUTF8.toList.length ≤ 128 then
+             ∃ ru, r = .Ok (some ru) ∧ UUriRel ru u
+           else r = .Err .AuthorityTooLong) :=
+  ok_of_spec (convert_opt_uri_spec d outer rf sf hrel)
+
+/-- `attributes::finalize_attributes` -/
+theorem finalize_attributes_refines (d : uri.UriDescriptor) (outer : Slice U8)
+    (fields : attributes.AttrFields) (wa : Protobuf.WireAttributes)
+    (hrel : AttrFieldsRel (absDesc d) outer fields wa) :
+    ∃ r, attributes.finalize_attributes d outer fields = ok r ∧
+      ((∀ dec, r = .Ok dec → ∃ a, Protobuf.finalizeAttributes (absDesc d) wa = some a ∧
+         DecodedAttributesRel dec a ∧ attrsAuthoritiesFit a = true) ∧
+       (r = .Err .AuthorityTooLong → wireHasLongAuthority (absDesc d) wa) ∧
+       (r = .Err .Malformed → Protobuf.finalizeAttributes (absDesc d) wa = none) ∧
+       r ≠ .Err .OutOfRange ∧ r ≠ .Err .GroupDepthExceeded ∧ r ≠ .Err .InvalidUuid) :=
+  ok_of_spec (finalize_attributes_spec d outer fields wa hrel)
+
+/-- `attributes::finalize_into_owned_attributes` -/
+theorem finalize_into_owned_attributes_refines {T R : Usize}
+    (d : uri.UriDescriptor) (outer : Slice U8)
+    (fields : attributes.AttrFields) (wa : Protobuf.WireAttributes)
+    (out : up_core.attributes.owned.UAttributes T R)
+    (hrel : AttrFieldsRel (absDesc d) outer fields wa) :
+    ∃ r, attributes.finalize_into_owned_attributes d outer fields out = ok r ∧
+      (match r with
+       | (.Ok _, out') =>
+           ∃ a, Protobuf.finalizeAttributes (absDesc d) wa = some a ∧
+             attrsAuthoritiesFit a = true ∧
+             (UPProtocol.Basics.kind? a.kind).isSome = true ∧
+             ownedCapsFit T R a = true ∧
+             OwnedAttributesRel out' a
+       | (.Err e, out') =>
+           out' = out ∧
+           (absCode e = 3 ∨ absCode e = 8) ∧
+           (∀ a, Protobuf.finalizeAttributes (absDesc d) wa = some a →
+             attrsAuthoritiesFit a = false ∨
+             UPProtocol.Basics.kind? a.kind = none ∨
+             ownedCapsFit T R a = false)) :=
+  ok_of_spec (finalize_into_owned_attributes_spec d outer fields wa out hrel)
+
+/-- `attributes::decode_uattributes_into` -/
+theorem decode_uattributes_into_refines {T R : Usize}
+    (d : uri.UriDescriptor) (bytes : Slice U8)
+    (out : up_core.attributes.owned.UAttributes T R) :
+    ∃ r, attributes.decode_uattributes_into d bytes out = ok r ∧
+      (match r with
+       | (.Ok _, decoded) =>
+           ∃ a, uattributesGD (absDesc d) (absBytes bytes) = .ok a ∧
+             Protobuf.uattributes? (absDesc d) (absBytes bytes) = some a ∧
+             attrsAuthoritiesFit a = true ∧
+             (UPProtocol.Basics.kind? a.kind).isSome = true ∧
+             ownedCapsFit T R a = true ∧
+             OwnedAttributesRel decoded a
+       | (.Err e, out') =>
+           out' = out ∧
+           (absCode e = 3 ∨ absCode e = 8 ∨ absCode e = 11) ∧
+           (∀ a, uattributesGD (absDesc d) (absBytes bytes) = .ok a →
+             attrsAuthoritiesFit a = false ∨
+             UPProtocol.Basics.kind? a.kind = none ∨
+             ownedCapsFit T R a = false)) :=
+  ok_of_spec (decode_uattributes_into_spec d bytes out)
+
+/-- `attributes::decode_uattributes` -/
+theorem decode_uattributes_refines (d : uri.UriDescriptor) (bs : Slice U8) :
+    ∃ r, attributes.decode_uattributes d bs = ok r ∧
+      ((∀ dec, r = .Ok dec → ∃ a, uattributesGD (absDesc d) (absBytes bs) = .ok a ∧
+         Protobuf.uattributes? (absDesc d) (absBytes bs) = some a ∧
+         DecodedAttributesRel dec a ∧ attrsAuthoritiesFit a = true) ∧
+       (r = .Err .AuthorityTooLong →
+         ∃ wa, readAttributesGD (absDesc d) bs.length {} (absBytes bs) = .ok wa ∧
+           wireHasLongAuthority (absDesc d) wa) ∧
+       (r = .Err .Malformed → uattributesGD (absDesc d) (absBytes bs) = .error .malformed ∧
+         Protobuf.uattributes? (absDesc d) (absBytes bs) = none) ∧
+       (r = .Err .OutOfRange → uattributesGD (absDesc d) (absBytes bs) = .error .outOfRange ∧
+         Protobuf.uattributes? (absDesc d) (absBytes bs) = none) ∧
+       (r = .Err .GroupDepthExceeded → uattributesGD (absDesc d) (absBytes bs) = .error .depthExceeded) ∧
+       r ≠ .Err .InvalidUuid) :=
+  ok_of_spec (decode_uattributes_spec d bs)
+
+/-- `attributes::read_message_fields` -/
+theorem read_message_fields_refines (d : uri.UriDescriptor) (bs : Slice U8) :
+    ∃ r, attributes.read_message_fields d attributes.AttrFields.impl.EMPTY bs = ok r ∧
+      (MsgReadOut (absDesc d) bs r
+        (readMessageGD (absDesc d) bs.length ({}, none) (absBytes bs)) ∧
+       Agrees (readMessageGD (absDesc d) bs.length ({}, none) (absBytes bs))
+         (Protobuf.readMessage (absDesc d) bs.length ({}, none) (absBytes bs))) := by
+  obtain ⟨r, h, hr⟩ := ok_of_spec (read_message_fields_spec d bs)
+  exact ⟨r, h, hr, readMessageGD_agrees (absDesc d) bs.length ({}, none) (absBytes bs)⟩
+
+/-- `attributes::decode_umessage` -/
+theorem decode_umessage_refines (d : uri.UriDescriptor) (bs : Slice U8) :
+    ∃ r, attributes.decode_umessage d bs = ok r ∧
+      ((∀ dec, r = .Ok dec → ∃ w, umessageGD (absDesc d) (absBytes bs) = .ok w ∧
+         Protobuf.umessage? (absDesc d) (absBytes bs) = some w ∧
+         DecodedMessageRel dec w ∧ attrsAuthoritiesFit w.attributes = true) ∧
+       (r = .Err .AuthorityTooLong →
+         ∃ wa pay, readMessageGD (absDesc d) bs.length ({}, none) (absBytes bs) = .ok (wa, pay) ∧
+           wireHasLongAuthority (absDesc d) wa) ∧
+       (r = .Err .Malformed → umessageGD (absDesc d) (absBytes bs) = .error .malformed ∧
+         Protobuf.umessage? (absDesc d) (absBytes bs) = none) ∧
+       (r = .Err .OutOfRange → umessageGD (absDesc d) (absBytes bs) = .error .outOfRange ∧
+         Protobuf.umessage? (absDesc d) (absBytes bs) = none) ∧
+       (r = .Err .GroupDepthExceeded → umessageGD (absDesc d) (absBytes bs) = .error .depthExceeded) ∧
+       r ≠ .Err .InvalidUuid) :=
+  ok_of_spec (decode_umessage_spec d bs)
+
+/-! ## `codec.rs` (`ProtobufAttributesCodec`, `OwnedMessage`, `ProtobufMessageCodec`) -/
+
+/-- `codec::ProtobufAttributesCodec::clone` -/
+theorem protobuf_attributes_codec_clone_refines {T R : Usize}
+    (c : codec.ProtobufAttributesCodec T R) :
+    ∃ r, codec.ProtobufAttributesCodec.Insts.CoreCloneClone.clone c = ok r ∧
+      (r = c ∧ ∀ bs : Bytes, Protobuf.uattributes? (absDesc r.descriptor) bs =
+        Protobuf.uattributes? (absDesc c.descriptor) bs) := by
+  obtain ⟨r, h, hr⟩ := ok_of_spec (protobuf_attributes_codec_clone_spec c)
+  exact ⟨r, h, hr, fun _ => by rw [hr]⟩
+
+/-- `codec::ProtobufAttributesCodec::new` -/
+theorem protobuf_attributes_codec_new_refines (T R : Usize) (d : uri.UriDescriptor) :
+    ∃ c, codec.ProtobufAttributesCodec.impl.new T R d = ok c ∧
+      (c.descriptor = d ∧ ∀ bs : Bytes, Protobuf.uattributes? (absDesc c.descriptor) bs =
+        Protobuf.uattributes? (absDesc d) bs) := by
+  obtain ⟨c, h, hc⟩ := ok_of_spec (protobuf_attributes_codec_new_spec T R d)
+  exact ⟨c, h, hc, fun _ => by rw [hc]⟩
+
+/-- `codec::ProtobufAttributesCodec::CURRENT` -/
+theorem protobuf_attributes_codec_current_refines (T R : Usize) :
+    ∃ c, codec.ProtobufAttributesCodec.impl.CURRENT T R = ok c ∧
+      (absDesc c.descriptor = .current ∧
+       ∀ bs : Bytes, Protobuf.uattributes? (absDesc c.descriptor) bs = Protobuf.uattributes? .current bs) := by
+  obtain ⟨c, h, hc⟩ := ok_of_spec (protobuf_attributes_codec_current_spec T R)
+  exact ⟨c, h, hc, fun _ => by rw [hc]⟩
+
+/-- `codec::ProtobufAttributesCodec::PACKED_ADAPTER` -/
+theorem protobuf_attributes_codec_packed_adapter_refines (T R : Usize) :
+    ∃ c, codec.ProtobufAttributesCodec.impl.PACKED_ADAPTER T R = ok c ∧
+      (absDesc c.descriptor = .packedAdapter ∧
+       ∀ bs : Bytes, Protobuf.uattributes? (absDesc c.descriptor) bs =
+         Protobuf.uattributes? .packedAdapter bs) := by
+  obtain ⟨c, h, hc⟩ := ok_of_spec (protobuf_attributes_codec_packed_adapter_spec T R)
+  exact ⟨c, h, hc, fun _ => by rw [hc]⟩
+
+/-- `codec::ProtobufAttributesCodec::descriptor` -/
+theorem protobuf_attributes_codec_descriptor_refines {T R : Usize}
+    (c : codec.ProtobufAttributesCodec T R) :
+    ∃ d, codec.ProtobufAttributesCodec.impl.descriptor c = ok d ∧
+      (d = c.descriptor ∧ ∀ bs : Bytes, Protobuf.uattributes? (absDesc d) bs =
+        Protobuf.uattributes? (absDesc c.descriptor) bs) := by
+  obtain ⟨d, h, hd⟩ := ok_of_spec (protobuf_attributes_codec_descriptor_spec c)
+  exact ⟨d, h, hd, fun _ => by rw [hd]⟩
+
+/-- `codec::ProtobufAttributesCodec::eq` -/
+theorem protobuf_attributes_codec_eq_refines {T R : Usize}
+    (a b : codec.ProtobufAttributesCodec T R) :
+    ∃ r, codec.ProtobufAttributesCodec.Insts.CoreCmpPartialEqProtobufAttributesCodec.eq a b = ok r ∧
+      r = decide (absDesc a.descriptor = absDesc b.descriptor) :=
+  ok_of_spec (protobuf_attributes_codec_eq_spec a b)
+
+/-- `codec::ProtobufAttributesCodec::wire_format` -/
+theorem protobuf_attributes_codec_wire_format_refines {T R : Usize}
+    (c : codec.ProtobufAttributesCodec T R) :
+    ∃ id, codec.ProtobufAttributesCodec.Insts.Up_coreWireWireCodecUAttributes.wire_format c = ok id ∧
+      (id = codec.PROTOBUF_WIRE_FORMAT_ID ∧ id.val = Protobuf.encodingId) :=
+  ok_of_spec (protobuf_attributes_codec_wire_format_spec c)
+
+/-- `codec::ProtobufAttributesCodec::encode` -/
+theorem protobuf_attributes_codec_encode_refines {T R : Usize}
+    (c : codec.ProtobufAttributesCodec T R)
+    (msg : up_core.attributes.owned.UAttributes T R)
+    (a : Protobuf.DecodedAttributes) (h : OwnedAttributesRel msg a) (out : Slice U8) :
+    ∃ r, codec.ProtobufAttributesCodec.Insts.Up_coreWireWireCodecUAttributes.encode c msg out = ok r ∧
+      (match absDesc c.descriptor with
+       | .current =>
+         match r with
+         | (.Ok n, out') => ∃ bs, Protobuf.writeAttributes? a = some bs ∧
+             n.val = bs.length ∧ bs.length ≤ out.length ∧ out'.length = out.length ∧
+             Splice out out' 0 bs
+         | (.Err e, out') => out' = out ∧
+             (absCode e = 3 ∨ absCode e = 8 ∨ absCode e = 11) ∧
+             (absCode e = 8 → ∀ bs, Protobuf.writeAttributes? a = some bs → out.length < bs.length) ∧
+             (absCode e ≠ 8 → Protobuf.writeAttributes? a = none)
+       | .packedAdapter =>
+         ∃ e, r = (.Err e, out) ∧ absCode e = 12) :=
+  ok_of_spec (protobuf_attributes_codec_encode_spec c msg a h out)
+
+/-- `codec::ProtobufAttributesCodec::decode_into` -/
+theorem protobuf_attributes_codec_decode_into_refines {T R : Usize}
+    (c : codec.ProtobufAttributesCodec T R) (bytes : Slice U8)
+    (out : up_core.attributes.owned.UAttributes T R) :
+    ∃ r, codec.ProtobufAttributesCodec.Insts.Up_coreWireWireCodecUAttributes.decode_into c bytes out = ok r ∧
+      (match r with
+       | (.Ok _, decoded) =>
+           ∃ a, uattributesGD (absDesc c.descriptor) (absBytes bytes) = .ok a ∧
+             Protobuf.uattributes? (absDesc c.descriptor) (absBytes bytes) = some a ∧
+             attrsAuthoritiesFit a = true ∧
+             (UPProtocol.Basics.kind? a.kind).isSome = true ∧
+             ownedCapsFit T R a = true ∧
+             OwnedAttributesRel decoded a
+       | (.Err e, out') =>
+           out' = out ∧
+           (absCode e = 3 ∨ absCode e = 8 ∨ absCode e = 11) ∧
+           (∀ a, uattributesGD (absDesc c.descriptor) (absBytes bytes) = .ok a →
+             attrsAuthoritiesFit a = false ∨
+             UPProtocol.Basics.kind? a.kind = none ∨
+             ownedCapsFit T R a = false)) :=
+  ok_of_spec (protobuf_attributes_codec_decode_into_spec c bytes out)
+
+/-- `codec::OwnedMessage::empty` -/
+theorem owned_message_empty_refines (T R P : Usize) :
+    ∃ o, codec.OwnedMessage.impl.empty T R P = ok o ∧
+      OwnedMessageRel o { attributes := {}, payload := none } :=
+  ok_of_spec (owned_message_empty_spec T R P)
+
+/-- `codec::OwnedMessage::EMPTY` -/
+theorem owned_message_EMPTY_refines (T R P : Usize) :
+    ∃ o, codec.OwnedMessage.impl.EMPTY T R P = ok o ∧
+      OwnedMessageRel o { attributes := {}, payload := none } :=
+  ok_of_spec (owned_message_EMPTY_spec T R P)
+
+/-- `codec::OwnedMessage::attributes` -/
+theorem owned_message_attributes_refines {T R P : Usize}
+    (o : codec.OwnedMessage T R P) (w : Protobuf.WireMessage) (h : OwnedMessageRel o w) :
+    ∃ u, codec.OwnedMessage.impl.attributes o = ok u ∧
+      (u = o.attributes ∧ OwnedAttributesRel u w.attributes) :=
+  ok_of_spec (owned_message_attributes_spec o w h)
+
+/-- `codec::OwnedMessage::payload` -/
+theorem owned_message_payload_refines {T R P : Usize}
+    (o : codec.OwnedMessage T R P) (w : Protobuf.WireMessage) (h : OwnedMessageRel o w) :
+    ∃ p, codec.OwnedMessage.impl.payload o = ok p ∧ p.map absBytes = w.payload :=
+  ok_of_spec (owned_message_payload_spec o w h)
+
+/-- `codec::OwnedMessage::as_umessage` -/
+theorem owned_message_as_umessage_refines {T R P : Usize}
+    (o : codec.OwnedMessage T R P) (w : Protobuf.WireMessage) (h : OwnedMessageRel o w) :
+    ∃ m, codec.OwnedMessage.impl.as_umessage o = ok m ∧ UMessageRel m w :=
+  ok_of_spec (owned_message_as_umessage_spec o w h)
+
+/-- `codec::OwnedMessage::copy_from_umessage` -/
+theorem owned_message_copy_from_umessage_refines {T R P : Usize}
+    (self : codec.OwnedMessage T R P)
+    (msg : up_core.attributes.header.UMessage) (w : Protobuf.WireMessage)
+    (h : UMessageRel msg w) :
+    ∃ r, codec.OwnedMessage.impl.copy_from_umessage self msg = ok r ∧
+      (match r with
+       | (.Ok _, out') => OwnedMessageRel out' w
+       | (.Err e, out') => out' = self ∧ absCode e = 8 ∧
+           (ownedCapsFit T R w.attributes = false ∨ ∃ p, w.payload = some p ∧ P.val < p.length)) :=
+  ok_of_spec (owned_message_copy_from_umessage_spec self msg w h)
+
+/-- `codec::OwnedMessage::eq` -/
+theorem owned_message_eq_refines {T R P : Usize}
+    (o1 o2 : codec.OwnedMessage T R P) (w1 w2 : Protobuf.WireMessage)
+    (h1 : OwnedMessageRel o1 w1) (h2 : OwnedMessageRel o2 w2) :
+    ∃ b, codec.OwnedMessage.Insts.CoreCmpPartialEqOwnedMessage.eq o1 o2 = ok b ∧
+      b = decide (w1 = w2) :=
+  ok_of_spec (owned_message_eq_spec o1 o2 w1 w2 h1 h2)
+
+/-- `codec::ProtobufMessageCodec::clone` -/
+theorem protobuf_message_codec_clone_refines {T R P : Usize}
+    (c : codec.ProtobufMessageCodec T R P) :
+    ∃ r, codec.ProtobufMessageCodec.Insts.CoreCloneClone.clone c = ok r ∧
+      (r = c ∧ ∀ bs : Bytes, Protobuf.umessage? (absDesc r.descriptor) bs =
+        Protobuf.umessage? (absDesc c.descriptor) bs) := by
+  obtain ⟨r, h, hr⟩ := ok_of_spec (protobuf_message_codec_clone_spec c)
+  exact ⟨r, h, hr, fun _ => by rw [hr]⟩
+
+/-- `codec::ProtobufMessageCodec::new` -/
+theorem protobuf_message_codec_new_refines (T R P : Usize) (d : uri.UriDescriptor) :
+    ∃ c, codec.ProtobufMessageCodec.impl.new T R P d = ok c ∧
+      (c.descriptor = d ∧ ∀ bs : Bytes, Protobuf.umessage? (absDesc c.descriptor) bs =
+        Protobuf.umessage? (absDesc d) bs) := by
+  obtain ⟨c, h, hc⟩ := ok_of_spec (protobuf_message_codec_new_spec T R P d)
+  exact ⟨c, h, hc, fun _ => by rw [hc]⟩
+
+/-- `codec::ProtobufMessageCodec::CURRENT` -/
+theorem protobuf_message_codec_current_refines (T R P : Usize) :
+    ∃ c, codec.ProtobufMessageCodec.impl.CURRENT T R P = ok c ∧
+      (absDesc c.descriptor = .current ∧
+       ∀ bs : Bytes, Protobuf.umessage? (absDesc c.descriptor) bs = Protobuf.umessage? .current bs) := by
+  obtain ⟨c, h, hc⟩ := ok_of_spec (protobuf_message_codec_current_spec T R P)
+  exact ⟨c, h, hc, fun _ => by rw [hc]⟩
+
+/-- `codec::ProtobufMessageCodec::PACKED_ADAPTER` -/
+theorem protobuf_message_codec_packed_adapter_refines (T R P : Usize) :
+    ∃ c, codec.ProtobufMessageCodec.impl.PACKED_ADAPTER T R P = ok c ∧
+      (absDesc c.descriptor = .packedAdapter ∧
+       ∀ bs : Bytes, Protobuf.umessage? (absDesc c.descriptor) bs =
+         Protobuf.umessage? .packedAdapter bs) := by
+  obtain ⟨c, h, hc⟩ := ok_of_spec (protobuf_message_codec_packed_adapter_spec T R P)
+  exact ⟨c, h, hc, fun _ => by rw [hc]⟩
+
+/-- `codec::ProtobufMessageCodec::descriptor` -/
+theorem protobuf_message_codec_descriptor_refines {T R P : Usize}
+    (c : codec.ProtobufMessageCodec T R P) :
+    ∃ d, codec.ProtobufMessageCodec.impl.descriptor c = ok d ∧
+      (d = c.descriptor ∧ ∀ bs : Bytes, Protobuf.umessage? (absDesc d) bs =
+        Protobuf.umessage? (absDesc c.descriptor) bs) := by
+  obtain ⟨d, h, hd⟩ := ok_of_spec (protobuf_message_codec_descriptor_spec c)
+  exact ⟨d, h, hd, fun _ => by rw [hd]⟩
+
+/-- `codec::ProtobufMessageCodec::eq` -/
+theorem protobuf_message_codec_eq_refines {T R P : Usize}
+    (a b : codec.ProtobufMessageCodec T R P) :
+    ∃ r, codec.ProtobufMessageCodec.Insts.CoreCmpPartialEqProtobufMessageCodec.eq a b = ok r ∧
+      r = decide (absDesc a.descriptor = absDesc b.descriptor) :=
+  ok_of_spec (protobuf_message_codec_eq_spec a b)
+
+/-- `codec::ProtobufMessageCodec::wire_format` -/
+theorem protobuf_message_codec_wire_format_refines {T R P : Usize}
+    (c : codec.ProtobufMessageCodec T R P) :
+    ∃ id, codec.ProtobufMessageCodec.Insts.Up_coreWireWireCodecOwnedMessage.wire_format c = ok id ∧
+      (id = codec.PROTOBUF_WIRE_FORMAT_ID ∧ id.val = Protobuf.encodingId) :=
+  ok_of_spec (protobuf_message_codec_wire_format_spec c)
+
+/-- `codec::ProtobufMessageCodec::encode` -/
+theorem protobuf_message_codec_encode_refines {T R P : Usize}
+    (c : codec.ProtobufMessageCodec T R P)
+    (msg : codec.OwnedMessage T R P)
+    (w : Protobuf.WireMessage) (h : OwnedMessageRel msg w) (out : Slice U8) :
+    ∃ r, codec.ProtobufMessageCodec.Insts.Up_coreWireWireCodecOwnedMessage.encode c msg out = ok r ∧
+      (match absDesc c.descriptor with
+       | .current =>
+         match r with
+         | (.Ok n, out') => ∃ bs, Protobuf.writeMessage? w = some bs ∧
+             n.val = bs.length ∧ bs.length ≤ out.length ∧ out'.length = out.length ∧
+             Splice out out' 0 bs
+         | (.Err e, out') => out' = out ∧
+             (absCode e = 3 ∨ absCode e = 8 ∨ absCode e = 11) ∧
+             (absCode e = 8 → ∀ bs, Protobuf.writeMessage? w = some bs → out.length < bs.length) ∧
+             (absCode e ≠ 8 → Protobuf.writeMessage? w = none)
+       | .packedAdapter =>
+         ∃ e, r = (.Err e, out) ∧ absCode e = 12) :=
+  ok_of_spec (protobuf_message_codec_encode_spec c msg w h out)
+
+/-- `codec::ProtobufMessageCodec::decode_into` -/
+theorem protobuf_message_codec_decode_into_refines {T R P : Usize}
+    (c : codec.ProtobufMessageCodec T R P) (bytes : Slice U8)
+    (out : codec.OwnedMessage T R P) :
+    ∃ r, codec.ProtobufMessageCodec.Insts.Up_coreWireWireCodecOwnedMessage.decode_into c bytes out = ok r ∧
+      (match r with
+       | (.Ok _, decoded) =>
+           ∃ w, umessageGD (absDesc c.descriptor) (absBytes bytes) = .ok w ∧
+             Protobuf.umessage? (absDesc c.descriptor) (absBytes bytes) = some w ∧
+             attrsAuthoritiesFit w.attributes = true ∧
+             (UPProtocol.Basics.kind? w.attributes.kind).isSome = true ∧
+             ownedCapsFit T R w.attributes = true ∧
+             w.payload.all (fun p => decide (p.length ≤ P.val)) = true ∧
+             OwnedMessageRel decoded w
+       | (.Err e, out') =>
+           out' = out ∧
+           (absCode e = 3 ∨ absCode e = 8 ∨ absCode e = 11) ∧
+           (∀ w, umessageGD (absDesc c.descriptor) (absBytes bytes) = .ok w →
+             attrsAuthoritiesFit w.attributes = false ∨
+             UPProtocol.Basics.kind? w.attributes.kind = none ∨
+             ownedCapsFit T R w.attributes = false ∨
+             ∃ p, w.payload = some p ∧ P.val < p.length)) :=
+  ok_of_spec (protobuf_message_codec_decode_into_spec c bytes out)
 
 end UpWireProtobufCore.Headline

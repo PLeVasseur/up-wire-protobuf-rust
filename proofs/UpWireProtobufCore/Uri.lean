@@ -186,6 +186,44 @@ private theorem copy_authority_range_loop_spec
     simp only [hilt', ↓reduceIte, bind_ok, WP.spec_ok]
     exact ⟨trivial, fun k hk => hinv k (by omega)⟩
 
+theorem usize_to_u32_spec (n : Usize) :
+    up_core.platform.usize_to_u32 n ⦃ o =>
+      o.map (·.val) = if n.val ≤ 4294967295 then some n.val else none ⦄ := by
+  unfold up_core.platform.usize_to_u32
+  by_cases h : n.val ≤ 4294967295
+  · have hle : n ≤ 4294967295#usize := by scalar_tac
+    simp only [hle, ↓reduceIte, lift, bind_ok, WP.spec_ok, Option.map_some, h]
+    congr 1
+    rw [UScalar.cast_val_eq, UScalarTy.U32_numBits_eq]
+    exact Nat.mod_eq_of_lt (by omega)
+  · have hle : ¬ n ≤ 4294967295#usize := by scalar_tac
+    simp only [hle, ↓reduceIte, WP.spec_ok, Option.map_none, h]
+
+theorem u32_le_bytes_all_parts (v : U32) :
+    ∃ b0 b1 b2 b3,
+      (core.num.U32.to_le_bytes v).val = [b0, b1, b2, b3] ∧
+      b0.val = v.val % 256 ∧ b1.val = (v.val / 256) % 256 ∧
+      b2.val = (v.val / 65536) % 256 ∧ b3.val = (v.val / 16777216) % 256 := by
+  have hlit := u32_to_le_bytes_little v
+  have hlen : (core.num.U32.to_le_bytes v).val.length = 4 := by simp
+  rcases hbytes : (core.num.U32.to_le_bytes v).val with
+    _ | ⟨b0, _ | ⟨b1, _ | ⟨b2, _ | ⟨b3, _ | ⟨b4, rest⟩⟩⟩⟩⟩ <;> simp [hbytes] at hlen
+  rw [hbytes] at hlit
+  simp only [List.map_cons, Protobuf.little, List.cons.injEq] at hlit
+  obtain ⟨e0, e1, e2, e3, _⟩ := hlit
+  have hbv : ∀ (b : U8) (n : Nat), UInt8.ofNat b.val = UInt8.ofNat n → b.val = n % 256 := by
+    intro b n he
+    have hb := b.hBounds
+    have ht := congrArg UInt8.toNat he
+    simp only [UInt8.toNat_ofNat'] at ht
+    rw [Nat.mod_eq_of_lt (by simpa [u8_size] using hb)] at ht
+    simpa using ht
+  refine ⟨b0, b1, b2, b3, rfl, hbv b0 v.val e0, hbv b1 (v.val / 256) e1, ?_, ?_⟩
+  · have h := hbv b2 (v.val / 256 / 256) e2
+    rwa [Nat.div_div_eq_div_mul] at h
+  · have h := hbv b3 (v.val / 256 / 256 / 256) e3
+    rwa [Nat.div_div_eq_div_mul, Nat.div_div_eq_div_mul] at h
+
 theorem copy_authority_range_spec (bs : Slice U8) (start stop : Usize) :
     up_core.uri.authority.copy_authority_range bs start stop ⦃ r =>
       if start.val > stop.val ∨ stop.val > bs.length then
@@ -224,26 +262,35 @@ theorem copy_authority_range_spec (bs : Slice U8) (start stop : Usize) :
           (by intro k hk; simp at hk)
         step with hloop as ⟨buf1, copied, hcop, hbytes⟩
         subst hcop
-        have hcast : (UScalar.cast .U8 span_len).val = span_len.val := by
-          rw [UScalar.cast_val_eq, UScalarTy.U8_numBits_eq]
-          exact Nat.mod_eq_of_lt (by omega)
-        have hbuf1_len : buf1.val.length = 128 := by simp
-        simp only [↓reduceIte, WP.spec_ok, h1, h2, or_self, h3]
-        refine ⟨{ octets := buf1, byte_len := UScalar.cast .U8 span_len }, rfl, by
-          dsimp only; omega, ?_⟩
-        apply List.ext_getElem
-        · simp only [List.length_take, absArr, List.length_map, hbuf1_len, hcast,
-            absRange_length bs start.val stop.val hss hsl]
-          omega
-        · intro k hk1 hk2
-          have hklt : k < span_len.val := by
-            simp only [List.length_take, absArr, List.length_map, hbuf1_len, hcast] at hk1
+        simp only [ite_true]
+        step with usize_to_u32_spec span_len as ⟨o_u32, ho_u32⟩
+        rw [ite_eq_left (show span_len.val ≤ 4294967295 by omega)] at ho_u32
+        cases o_u32 with
+        | none => simp at ho_u32
+        | some len32 =>
+          simp only [Option.map_some, Option.some.injEq] at ho_u32
+          obtain ⟨b0, b1, b2, b3, hle_bytes, hb0, _, _, _⟩ := u32_le_bytes_all_parts len32
+          have hb0_val : b0.val = span_len.val := by
+            rw [hb0, ho_u32, Nat.mod_eq_of_lt (by rw [hlen]; omega)]
+          have hbuf1_len : buf1.val.length = 128 := by simp
+          simp only [bind_ok, Array.index_usize, Array.getElem?_Usize_eq,
+            hle_bytes, show (0#usize).val = 0 from rfl, List.getElem?_cons_zero, WP.spec_ok,
+            h1, h2, or_self, h3, ↓reduceIte]
+          refine ⟨{ octets := buf1, byte_len := b0 }, rfl, by
+            dsimp only; omega, ?_⟩
+          apply List.ext_getElem
+          · simp only [List.length_take, absArr, List.length_map, hbuf1_len, hb0_val,
+              absRange_length bs start.val stop.val hss hsl]
             omega
-          simp only [List.getElem_take, absArr, List.getElem_map]
-          have hget := hbytes k hklt
-          have har := absRange_getElem bs start.val stop.val k (by omega) hsl
-          rw [hget]
-          exact har.symm
+          · intro k hk1 hk2
+            have hklt : k < span_len.val := by
+              simp only [List.length_take, absArr, List.length_map, hbuf1_len, hb0_val] at hk1
+              omega
+            simp only [List.getElem_take, absArr, List.getElem_map]
+            have hget := hbytes k hklt
+            have har := absRange_getElem bs start.val stop.val k (by omega) hsl
+            rw [hget]
+            exact har.symm
 
 theorem authority_empty_spec :
     up_core.uri.authority.AuthorityName.impl.empty ⦃ a =>
@@ -360,15 +407,18 @@ theorem entity_id_type_id_spec (e : up_core.uri.EntityId) :
 
 theorem entity_id_instance_id_spec (e : up_core.uri.EntityId) :
     up_core.uri.EntityId.impl.instance_id e ⦃ r => r.val = e.packed.val / 65536 ⦄ := by
-  unfold up_core.uri.EntityId.impl.instance_id
-  simp only [lift, bind_ok, WP.spec_ok, UScalar.cast_val_eq, UScalarTy.U16_numBits_eq]
+  obtain ⟨b0, b1, b2, b3, hbytes, _, _, hb2, hb3⟩ := u32_le_bytes_all_parts e.packed
   have hlt : e.packed.val < 2 ^ 32 := by have := e.packed.hBounds; simpa [u32_size] using this
-  have hshr : (core.num.U32.wrapping_shr e.packed 16#u32).val = e.packed.val / 65536 := by
-    simp only [core.num.U32.wrapping_shr, UScalar.wrapping_shr, UScalar.val]
-    change e.packed.val >>> 16 = e.packed.val / 65536
-    rw [Nat.shiftRight_eq_div_pow]
-  rw [hshr]
-  exact Nat.mod_eq_of_lt (by omega)
+  simp only [up_core.uri.EntityId.impl.instance_id, lift, bind_ok, Array.index_usize,
+    Array.getElem?_Usize_eq, hbytes, show (2#usize).val = 2 from rfl,
+    show (3#usize).val = 3 from rfl, List.getElem?_cons_succ, List.getElem?_cons_zero, WP.spec_ok]
+  have hval : (core.num.U16.from_le_bytes (Array.make 2#usize [b2, b3])).val =
+      b2.val + 256 * b3.val := by
+    simp only [core.num.U16.from_le_bytes, UScalar.val, BitVec.toNat_cast]
+    have hmap : (Array.make 2#usize [b2, b3]).val.map U8.bv = [b2.bv, b3.bv] := rfl
+    rw [hmap, fromLEBytes_toNat]
+    simp only [List.foldr_cons, List.foldr_nil, Nat.mul_zero, Nat.add_zero]
+  rw [hval, hb2, hb3]; omega
 
 /-- Refinement relation between a Rust `up_core::UUri` and a spec `UPProtocol.Basics.UUri`. -/
 structure UUriRel (u : up_core.uri.UUri) (s : UUri) : Prop where

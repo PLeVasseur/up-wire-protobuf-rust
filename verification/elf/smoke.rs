@@ -6,7 +6,10 @@
 
 use core::hint::black_box;
 use up_core::wire::{decode_framed, encode_framed};
-use up_core::{AuthorityName, EntityId, NoEnvelope, UStatus, UStatusCode, UUri, WireCodec, UUID};
+use up_core::{
+    AuthorityName, EncodingId, EntityId, NoEnvelope, UAttributes, UAttributesRef, UMessage,
+    UMessageType, UPriority, UStatus, UStatusCode, UUri, WireCodec, UUID,
+};
 use up_wire_protobuf_core::skip::{skip_field, skip_group, GroupStackLimit, MAX_GROUP_DEPTH};
 use up_wire_protobuf_core::tag::{is_valid_field_key, read_tag, WireTag, WireType};
 use up_wire_protobuf_core::varint::{
@@ -14,9 +17,11 @@ use up_wire_protobuf_core::varint::{
     read_varint_at_most_five_bytes, write_varint, VarintError,
 };
 use up_wire_protobuf_core::{
-    decode_status, decode_uprotocol_uuid, decode_uuid, decode_uuri, encode_status, encode_uuid,
-    encode_uuri, DecodeError, EncodeError, OwnedStatus, ProtobufStatusCodec, ProtobufUUriCodec,
-    ProtobufUuidCodec, UriDescriptor, MAX_UUID_LEN, MAX_UURI_LEN, PROTOBUF_WIRE_FORMAT_ID,
+    decode_status, decode_uattributes, decode_umessage, decode_uprotocol_uuid, decode_uuid,
+    decode_uuri, encode_status, encode_uattributes, encode_umessage, encode_uuid, encode_uuri,
+    DecodeError, EncodeError, OwnedMessage, OwnedStatus, ProtobufAttributesCodec,
+    ProtobufMessageCodec, ProtobufStatusCodec, ProtobufUUriCodec, ProtobufUuidCodec, UriDescriptor,
+    MAX_UUID_LEN, MAX_UURI_LEN, PROTOBUF_WIRE_FORMAT_ID,
 };
 
 fn ok(r: Result<usize, GroupStackLimit>, n: usize) -> bool {
@@ -317,6 +322,7 @@ pub fn up_smoke(check: &mut dyn FnMut(&'static str, bool)) {
     smoke_uuid(check);
     smoke_uuri(check);
     smoke_status(check);
+    smoke_uattributes_and_umessage(check);
     smoke_wire_codecs(check);
 }
 
@@ -786,6 +792,224 @@ fn smoke_wire_codecs(check: &mut dyn FnMut(&'static str, bool)) {
     }
 
     smoke_uuri_codec(check);
+    smoke_attributes_codec(check);
+    smoke_message_codec(check);
+}
+
+#[inline(never)]
+fn smoke_uattributes_and_umessage(check: &mut dyn FnMut(&'static str, bool)) {
+    let empty = UAttributesRef::empty();
+    check(
+        "uattributes empty encode",
+        encode_uattributes(&empty, &mut []) == Ok(0),
+    );
+    check(
+        "umessage empty encode",
+        encode_umessage(&UMessage::empty(), &mut []) == Ok(0),
+    );
+    let mut empty_pay = [0u8; 4];
+    check(
+        "umessage present empty payload",
+        encode_umessage(&UMessage::new(empty.clone(), Some(&[])), &mut empty_pay) == Ok(2)
+            && empty_pay[..2] == [0x12, 0x00],
+    );
+
+    let id = UUID::from_words(0x0190_e4c3_1a2b_7c3d, 0x8e4f_5a6b_7c8d_9e0f);
+    let req_id = UUID::from_words(0x0190_e4c3_1a2b_7000, 0x8000_0000_0000_0001);
+    let src = UUri::from_packed_fields(
+        AuthorityName::empty(),
+        EntityId::from_parts(0x10AB, 1),
+        1,
+        0x8001,
+    );
+    let dst = UUri::from_packed_fields(
+        AuthorityName::empty(),
+        EntityId::from_parts(0x20CD, 2),
+        1,
+        0,
+    );
+    let mut hdr = UAttributesRef::empty();
+    hdr.id = Some(id);
+    hdr.kind = Some(UMessageType::Request);
+    hdr.source = Some(&src);
+    hdr.sink = Some(&dst);
+    hdr.priority = UPriority::CS5.to_i32();
+    hdr.ttl = 5000;
+    hdr.permission_level = Some(0);
+    hdr.commstatus = Some(UStatusCode::from_raw(-1));
+    hdr.request_id = Some(req_id);
+    hdr.token = Some(b"tok");
+    hdr.traceparent = Some(b"00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01");
+    hdr.encoding = Some(EncodingId(2));
+
+    let mut abuf = [0xA5u8; 256];
+    let aenc = encode_uattributes(black_box(&hdr), &mut abuf);
+    check("uattributes full encode", aenc.is_ok());
+    if let Ok(alen) = aenc {
+        check(
+            "uattributes tail kept",
+            abuf[alen..].iter().all(|&b| b == 0xA5),
+        );
+        if let Ok(dec) = decode_uattributes(UriDescriptor::Current, &abuf[..alen]) {
+            check(
+                "uattributes full round trip",
+                dec.as_attributes_ref() == Ok(hdr.clone()),
+            );
+        } else {
+            check("uattributes full decode", false);
+        }
+    }
+
+    let msg = UMessage::new(hdr, Some(b"payload"));
+    let mut mbuf = [0x5Au8; 256];
+    let menc = encode_umessage(black_box(&msg), &mut mbuf);
+    check("umessage full encode", menc.is_ok());
+    if let Ok(mlen) = menc {
+        check(
+            "umessage tail kept",
+            mbuf[mlen..].iter().all(|&b| b == 0x5A),
+        );
+        if let Ok(dec) = decode_umessage(UriDescriptor::Current, &mbuf[..mlen]) {
+            check("umessage full round trip", dec.as_umessage() == Ok(msg));
+        } else {
+            check("umessage full decode", false);
+        }
+    }
+
+    // Per-occurrence encoding width check (`65536` then `2` must fail).
+    check(
+        "uattributes encoding width rejected",
+        decode_uattributes(
+            UriDescriptor::Current,
+            black_box(&[0x60, 0x80, 0x80, 0x04, 0x60, 0x02]),
+        ) == Err(DecodeError::OutOfRange),
+    );
+    // PackedAdapter nested source merge across UMessage field-1 fragments.
+    let packed_msg = [
+        0x0A, 0x0A, 0x10, 0x01, 0x1A, 0x06, 0x0A, 0x00, 0x10, 0x81, 0x80, 0x04, 0x0A, 0x06, 0x1A,
+        0x04, 0x18, 0x01, 0x20, 0x00, 0x12, 0x02, 0xCA, 0xFE,
+    ];
+    if let Ok(dec) = decode_umessage(UriDescriptor::PackedAdapter, black_box(&packed_msg)) {
+        check(
+            "umessage packed merge",
+            dec.attributes().kind() == Ok(Some(UMessageType::Publish))
+                && dec.attributes().source().map(UUri::uentity_type_id) == Some(1)
+                && dec.attributes().source().map(UUri::uentity_instance_id) == Some(1)
+                && dec.payload() == Some(&[0xCA, 0xFE][..]),
+        );
+    } else {
+        check("umessage packed merge decode", false);
+    }
+
+    // Invalid UTF-8 rejected on both decode and encode (leaving output untouched).
+    check(
+        "uattributes bad utf8 decode",
+        decode_uattributes(UriDescriptor::Current, &[0x52, 0x01, 0xFF])
+            == Err(DecodeError::Malformed),
+    );
+    let mut bad = UAttributesRef::empty();
+    bad.token = Some(&[0xFF]);
+    let mut untouched = [0xA5u8; 8];
+    check(
+        "uattributes bad utf8 encode atomic",
+        encode_uattributes(&bad, &mut untouched) == Err(EncodeError::InvalidUtf8)
+            && untouched == [0xA5u8; 8],
+    );
+}
+
+#[inline(never)]
+fn smoke_attributes_codec(check: &mut dyn FnMut(&'static str, bool)) {
+    let cur = ProtobufAttributesCodec::<16, 64>::CURRENT;
+    let packed = ProtobufAttributesCodec::<16, 64>::PACKED_ADAPTER;
+    check(
+        "attributes codec format id",
+        cur.wire_format() == PROTOBUF_WIRE_FORMAT_ID
+            && packed.wire_format() == PROTOBUF_WIRE_FORMAT_ID,
+    );
+    let view = UAttributesRef::empty()
+        .with_ttl(1234)
+        .with_token(b"abc")
+        .with_encoding(EncodingId(2));
+    let mut owned = UAttributes::<16, 64>::EMPTY;
+    check("owned attrs copy", owned.copy_from_raw_ref(&view).is_ok());
+    let mut buf = [0xA5u8; 96];
+    let enc = encode_framed(&cur, &NoEnvelope, &owned, &mut buf);
+    check("framed attrs encode", enc.is_ok());
+    if let Ok(len) = enc {
+        let mut decoded = UAttributes::<16, 64>::EMPTY;
+        check(
+            "framed attrs decode",
+            decode_framed(&cur, &NoEnvelope, &buf[..len], &mut decoded) == Ok(())
+                && decoded == owned,
+        );
+    }
+    check(
+        "framed packed attrs refuses encode",
+        encode_framed(&packed, &NoEnvelope, &owned, &mut buf) == Err(UStatusCode::UNIMPLEMENTED),
+    );
+    let mut keep = UAttributes::<4, 4>::EMPTY;
+    let _ = keep.copy_from_raw_ref(&UAttributesRef::empty().with_ttl(7));
+    check(
+        "framed attrs rejects unknown kind atomically",
+        decode_framed(
+            &ProtobufAttributesCodec::<4, 4>::CURRENT,
+            &NoEnvelope,
+            &[0x10, 99],
+            &mut keep,
+        ) == Err(UStatusCode::INVALID_ARGUMENT)
+            && keep.ttl() == 7,
+    );
+}
+
+#[inline(never)]
+fn smoke_message_codec(check: &mut dyn FnMut(&'static str, bool)) {
+    let cur = ProtobufMessageCodec::<16, 64, 32>::CURRENT;
+    let packed = ProtobufMessageCodec::<16, 64, 32>::PACKED_ADAPTER;
+    check(
+        "message codec format id",
+        cur.wire_format() == PROTOBUF_WIRE_FORMAT_ID
+            && packed.wire_format() == PROTOBUF_WIRE_FORMAT_ID,
+    );
+    let view = UAttributesRef::empty()
+        .with_ttl(42)
+        .with_encoding(EncodingId(2));
+    let borrowed = UMessage::new(view, Some(b"hello"));
+    let mut owned = OwnedMessage::<16, 64, 32>::EMPTY;
+    check(
+        "owned msg copy",
+        owned.copy_from_umessage(&borrowed) == Ok(()),
+    );
+    let mut buf = [0xA5u8; 128];
+    let enc = encode_framed(&cur, &NoEnvelope, &owned, &mut buf);
+    check("framed msg encode", enc.is_ok());
+    if let Ok(len) = enc {
+        let mut decoded = OwnedMessage::<16, 64, 32>::EMPTY;
+        check(
+            "framed msg decode",
+            decode_framed(&cur, &NoEnvelope, &buf[..len], &mut decoded) == Ok(())
+                && decoded == owned,
+        );
+    }
+    check(
+        "framed packed msg refuses encode",
+        encode_framed(&packed, &NoEnvelope, &owned, &mut buf) == Err(UStatusCode::UNIMPLEMENTED),
+    );
+    let mut keep = OwnedMessage::<4, 4, 2>::EMPTY;
+    let _ = keep.copy_from_umessage(&UMessage::new(
+        UAttributesRef::empty().with_ttl(9),
+        Some(b"ok"),
+    ));
+    check(
+        "framed msg rejects payload overflow atomically",
+        decode_framed(
+            &ProtobufMessageCodec::<4, 4, 2>::CURRENT,
+            &NoEnvelope,
+            b"\x0A\x02\x30\x01\x12\x03abc",
+            &mut keep,
+        ) == Err(UStatusCode::RESOURCE_EXHAUSTED)
+            && keep.attributes().ttl() == 9
+            && keep.payload() == Some(&b"ok"[..]),
+    );
 }
 
 #[inline(never)]

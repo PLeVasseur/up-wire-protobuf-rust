@@ -24,7 +24,7 @@ fn fixed64_field(key: u8, word: u64) -> [u8; 9] {
 
 /// The protobuf `UUID` message of `id` (`Proto.uuid`) in the first `length`
 /// bytes of the returned buffer. The other bytes are zero.
-fn uuid_message(id: &UUID) -> ([u8; 18], usize) {
+pub(crate) fn uuid_message(id: &UUID) -> ([u8; 18], usize) {
     let msb = id.msb();
     let lsb = id.lsb();
     let m = fixed64_field(MSB_KEY, msb);
@@ -116,6 +116,48 @@ fn read_word(wire_type: u8, bytes: &[u8], start: usize) -> Option<u64> {
         Ok(word) => Some(u64::from_le_bytes(word)),
         Err(_) => None,
     }
+}
+
+/// Decode a version-independent protobuf `UUID` message fragment merged onto
+/// initial `(init_msb, init_lsb)` words (`UPProtocol.Wires.Protobuf.readWords`
+/// under the GD-1 bound).
+pub(crate) fn read_uuid_into(
+    bytes: &[u8],
+    init_msb: u64,
+    init_lsb: u64,
+) -> Result<UUID, DecodeError> {
+    let mut msb: u64 = init_msb;
+    let mut lsb: u64 = init_lsb;
+    let mut offset: usize = 0;
+    while let Some(rest) = bytes.get(offset..) {
+        if rest.is_empty() {
+            return Ok(UUID::from_words(msb, lsb));
+        }
+        let Some((key, key_len)) = read_tag(rest) else {
+            return Err(DecodeError::Malformed);
+        };
+        // Cannot wrap: the key lies within `bytes`.
+        let start = offset.wrapping_add(key_len);
+        let field_number = key.field_number();
+        if field_number == 1 || field_number == 2 {
+            let Some(word) = read_word(key.wire_type(), bytes, start) else {
+                return Err(DecodeError::Malformed);
+            };
+            if field_number == 1 {
+                msb = word;
+            } else {
+                lsb = word;
+            }
+            // Cannot wrap: the word lies within `bytes`.
+            offset = start.wrapping_add(8);
+        } else {
+            match skip_unknown(field_number, key.wire_type(), bytes, start) {
+                Ok(stop) => offset = stop,
+                Err(error) => return Err(error),
+            }
+        }
+    }
+    Err(DecodeError::Malformed)
 }
 
 /// Decode a version-independent protobuf `UUID` message

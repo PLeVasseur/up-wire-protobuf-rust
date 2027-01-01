@@ -5,8 +5,11 @@
 //! [`encode_uuid`] and [`decode_uuid`] convert [`up_core::UUID`],
 //! [`decode_uprotocol_uuid`] enforces RFC 9562 UUIDv7 validation,
 //! [`encode_uuri`] and [`decode_uuri`] convert [`up_core::UUri`] under an
-//! explicit [`UriDescriptor`], and [`ProtobufUuidCodec`] /
-//! [`ProtobufUUriCodec`] / [`ProtobufStatusCodec`] implement
+//! explicit [`UriDescriptor`], [`encode_uattributes`] / [`decode_uattributes`]
+//! and [`encode_umessage`] / [`decode_umessage`] convert
+//! [`up_core::UAttributesRef`] and [`up_core::UMessage`], and
+//! [`ProtobufUuidCodec`] / [`ProtobufUUriCodec`] / [`ProtobufStatusCodec`] /
+//! [`ProtobufAttributesCodec`] / [`ProtobufMessageCodec`] implement
 //! [`up_core::WireCodec`] under [`PROTOBUF_WIRE_FORMAT_ID`] (`WireFormatId(2)`).
 //!
 //! ```
@@ -80,6 +83,7 @@
 #[cfg(not(any(target_pointer_width = "32", target_pointer_width = "64")))]
 compile_error!("up-wire-protobuf-core supports only 32-bit and 64-bit targets");
 
+mod attributes;
 mod codec;
 mod message;
 pub mod skip;
@@ -89,8 +93,14 @@ mod uri;
 mod uuid;
 pub mod varint;
 
+pub use attributes::{
+    decode_uattributes, decode_umessage, encode_uattributes,
+    encode_uattributes as encode_uattributes_into, encode_umessage,
+    encode_umessage as encode_umessage_into, DecodedAttributes, DecodedMessage,
+};
 pub use codec::{
-    OwnedStatus, ProtobufStatusCodec, ProtobufUUriCodec, ProtobufUuidCodec, PROTOBUF_WIRE_FORMAT_ID,
+    OwnedMessage, OwnedStatus, ProtobufAttributesCodec, ProtobufMessageCodec, ProtobufStatusCodec,
+    ProtobufUUriCodec, ProtobufUuidCodec, PROTOBUF_WIRE_FORMAT_ID,
 };
 pub use message::{DecodeError, EncodeError};
 pub use skip::{skip_field, skip_group, GroupStackLimit, MAX_GROUP_DEPTH};

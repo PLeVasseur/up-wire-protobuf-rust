@@ -201,7 +201,7 @@ impl<'a> DecodedStatus<'a> {
 }
 
 /// Byte-wise equality of two optional slices.
-fn opt_bytes_eq(left: Option<&[u8]>, right: Option<&[u8]>) -> bool {
+pub(crate) fn opt_bytes_eq(left: Option<&[u8]>, right: Option<&[u8]>) -> bool {
     match (left, right) {
         (None, None) => true,
         (Some(a), Some(b)) => bytes_eq(a, b),
@@ -390,7 +390,7 @@ fn signed_code(value: u64) -> Option<i32> {
 
 /// Sign-extend an `i32` to its 64-bit two's complement representation without
 /// raw sign-changing casts.
-const fn sign_extend_i32(raw: i32) -> u64 {
+pub(crate) const fn sign_extend_i32(raw: i32) -> u64 {
     let [b0, b1, b2, b3] = raw.to_le_bytes();
     let sign = if raw < 0 { 0xff } else { 0x00 };
     u64::from_le_bytes([b0, b1, b2, b3, sign, sign, sign, sign])
@@ -446,7 +446,11 @@ fn check_any(bytes: &[u8]) -> Result<(), DecodeError> {
 
 /// Read the code whose body starts at `start`. Returns the code and the end
 /// offset.
-fn read_code(wire_type: u8, bytes: &[u8], start: usize) -> Result<(i32, usize), DecodeError> {
+pub(crate) fn read_code(
+    wire_type: u8,
+    bytes: &[u8],
+    start: usize,
+) -> Result<(i32, usize), DecodeError> {
     if wire_type != 0 {
         return Err(DecodeError::Malformed);
     }

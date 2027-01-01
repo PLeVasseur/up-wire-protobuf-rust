@@ -3,14 +3,20 @@
 //!
 //! Registered under [`PROTOBUF_WIRE_FORMAT_ID`] (`WireFormatId(2)`, matching
 //! `UPProtocol.Wires.Protobuf.encodingId`). [`ProtobufUuidCodec`],
-//! [`ProtobufUUriCodec`], and [`ProtobufStatusCodec`] compose directly with
+//! [`ProtobufUUriCodec`], [`ProtobufStatusCodec`], [`ProtobufAttributesCodec`],
+//! and [`ProtobufMessageCodec`] compose directly with
 //! [`up_core::wire::encode_framed`] and [`up_core::wire::decode_framed`] over
 //! [`up_core::NoEnvelope`] or an outer integrity envelope.
 
+use crate::attributes::{
+    attributes_ref_eq, decode_uattributes_into, encode_uattributes, encode_umessage,
+    finalize_into_owned_attributes, read_message_fields, resolve_span, AttrFields,
+};
 use crate::message::{bytes_eq, put_bytes};
-use crate::status::{decode_status, encode_status};
+use crate::status::{decode_status, encode_status, opt_bytes_eq};
 use crate::uri::{decode_uuri, encode_uuri, UriDescriptor};
 use crate::uuid::{decode_uprotocol_uuid, encode_uuid};
+use up_core::attributes::{UAttributes, UAttributesRef, UMessage};
 use up_core::frame::WireFormatId;
 use up_core::status::{UStatus, UStatusCode};
 use up_core::uri::UUri;
@@ -378,5 +384,402 @@ impl WireCodec for ProtobufUUriCodec {
             }
             Err(error) => Err(error.to_status_code()),
         }
+    }
+}
+
+/// [`WireCodec`] for bounded protobuf `UAttributes` headers (`uattributes.proto`),
+/// bound to an explicit [`UriDescriptor`] and inline `(TOKEN_CAP, TRACE_CAP)`
+/// capacities.
+///
+/// Under [`UriDescriptor::Current`] ([`ProtobufAttributesCodec::CURRENT`]),
+/// encodes [`UAttributes<TOKEN_CAP, TRACE_CAP>`] via [`encode_uattributes`] and
+/// decodes in place via [`crate::decode_uattributes`] and
+/// [`UAttributes::copy_from_raw_ref`], leaving `out` unchanged on every error
+/// (including unknown `UMessageType` values or token/traceparent overflow).
+///
+/// Under [`UriDescriptor::PackedAdapter`] ([`ProtobufAttributesCodec::PACKED_ADAPTER`]),
+/// decodes nested Stage-5 packed `UUri` `source`/`sink` fields and fails closed
+/// on [`WireCodec::encode`] with [`UStatusCode::UNIMPLEMENTED`].
+///
+/// ```
+/// use up_core::wire::{decode_framed, encode_framed};
+/// use up_core::{NoEnvelope, TopicAddress, UAttributes, UAttributesRef, UUri, UUID};
+/// use up_wire_protobuf_core::ProtobufAttributesCodec;
+///
+/// let id = UUID::from_words(0x0190_0000_0000_7000, 0x8000_0000_0000_0001);
+/// let topic = UUri::local(0x10AB, 1, 1, 0x8001).expect("valid topic");
+/// let view = UAttributesRef::publish(id, TopicAddress::new(&topic).expect("topic"))
+///     .expect("valid header");
+/// let mut owned = UAttributes::<0, 0>::EMPTY;
+/// owned.copy_from_raw_ref(&view).expect("fits");
+/// let mut wire = [0u8; 64];
+/// let codec = ProtobufAttributesCodec::<0, 0>::CURRENT;
+/// let written = encode_framed(&codec, &NoEnvelope, &owned, &mut wire)?;
+/// let mut decoded = UAttributes::<0, 0>::EMPTY;
+/// decode_framed(&codec, &NoEnvelope, &wire[..written], &mut decoded)?;
+/// assert_eq!(decoded, owned);
+/// # Ok::<(), up_core::UStatusCode>(())
+/// ```
+#[must_use]
+#[derive(Copy, Clone)]
+#[cfg_attr(not(charon), derive(Debug))]
+pub struct ProtobufAttributesCodec<const TOKEN_CAP: usize, const TRACE_CAP: usize> {
+    descriptor: UriDescriptor,
+}
+
+impl<const TOKEN_CAP: usize, const TRACE_CAP: usize> ProtobufAttributesCodec<TOKEN_CAP, TRACE_CAP> {
+    /// Canonical current-descriptor `UAttributes` codec.
+    pub const CURRENT: Self = Self::new(UriDescriptor::Current);
+
+    /// Explicit `v1.6.0-alpha` Stage-5 packed-entity adapter `UAttributes` codec.
+    pub const PACKED_ADAPTER: Self = Self::new(UriDescriptor::PackedAdapter);
+
+    /// Construct a `UAttributes` codec bound to an explicit [`UriDescriptor`].
+    pub const fn new(descriptor: UriDescriptor) -> Self {
+        Self { descriptor }
+    }
+
+    /// Return the explicit [`UriDescriptor`] configured for this codec.
+    pub const fn descriptor(self) -> UriDescriptor {
+        self.descriptor
+    }
+}
+
+impl<const TOKEN_CAP: usize, const TRACE_CAP: usize> PartialEq
+    for ProtobufAttributesCodec<TOKEN_CAP, TRACE_CAP>
+{
+    fn eq(&self, other: &Self) -> bool {
+        self.descriptor == other.descriptor
+    }
+}
+
+impl<const TOKEN_CAP: usize, const TRACE_CAP: usize> Eq
+    for ProtobufAttributesCodec<TOKEN_CAP, TRACE_CAP>
+{
+}
+
+#[cfg(not(charon))]
+impl<const TOKEN_CAP: usize, const TRACE_CAP: usize> core::hash::Hash
+    for ProtobufAttributesCodec<TOKEN_CAP, TRACE_CAP>
+{
+    #[inline]
+    fn hash<H: core::hash::Hasher>(&self, state: &mut H) {
+        self.descriptor.hash(state);
+    }
+}
+
+impl<const TOKEN_CAP: usize, const TRACE_CAP: usize> WireCodec
+    for ProtobufAttributesCodec<TOKEN_CAP, TRACE_CAP>
+{
+    type Message = UAttributes<TOKEN_CAP, TRACE_CAP>;
+
+    fn wire_format(&self) -> WireFormatId {
+        PROTOBUF_WIRE_FORMAT_ID
+    }
+
+    fn encode(
+        &self,
+        msg: &UAttributes<TOKEN_CAP, TRACE_CAP>,
+        out: &mut [u8],
+    ) -> Result<usize, UStatusCode> {
+        match self.descriptor {
+            UriDescriptor::Current => {
+                let view = msg.as_attributes_ref();
+                match encode_uattributes(&view, out) {
+                    Ok(written) => Ok(written),
+                    Err(error) => Err(error.to_status_code()),
+                }
+            }
+            UriDescriptor::PackedAdapter => Err(UStatusCode::UNIMPLEMENTED),
+        }
+    }
+
+    fn decode_into(
+        &self,
+        bytes: &[u8],
+        out: &mut UAttributes<TOKEN_CAP, TRACE_CAP>,
+    ) -> Result<(), UStatusCode> {
+        decode_uattributes_into(self.descriptor, bytes, out)
+    }
+}
+
+/// Bounded, caller-owned uProtocol message decoded or encoded in place without
+/// heap allocation via [`ProtobufMessageCodec`].
+///
+/// Combines an owned [`UAttributes<TOKEN_CAP, TRACE_CAP>`] header with an
+/// inline payload buffer of at most `PAYLOAD_CAP` bytes, preserving the
+/// distinction between an absent payload (`None`) and a present empty payload
+/// (`Some(&[])`).
+///
+/// [`Self::EMPTY`] is all-zero (`.bss`-placeable, `0 B .data`). Because
+/// [`UAttributes`] holds credentials and is move-only, `OwnedMessage` is also
+/// move-only, and its `Debug` impl delegates to [`UAttributes`] (never printing
+/// token bytes or length).
+#[must_use]
+pub struct OwnedMessage<const TOKEN_CAP: usize, const TRACE_CAP: usize, const PAYLOAD_CAP: usize> {
+    attributes: UAttributes<TOKEN_CAP, TRACE_CAP>,
+    payload_buf: [u8; PAYLOAD_CAP],
+    payload_len: usize,
+    has_payload: bool,
+}
+
+impl<const TOKEN_CAP: usize, const TRACE_CAP: usize, const PAYLOAD_CAP: usize>
+    OwnedMessage<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>
+{
+    /// All-zero empty message with default attributes and no payload, suitable
+    /// for `.bss` static placement or in-place initialization.
+    pub const EMPTY: Self = Self::empty();
+
+    /// Construct an empty message with default attributes and no payload.
+    pub const fn empty() -> Self {
+        Self {
+            attributes: UAttributes::EMPTY,
+            payload_buf: [0u8; PAYLOAD_CAP],
+            payload_len: 0,
+            has_payload: false,
+        }
+    }
+
+    /// Borrow the owned [`UAttributes`] header.
+    pub const fn attributes(&self) -> &UAttributes<TOKEN_CAP, TRACE_CAP> {
+        &self.attributes
+    }
+
+    /// Borrow the stored payload bytes, or `None` when absent.
+    #[must_use]
+    pub fn payload(&self) -> Option<&[u8]> {
+        if !self.has_payload {
+            return None;
+        }
+        self.payload_buf.get(..self.payload_len)
+    }
+
+    /// Borrow this owned message as an [`up_core::UMessage`].
+    pub fn as_umessage(&self) -> UMessage<'_> {
+        UMessage {
+            attributes: Some(self.attributes.as_attributes_ref()),
+            payload: self.payload(),
+        }
+    }
+
+    /// Overwrite this message in place from a borrowed [`UMessage`], checking
+    /// `PAYLOAD_CAP`, `TOKEN_CAP`, and `TRACE_CAP` before mutating any field.
+    ///
+    /// When `msg.attributes` is `None`, the header is reset to default empty
+    /// attributes matching `UPProtocol.Wires.Protobuf.WireMessage`.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`UStatusCode::RESOURCE_EXHAUSTED`] if the payload, token, or
+    /// traceparent exceeds this message's capacity. `self` is unchanged on
+    /// refusal.
+    #[must_use = "handle a message whose header or payload exceeds capacity"]
+    pub fn copy_from_umessage(&mut self, msg: &UMessage<'_>) -> Result<(), UStatusCode> {
+        let payload = msg.payload;
+        if let Some(bytes) = payload {
+            if bytes.len() > PAYLOAD_CAP {
+                return Err(UStatusCode::RESOURCE_EXHAUSTED);
+            }
+        }
+        let empty = UAttributesRef::empty();
+        let attrs_ref = match &msg.attributes {
+            Some(header) => header,
+            None => &empty,
+        };
+        if let Err(error) = self.attributes.copy_from_raw_ref(attrs_ref) {
+            return Err(error.to_status_code());
+        }
+        if let Some(bytes) = payload {
+            if put_bytes(&mut self.payload_buf, 0, bytes).is_none() {
+                return Err(UStatusCode::RESOURCE_EXHAUSTED);
+            }
+            self.payload_len = bytes.len();
+            self.has_payload = true;
+        } else {
+            self.payload_len = 0;
+            self.has_payload = false;
+        }
+        Ok(())
+    }
+}
+
+impl<const TOKEN_CAP: usize, const TRACE_CAP: usize, const PAYLOAD_CAP: usize> PartialEq
+    for OwnedMessage<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>
+{
+    fn eq(&self, other: &Self) -> bool {
+        attributes_ref_eq(
+            &self.attributes.as_attributes_ref(),
+            &other.attributes.as_attributes_ref(),
+        ) && opt_bytes_eq(self.payload(), other.payload())
+    }
+}
+
+impl<const TOKEN_CAP: usize, const TRACE_CAP: usize, const PAYLOAD_CAP: usize> Eq
+    for OwnedMessage<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>
+{
+}
+
+#[cfg(not(charon))]
+impl<const TOKEN_CAP: usize, const TRACE_CAP: usize, const PAYLOAD_CAP: usize> core::fmt::Debug
+    for OwnedMessage<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>
+{
+    #[inline]
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.debug_struct("OwnedMessage")
+            .field("attributes", &self.attributes)
+            .field("payload_len", &self.payload().map(<[u8]>::len))
+            .finish()
+    }
+}
+
+/// [`WireCodec`] for bounded full protobuf `UMessage` frames (`umessage.proto`),
+/// composing directly with [`up_core::wire::encode_framed`] and
+/// [`up_core::wire::decode_framed`] over [`up_core::NoEnvelope`] or outer
+/// integrity envelopes (such as `up-wire-e2e`).
+///
+/// Under [`UriDescriptor::Current`] ([`ProtobufMessageCodec::CURRENT`]),
+/// encodes [`OwnedMessage<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>`] via
+/// [`encode_umessage`] and decodes in place via [`crate::decode_umessage`] and
+/// [`OwnedMessage::copy_from_umessage`], leaving `out` unchanged on every error.
+///
+/// Under [`UriDescriptor::PackedAdapter`] ([`ProtobufMessageCodec::PACKED_ADAPTER`]),
+/// decodes nested Stage-5 packed `UUri` `source`/`sink` fields and fails closed
+/// on [`WireCodec::encode`] with [`UStatusCode::UNIMPLEMENTED`].
+///
+/// ```
+/// use up_core::wire::{decode_framed, encode_framed};
+/// use up_core::{EncodingId, NoEnvelope, TopicAddress, UMessage, UUri, UUID};
+/// use up_wire_protobuf_core::{OwnedMessage, ProtobufMessageCodec};
+///
+/// let id = UUID::from_words(0x0190_0000_0000_7000, 0x8000_0000_0000_0001);
+/// let topic = UUri::local(0x10AB, 1, 1, 0x8001).expect("valid topic");
+/// let borrowed = UMessage::publish(id, TopicAddress::new(&topic).expect("topic"))
+///     .expect("valid message")
+///     .with_payload(EncodingId(2), b"hello");
+/// let mut owned = OwnedMessage::<0, 0, 16>::EMPTY;
+/// owned.copy_from_umessage(&borrowed)?;
+/// let codec = ProtobufMessageCodec::<0, 0, 16>::CURRENT;
+/// let mut wire = [0u8; 96];
+/// let written = encode_framed(&codec, &NoEnvelope, &owned, &mut wire)?;
+/// let mut decoded = OwnedMessage::<0, 0, 16>::EMPTY;
+/// decode_framed(&codec, &NoEnvelope, &wire[..written], &mut decoded)?;
+/// assert_eq!(decoded, owned);
+/// # Ok::<(), up_core::UStatusCode>(())
+/// ```
+#[must_use]
+#[derive(Copy, Clone)]
+#[cfg_attr(not(charon), derive(Debug))]
+pub struct ProtobufMessageCodec<
+    const TOKEN_CAP: usize,
+    const TRACE_CAP: usize,
+    const PAYLOAD_CAP: usize,
+> {
+    descriptor: UriDescriptor,
+}
+
+impl<const TOKEN_CAP: usize, const TRACE_CAP: usize, const PAYLOAD_CAP: usize>
+    ProtobufMessageCodec<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>
+{
+    /// Canonical current-descriptor `UMessage` codec.
+    pub const CURRENT: Self = Self::new(UriDescriptor::Current);
+
+    /// Explicit `v1.6.0-alpha` Stage-5 packed-entity adapter `UMessage` codec.
+    pub const PACKED_ADAPTER: Self = Self::new(UriDescriptor::PackedAdapter);
+
+    /// Construct a `UMessage` codec bound to an explicit [`UriDescriptor`].
+    pub const fn new(descriptor: UriDescriptor) -> Self {
+        Self { descriptor }
+    }
+
+    /// Return the explicit [`UriDescriptor`] configured for this codec.
+    pub const fn descriptor(self) -> UriDescriptor {
+        self.descriptor
+    }
+}
+
+impl<const TOKEN_CAP: usize, const TRACE_CAP: usize, const PAYLOAD_CAP: usize> PartialEq
+    for ProtobufMessageCodec<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>
+{
+    fn eq(&self, other: &Self) -> bool {
+        self.descriptor == other.descriptor
+    }
+}
+
+impl<const TOKEN_CAP: usize, const TRACE_CAP: usize, const PAYLOAD_CAP: usize> Eq
+    for ProtobufMessageCodec<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>
+{
+}
+
+#[cfg(not(charon))]
+impl<const TOKEN_CAP: usize, const TRACE_CAP: usize, const PAYLOAD_CAP: usize> core::hash::Hash
+    for ProtobufMessageCodec<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>
+{
+    #[inline]
+    fn hash<H: core::hash::Hasher>(&self, state: &mut H) {
+        self.descriptor.hash(state);
+    }
+}
+
+impl<const TOKEN_CAP: usize, const TRACE_CAP: usize, const PAYLOAD_CAP: usize> WireCodec
+    for ProtobufMessageCodec<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>
+{
+    type Message = OwnedMessage<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>;
+
+    fn wire_format(&self) -> WireFormatId {
+        PROTOBUF_WIRE_FORMAT_ID
+    }
+
+    fn encode(
+        &self,
+        msg: &OwnedMessage<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>,
+        out: &mut [u8],
+    ) -> Result<usize, UStatusCode> {
+        match self.descriptor {
+            UriDescriptor::Current => {
+                let borrowed = msg.as_umessage();
+                match encode_umessage(&borrowed, out) {
+                    Ok(written) => Ok(written),
+                    Err(error) => Err(error.to_status_code()),
+                }
+            }
+            UriDescriptor::PackedAdapter => Err(UStatusCode::UNIMPLEMENTED),
+        }
+    }
+
+    fn decode_into(
+        &self,
+        bytes: &[u8],
+        out: &mut OwnedMessage<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>,
+    ) -> Result<(), UStatusCode> {
+        let mut acc = AttrFields::EMPTY;
+        let payload_span = match read_message_fields(self.descriptor, &mut acc, bytes) {
+            Ok(span) => span,
+            Err(error) => return Err(error.to_status_code()),
+        };
+        let payload = match resolve_span(bytes, payload_span) {
+            Ok(slice) => slice,
+            Err(error) => return Err(error.to_status_code()),
+        };
+        if let Some(p) = payload {
+            if p.len() > PAYLOAD_CAP {
+                return Err(UStatusCode::RESOURCE_EXHAUSTED);
+            }
+        }
+        if let Err(error) =
+            finalize_into_owned_attributes(self.descriptor, bytes, &acc, &mut out.attributes)
+        {
+            return Err(error);
+        }
+        if let Some(p) = payload {
+            if put_bytes(&mut out.payload_buf, 0, p).is_none() {
+                return Err(UStatusCode::RESOURCE_EXHAUSTED);
+            }
+            out.payload_len = p.len();
+            out.has_payload = true;
+        } else {
+            out.payload_len = 0;
+            out.has_payload = false;
+        }
+        Ok(())
     }
 }

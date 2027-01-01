@@ -7,12 +7,16 @@ use core::fmt::{Debug, Display};
 use core::hash::Hash;
 use core::iter::FusedIterator;
 use core::mem::size_of;
-use up_core::{UCode, UStatus, UStatusCode, UUri, WireCodec, UUID};
+use up_core::{
+    UAttributes, UAttributesRef, UCode, UMessage, UStatus, UStatusCode, UUri, WireCodec, UUID,
+};
 use up_wire_protobuf_core::{
-    decode_status, decode_uprotocol_uuid, decode_uuid, decode_uuri, encode_status, encode_uuid,
-    encode_uuri, DecodeError, DecodedStatus, EncodeError, GroupStackLimit, OwnedStatus,
-    ProtobufStatusCodec, ProtobufUUriCodec, ProtobufUuidCodec, StatusDetails, UriDescriptor,
-    VarintError, WireTag, WireType, MAX_UURI_LEN, PROTOBUF_WIRE_FORMAT_ID,
+    decode_status, decode_uattributes, decode_umessage, decode_uprotocol_uuid, decode_uuid,
+    decode_uuri, encode_status, encode_uattributes, encode_umessage, encode_uuid, encode_uuri,
+    DecodeError, DecodedAttributes, DecodedMessage, DecodedStatus, EncodeError, GroupStackLimit,
+    OwnedMessage, OwnedStatus, ProtobufAttributesCodec, ProtobufMessageCodec, ProtobufStatusCodec,
+    ProtobufUUriCodec, ProtobufUuidCodec, StatusDetails, UriDescriptor, VarintError, WireTag,
+    WireType, MAX_UURI_LEN, PROTOBUF_WIRE_FORMAT_ID,
 };
 
 /// Fails to compile unless each type meets every listed bound.
@@ -56,17 +60,23 @@ macro_rules! assert_small_copy {
 // Every public type is listed here. Rust cannot enumerate them.
 assert_impl!(
     WireTag, WireType, VarintError, GroupStackLimit, DecodeError, EncodeError,
-    DecodedStatus<'static>, UriDescriptor, ProtobufUuidCodec, ProtobufUUriCodec,
-    ProtobufStatusCodec<32>, OwnedStatus<32>
+    DecodedStatus<'static>, DecodedAttributes<'static>, DecodedMessage<'static>,
+    UriDescriptor, ProtobufUuidCodec, ProtobufUUriCodec,
+    ProtobufStatusCodec<32>, OwnedStatus<32>,
+    ProtobufAttributesCodec<16, 64>, ProtobufMessageCodec<16, 64, 32>,
+    OwnedMessage<16, 64, 32>
     => Send + Sync + Debug + PartialEq + Eq
 );
 assert_impl!(
     WireTag, WireType, VarintError, GroupStackLimit, DecodeError, EncodeError,
-    UriDescriptor, ProtobufUuidCodec, ProtobufUUriCodec, ProtobufStatusCodec<32> => Hash
+    UriDescriptor, ProtobufUuidCodec, ProtobufUUriCodec, ProtobufStatusCodec<32>,
+    ProtobufAttributesCodec<16, 64>, ProtobufMessageCodec<16, 64, 32> => Hash
 );
 assert_impl!(ProtobufUuidCodec => WireCodec<Message = UUID>);
 assert_impl!(ProtobufUUriCodec => WireCodec<Message = UUri>);
 assert_impl!(ProtobufStatusCodec<32> => WireCodec<Message = OwnedStatus<32>>);
+assert_impl!(ProtobufAttributesCodec<16, 64> => WireCodec<Message = UAttributes<16, 64>>);
+assert_impl!(ProtobufMessageCodec<16, 64, 32> => WireCodec<Message = OwnedMessage<16, 64, 32>>);
 assert_impl!(
     VarintError, GroupStackLimit, DecodeError, EncodeError => Display + Error
 );
@@ -78,10 +88,15 @@ assert_impl!(DecodeError => From<VarintError> + From<GroupStackLimit>);
 
 assert_small_copy!(
     WireTag, WireType, VarintError, GroupStackLimit, DecodeError, EncodeError,
-    DecodedStatus<'static>, UriDescriptor, ProtobufUUriCodec => 64
+    DecodedStatus<'static>, UriDescriptor, ProtobufUUriCodec,
+    ProtobufAttributesCodec<16, 64>, ProtobufMessageCodec<16, 64, 32> => 64
 );
 // An iterator is a cursor. A silent copy would repeat details.
 assert_not_impl!(StatusDetails<'static>: Copy);
+// DecodedAttributes/DecodedMessage/OwnedMessage carry large UUri/credential storage; never Copy.
+assert_not_impl!(DecodedAttributes<'static>: Copy);
+assert_not_impl!(DecodedMessage<'static>: Copy);
+assert_not_impl!(OwnedMessage<16, 64, 32>: Copy);
 
 // Exact signatures. The view's lifetime is the input's, so no caller has to
 // supply the input a second time.
@@ -89,6 +104,10 @@ const _: for<'a> fn(&'a [u8]) -> Result<DecodedStatus<'a>, DecodeError> = decode
 const _: fn(&[u8]) -> Result<UUID, DecodeError> = decode_uuid;
 const _: fn(&[u8]) -> Result<UUID, DecodeError> = decode_uprotocol_uuid;
 const _: fn(UriDescriptor, &[u8]) -> Result<UUri, DecodeError> = decode_uuri;
+const _: for<'a> fn(UriDescriptor, &'a [u8]) -> Result<DecodedAttributes<'a>, DecodeError> =
+    decode_uattributes;
+const _: for<'a> fn(UriDescriptor, &'a [u8]) -> Result<DecodedMessage<'a>, DecodeError> =
+    decode_umessage;
 const _: () = {
     assert!(PROTOBUF_WIRE_FORMAT_ID.0 == 2);
     assert!(MAX_UURI_LEN == 146);
@@ -97,12 +116,20 @@ const _: for<'a, 'b, 'c> fn(&'a UStatus<'b>, &'c mut [u8]) -> Result<usize, Enco
     encode_status;
 const _: for<'a, 'b> fn(&'a UUID, &'b mut [u8]) -> Result<usize, EncodeError> = encode_uuid;
 const _: for<'a, 'b> fn(&'a UUri, &'b mut [u8]) -> Result<usize, EncodeError> = encode_uuri;
+const _: for<'a, 'b, 'c> fn(&'a UAttributesRef<'b>, &'c mut [u8]) -> Result<usize, EncodeError> =
+    encode_uattributes;
+const _: for<'a, 'b, 'c> fn(&'a UMessage<'b>, &'c mut [u8]) -> Result<usize, EncodeError> =
+    encode_umessage;
 const _: for<'a, 'b, 'c> fn(&'a UStatus<'b>, &'c mut [u8]) -> Result<usize, EncodeError> =
     up_wire_protobuf_core::encode_status_into;
 const _: for<'a, 'b> fn(&'a UUID, &'b mut [u8]) -> Result<usize, EncodeError> =
     up_wire_protobuf_core::encode_uuid_into;
 const _: for<'a, 'b> fn(&'a UUri, &'b mut [u8]) -> Result<usize, EncodeError> =
     up_wire_protobuf_core::encode_uuri_into;
+const _: for<'a, 'b, 'c> fn(&'a UAttributesRef<'b>, &'c mut [u8]) -> Result<usize, EncodeError> =
+    up_wire_protobuf_core::encode_uattributes_into;
+const _: for<'a, 'b, 'c> fn(&'a UMessage<'b>, &'c mut [u8]) -> Result<usize, EncodeError> =
+    up_wire_protobuf_core::encode_umessage_into;
 const _: () = {
     assert!(WireTag::new(1, 2).is_some());
     assert!(WireTag::new(0, 2).is_none());
@@ -266,6 +293,7 @@ fn errors_display_text_and_name_their_source() {
     check(DecodeError::AuthorityTooLong);
     check(EncodeError::OutputTooSmall);
     check(EncodeError::MessageTooLong);
+    check(EncodeError::InvalidUtf8);
     check(EncodeError::DetailTooLong { index: 3 });
     let reason = DecodeError::Malformed;
     let error = EncodeError::InvalidDetail { index: 3, reason };
@@ -314,6 +342,10 @@ fn errors_display_text_and_name_their_source() {
         UStatusCode::OUT_OF_RANGE
     );
     assert_eq!(
+        EncodeError::InvalidUtf8.to_status_code(),
+        UStatusCode::INVALID_ARGUMENT
+    );
+    assert_eq!(
         EncodeError::DetailTooLong { index: 0 }.to_status_code(),
         UStatusCode::OUT_OF_RANGE
     );
@@ -350,5 +382,39 @@ fn primitive_errors_convert() {
 #[test]
 fn canonical_codes_need_no_conversion_by_hand() -> Result<(), DecodeError> {
     assert_eq!(decode_status(b"\x08\x05")?.code(), UCode::NotFound.into());
+    Ok(())
+}
+
+#[test]
+fn debug_redacts_credentials_in_attributes_and_messages() -> Result<(), DecodeError> {
+    // Two tokens of different lengths and contents must render identically in Debug.
+    let short_tok = decode_uattributes(UriDescriptor::Current, b"\x52\x03abc")?;
+    let long_tok = decode_uattributes(UriDescriptor::Current, b"\x52\x0fsuper-secret-99")?;
+    assert_ne!(short_tok, long_tok);
+    let d1 = format!("{short_tok:?}");
+    let d2 = format!("{long_tok:?}");
+    assert_eq!(d1, d2);
+    assert!(!d1.contains("abc"));
+    assert!(!d1.contains("super-secret-99"));
+    assert!(d1.contains("<redacted>"));
+
+    let msg1 = decode_umessage(UriDescriptor::Current, b"\x0A\x05\x52\x03abc\x12\x02hi")?;
+    let msg2 = decode_umessage(
+        UriDescriptor::Current,
+        b"\x0A\x11\x52\x0fsuper-secret-99\x12\x02hi",
+    )?;
+    assert_eq!(format!("{msg1:?}"), format!("{msg2:?}"));
+    assert!(!format!("{msg2:?}").contains("super-secret-99"));
+
+    let mut owned1 = OwnedMessage::<32, 0, 8>::EMPTY;
+    let mut owned2 = OwnedMessage::<32, 0, 8>::EMPTY;
+    owned1
+        .copy_from_umessage(&msg1.as_umessage().expect("valid"))
+        .expect("fits");
+    owned2
+        .copy_from_umessage(&msg2.as_umessage().expect("valid"))
+        .expect("fits");
+    assert_eq!(format!("{owned1:?}"), format!("{owned2:?}"));
+    assert!(!format!("{owned2:?}").contains("super-secret-99"));
     Ok(())
 }
