@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# Standalone Edition 2024 QM workspace (ISO 26262 Quality Management scope, std, non-ASIL).
+# Separate Cargo.lock and target/; shares no workspace with safety-core/.
+[workspace]
+members = ["crates/up-wire-protobuf"]
+resolver = "3"
+
+[profile.release]
+overflow-checks = true
+panic = "abort"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+dead_code = "deny"
+unreachable_pub = "deny"
+
+[workspace.lints.clippy]
+ignore_without_reason = "deny"
+cast_possible_truncation = "deny"
+cast_sign_loss = "deny"
+cast_possible_wrap = "deny"

@@ -1,0 +1,60 @@
+# SPDX-License-Identifier: Apache-2.0
+[package]
+name = "up-wire-protobuf"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+license = "Apache-2.0"
+description = "QM uProtocol Protobuf WireEncoder/WireDecoder and AttributesCodec adapter over up-wire-protobuf-core"
+publish = false
+
+[dependencies]
+up-rust = { git = "https://github.com/PLeVasseur/up-rust", rev = "6a5c267285137e7fe0f20df5e72df25f1c57ce29" }
+up-wire-protobuf-core = { path = "../../../safety-core/crates/up-wire-protobuf-core", default-features = false }
+
+# Keep every lint explicit so standalone builds keep the full policy.
+[lints.rust]
+unsafe_code = "forbid"
+dead_code = "deny"
+missing_docs = "deny"
+missing_debug_implementations = "deny"
+unused_must_use = "deny"
+unreachable_pub = "deny"
+elided_lifetimes_in_paths = "deny"
+unexpected_cfgs = "deny"
+
+[lints.rustdoc]
+broken_intra_doc_links = "deny"
+private_intra_doc_links = "deny"
+invalid_rust_codeblocks = "deny"
+
+[lints.clippy]
+# Panic freedom.
+arithmetic_side_effects = "deny"
+indexing_slicing = "deny"
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+unreachable = "deny"
+dbg_macro = "deny"
+ignore_without_reason = "deny"
+cast_possible_truncation = "deny"
+cast_sign_loss = "deny"
+cast_possible_wrap = "deny"
+# Public API shape. `qm/clippy.toml` makes these apply to exported items.
+must_use_candidate = "deny"
+missing_errors_doc = "deny"
+return_self_not_must_use = "deny"
+should_implement_trait = "deny"
+wrong_self_convention = "deny"
+new_ret_no_self = "deny"
+self_named_constructors = "deny"
+unnecessary_wraps = "deny"
+fn_params_excessive_bools = "deny"
+struct_excessive_bools = "deny"
+too_many_arguments = "deny"
+large_types_passed_by_value = "deny"
+result_large_err = "deny"
+large_enum_variant = "deny"

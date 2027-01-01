@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# Workspace-wide Clippy configuration for the Edition 2024 QM workspace (`qm/`).
+# Compatible with Rust 1.89 (MSRV) and Rust 1.100.1 (clippy 0.1.100).
+
+# Without this, Clippy skips its API-shape lints on every exported item.
+avoid-breaking-exported-api = false
+pass-by-value-size-limit = 128
+too-many-arguments-threshold = 6
+max-fn-params-bools = 1
+max-struct-bools = 2
+large-error-threshold = 128
+enum-variant-size-threshold = 128
+
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-indexing-slicing-in-tests = true
+
+[[disallowed-methods]]
+path = "core::fmt::Formatter::pad"
+reason = "use plain write!(f, ...) or f.write_str(...) instead of f.pad()/pad_fmt ceremony"
+
+[[disallowed-methods]]
+path = "std::fmt::Formatter::pad"
+reason = "use plain write!(f, ...) or f.write_str(...) instead of f.pad()/pad_fmt ceremony"
