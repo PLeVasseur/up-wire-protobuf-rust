@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: Apache-2.0
-import UPProtocol.Spec.Basics.Proto
+import UPProtocol.Spec.Wires.Protobuf
 
 /-!
 # GD-1 group skipping at frozen Commit 9
@@ -13,7 +13,7 @@ that cross the bound and subsequently would have failed anyway.
 
 namespace UpWireProtobufCore.GD1
 
-open UPProtocol.Basics UPProtocol.Basics.Proto
+open UPProtocol.Basics UPProtocol.Wires UPProtocol.Wires.Protobuf
 
 /-- The outer Option represents malformed input. The two present outcomes
 are kept distinct even when the frozen scanner would later fail. -/
@@ -86,13 +86,13 @@ def fits : Nat → List Nat → Bytes → Bool
 every other run: it neither accepts anything new nor changes any accepted result. -/
 theorem skipGroups_eq : ∀ (fuel : Nat) (stack : List Nat) (bs : Bytes),
     skipGroups fuel stack bs = if fits fuel stack bs then
-      (Proto.skipGroups fuel stack bs).map Scan.remainder else some .GroupDepthExceeded
-  | _, [], bs => by simp [skipGroups, Proto.skipGroups, fits]
-  | 0, _ :: _, _ => by simp [skipGroups, Proto.skipGroups, fits]
+      (Protobuf.skipGroups fuel stack bs).map Scan.remainder else some .GroupDepthExceeded
+  | _, [], bs => by simp [skipGroups, Protobuf.skipGroups, fits]
+  | 0, _ :: _, _ => by simp [skipGroups, Protobuf.skipGroups, fits]
   | fuel + 1, o :: stack, bs => by
     have ih := skipGroups_eq fuel
     have hf : (failure : Option Unit) = none := rfl
-    unfold skipGroups Proto.skipGroups fits
+    unfold skipGroups Protobuf.skipGroups fits
     cases hv : readVar 5 bs with
     | none => simp
     | some p =>
@@ -125,28 +125,110 @@ theorem skipGroups_eq : ∀ (fuel : Nat) (stack : List Nat) (bs : Bytes),
 theorem skipFieldValue_eq (field wt : Nat) (xs : Bytes) :
     skipFieldValue field wt xs =
       if wt = 3 ∧ fits xs.length [field] xs = false then some .GroupDepthExceeded
-      else (Proto.skipFieldValue field wt xs).map Scan.remainder := by
+      else (Protobuf.skipFieldValue field wt xs).map Scan.remainder := by
   match wt with
-  | 0 | 2 => simp [skipFieldValue, Proto.skipFieldValue, Option.map_map, Function.comp_def]
-  | 1 | 5 => simp [skipFieldValue, Proto.skipFieldValue]
+  | 0 | 2 => simp [skipFieldValue, Protobuf.skipFieldValue, Option.map_map, Function.comp_def]
+  | 1 | 5 => simp [skipFieldValue, Protobuf.skipFieldValue]
   | 3 =>
-    simp only [skipFieldValue, Proto.skipFieldValue, skipGroups_eq]
+    simp only [skipFieldValue, Protobuf.skipFieldValue, skipGroups_eq]
     cases fits xs.length [field] xs <;> simp
-  | 4 | _ + 6 => simp [skipFieldValue, Proto.skipFieldValue]
+  | 4 | _ + 6 => simp [skipFieldValue, Protobuf.skipFieldValue]
 
 /-! ## The bound is exact -/
 
 /-- `n` nested start-groups of field 5 after the outer start key, then `n + 1` end-groups. -/
 def nested (n : Nat) : Bytes := List.replicate n 43 ++ List.replicate (n + 1) 44
 
+private theorem readVar5_43 (rest : Bytes) : readVar 5 (43 :: rest) = some (43, rest) := rfl
+
+private theorem readVar5_44 (rest : Bytes) : readVar 5 (44 :: rest) = some (44, rest) := rfl
+
+private theorem keyValid_43 : keyValid 43 = true := by decide
+
+private theorem keyValid_44 : keyValid 44 = true := by decide
+
+private theorem skipGroups_close : ∀ (n extra : Nat) (rest : Bytes),
+    skipGroups (n + extra) (List.replicate n 5) (List.replicate n 44 ++ rest) =
+      some (.remainder rest)
+  | 0, _, rest => by simp [skipGroups]
+  | n + 1, extra, rest => by
+    rw [show n + 1 + extra = (n + extra) + 1 by omega]
+    simp only [List.replicate_succ, List.cons_append, skipGroups, readVar5_44, keyValid_44,
+      Option.bind_eq_bind, Option.bind_some, guard, ↓reduceIte, Option.pure_def]
+    exact skipGroups_close n extra rest
+
+private theorem skipGroups_open_fit : ∀ (k m extra : Nat) (rest : Bytes),
+    m + 1 + k ≤ maxDepth →
+    skipGroups (k + (m + 1 + k) + extra) (List.replicate (m + 1) 5)
+      (List.replicate k 43 ++ List.replicate (m + 1 + k) 44 ++ rest) =
+      some (.remainder rest)
+  | 0, m, extra, rest, _ => by
+    simpa [Nat.zero_add] using skipGroups_close (m + 1) extra rest
+  | k + 1, m, extra, rest, h => by
+    have hlt : m + 1 < maxDepth := by omega
+    rw [show k + 1 + (m + 1 + (k + 1)) + extra = (k + (m + 1 + 1 + k) + extra) + 1 by omega]
+    rw [List.replicate_succ, List.replicate_succ, List.cons_append, List.cons_append, skipGroups]
+    simp only [readVar5_43, keyValid_43, Option.bind_eq_bind, Option.bind_some, guard, ↓reduceIte,
+      Option.pure_def, List.length_cons, List.length_replicate, hlt]
+    have hrec := skipGroups_open_fit k (m + 1) extra rest (by omega)
+    simpa [List.replicate_succ, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using hrec
+
+private theorem skipGroups_open_exceed : ∀ (k m extra : Nat) (rest : Bytes),
+    m + 1 ≤ maxDepth →
+    maxDepth < m + 1 + k →
+    skipGroups (k + extra) (List.replicate (m + 1) 5) (List.replicate k 43 ++ rest) =
+      some .GroupDepthExceeded
+  | 0, m, _, _, hle, hgt => by omega
+  | k + 1, m, extra, rest, hle, hgt => by
+    rw [show k + 1 + extra = (k + extra) + 1 by omega]
+    rw [List.replicate_succ, List.replicate_succ, List.cons_append, skipGroups]
+    simp only [readVar5_43, keyValid_43, Option.bind_eq_bind, Option.bind_some, guard, ↓reduceIte,
+      Option.pure_def, List.length_cons, List.length_replicate]
+    by_cases hlt : m + 1 < maxDepth
+    · simp only [hlt, ↓reduceIte]
+      have hrec := skipGroups_open_exceed k (m + 1) extra rest (by omega) (by omega)
+      simpa [List.replicate_succ] using hrec
+    · simp only [hlt, ↓reduceIte]
+
+private theorem proto_skipGroups_close : ∀ (n extra : Nat) (rest : Bytes),
+    Protobuf.skipGroups (n + extra) (List.replicate n 5) (List.replicate n 44 ++ rest) =
+      some rest
+  | 0, _, rest => by simp [Protobuf.skipGroups]
+  | n + 1, extra, rest => by
+    rw [show n + 1 + extra = (n + extra) + 1 by omega]
+    rw [List.replicate_succ, List.replicate_succ, List.cons_append, Protobuf.skipGroups]
+    simp only [readVar5_44, keyValid_44, Option.bind_eq_bind, Option.bind_some, guard, ↓reduceIte,
+      Option.pure_def]
+    exact proto_skipGroups_close n extra rest
+
+private theorem proto_skipGroups_open : ∀ (k m extra : Nat) (rest : Bytes),
+    Protobuf.skipGroups (k + (m + 1 + k) + extra) (List.replicate (m + 1) 5)
+      (List.replicate k 43 ++ List.replicate (m + 1 + k) 44 ++ rest) =
+      some rest
+  | 0, m, extra, rest => by
+    simpa [Nat.zero_add] using proto_skipGroups_close (m + 1) extra rest
+  | k + 1, m, extra, rest => by
+    rw [show k + 1 + (m + 1 + (k + 1)) + extra = (k + (m + 1 + 1 + k) + extra) + 1 by omega]
+    rw [List.replicate_succ, List.replicate_succ, List.cons_append, List.cons_append,
+      Protobuf.skipGroups]
+    simp only [readVar5_43, keyValid_43, Option.bind_eq_bind, Option.bind_some, guard, ↓reduceIte,
+      Option.pure_def]
+    have hrec := proto_skipGroups_open k (m + 1) extra rest
+    simpa [List.replicate_succ, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using hrec
+
 /-- Depth 64 (63 nested inside the outer group) is accepted, with nothing left over. -/
-theorem depth64_accepted : skipFieldValue 5 3 (nested 63) = some (.remainder []) := by decide +kernel
+theorem depth64_accepted : skipFieldValue 5 3 (nested 63) = some (.remainder []) := by
+  have h := skipGroups_open_fit 63 0 0 [] (by decide)
+  simpa [skipFieldValue, nested, maxDepth] using h
 
 /-- Depth 65 is refused by `GD-1`. -/
-theorem depth65_refused : skipFieldValue 5 3 (nested 64) = some .GroupDepthExceeded := by decide +kernel
+theorem depth65_refused : skipFieldValue 5 3 (nested 64) = some .GroupDepthExceeded := by
+  have h := skipGroups_open_exceed 64 0 65 (List.replicate 65 44) (by decide) (by decide)
+  simpa [skipFieldValue, nested, maxDepth] using h
 
 /-- The frozen scanner accepts depth 65: this is the only disagreement region. -/
-theorem depth65_frozen_accepts : Proto.skipFieldValue 5 3 (nested 64) = some [] := by
-  decide +kernel
+theorem depth65_frozen_accepts : Protobuf.skipFieldValue 5 3 (nested 64) = some [] := by
+  have h := proto_skipGroups_open 64 0 0 []
+  simpa [Protobuf.skipFieldValue, nested] using h
 
 end UpWireProtobufCore.GD1

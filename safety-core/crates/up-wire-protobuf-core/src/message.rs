@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-//! Error types and field helpers shared by the `uuid` and `status` codecs.
+//! Error types and field helpers shared by the `uuid`, `status`, and `codec` modules.
 //!
 //! Decoders read a message from a borrowed byte slice with absolute offsets:
 //! a field key is read with [`crate::tag::read_tag`], and the field body
@@ -13,9 +13,8 @@
 //! no `memcpy` is linked.
 
 use crate::skip::{skip_field, GroupStackLimit};
-#[cfg(not(charon))]
-use crate::varint::VarintError;
-use crate::varint::{read_length_delimited, write_varint};
+use crate::varint::{read_length_delimited, write_varint, VarintError};
+use up_core::status::UStatusCode;
 
 /// Why a protobuf message could not be decoded.
 ///
@@ -39,16 +38,31 @@ pub enum DecodeError {
     /// A skipped unknown field would open a 65th nested group (GD-1). This is
     /// a resource refusal: the pinned specification may accept the input.
     GroupDepthExceeded,
+    /// A decoded 128-bit UUID failed uProtocol RFC 9562 UUIDv7 validation
+    /// (version 7 and variant `0b10`).
+    InvalidUuid,
+}
+
+impl DecodeError {
+    /// Map this decode failure to a non-success [`UStatusCode`].
+    pub const fn to_status_code(self) -> UStatusCode {
+        match self {
+            Self::Malformed | Self::InvalidUuid => UStatusCode::INVALID_ARGUMENT,
+            Self::OutOfRange => UStatusCode::OUT_OF_RANGE,
+            Self::GroupDepthExceeded => UStatusCode::RESOURCE_EXHAUSTED,
+        }
+    }
 }
 
 #[cfg(not(charon))]
 impl core::fmt::Display for DecodeError {
     #[inline]
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-        f.pad(match self {
+        f.write_str(match self {
             Self::Malformed => "protobuf message is malformed",
             Self::OutOfRange => "protobuf varint does not fit its 32-bit field",
             Self::GroupDepthExceeded => "protobuf message nests more than 64 unknown groups",
+            Self::InvalidUuid => "decoded UUID is not a valid uProtocol RFC 9562 UUIDv7",
         })
     }
 }
@@ -56,7 +70,6 @@ impl core::fmt::Display for DecodeError {
 #[cfg(not(charon))]
 impl core::error::Error for DecodeError {}
 
-#[cfg(not(charon))]
 impl From<GroupStackLimit> for DecodeError {
     #[inline]
     fn from(error: GroupStackLimit) -> Self {
@@ -64,7 +77,6 @@ impl From<GroupStackLimit> for DecodeError {
     }
 }
 
-#[cfg(not(charon))]
 impl From<VarintError> for DecodeError {
     #[inline]
     fn from(error: VarintError) -> Self {
@@ -113,13 +125,26 @@ pub enum EncodeError {
     },
 }
 
+impl EncodeError {
+    /// Map this encode failure to a non-success [`UStatusCode`].
+    pub const fn to_status_code(self) -> UStatusCode {
+        match self {
+            Self::OutputTooSmall => UStatusCode::RESOURCE_EXHAUSTED,
+            Self::MessageTooLong | Self::DetailTooLong { .. } => UStatusCode::OUT_OF_RANGE,
+            Self::InvalidDetail { reason, .. } => reason.to_status_code(),
+        }
+    }
+}
+
 #[cfg(not(charon))]
 impl core::fmt::Display for EncodeError {
     #[inline]
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         let (label, mut n) = match *self {
-            Self::OutputTooSmall => return f.pad("output is shorter than the encoded message"),
-            Self::MessageTooLong => return f.pad("status message has 2^31 bytes or more"),
+            Self::OutputTooSmall => {
+                return f.write_str("output is shorter than the encoded message")
+            }
+            Self::MessageTooLong => return f.write_str("status message has 2^31 bytes or more"),
             Self::DetailTooLong { index } => {
                 ("status detail has 2^31 bytes or more at index ", index)
             }
@@ -131,7 +156,8 @@ impl core::fmt::Display for EncodeError {
         let mut bytes = [0u8; 71];
         let mut dst = bytes.iter_mut().rev();
         loop {
-            *dst.next().ok_or(core::fmt::Error)? = b'0'.wrapping_add((n % 10) as u8);
+            let [digit, ..] = (n % 10).to_le_bytes();
+            *dst.next().ok_or(core::fmt::Error)? = b'0'.wrapping_add(digit);
             n /= 10;
             if n == 0 {
                 break;
@@ -142,7 +168,7 @@ impl core::fmt::Display for EncodeError {
         }
         let start = dst.len();
         let text = bytes.get(start..).ok_or(core::fmt::Error)?;
-        f.pad(core::str::from_utf8(text).map_err(|_| core::fmt::Error)?)
+        f.write_str(core::str::from_utf8(text).map_err(|_| core::fmt::Error)?)
     }
 }
 
@@ -206,12 +232,29 @@ pub(crate) fn read_block(
 }
 
 /// Borrow `bytes[first..stop]`, or `None` when the range is invalid.
+///
+/// Uses checked range slicing (no `split_at` panic symbols).
 pub(crate) fn byte_span(bytes: &[u8], first: usize, stop: usize) -> Option<&[u8]> {
-    if stop > bytes.len() {
-        return None;
+    bytes.get(first..stop)
+}
+
+/// Byte-wise equality of two byte slices without invoking panic-bearing indexing.
+pub(crate) fn bytes_eq(left: &[u8], right: &[u8]) -> bool {
+    if left.len() != right.len() {
+        return false;
     }
-    let (head, _) = bytes.split_at(stop);
-    head.get(first..)
+    let mut index: usize = 0;
+    while let Some(&a) = left.get(index) {
+        let Some(&b) = right.get(index) else {
+            return false;
+        };
+        if a != b {
+            return false;
+        }
+        // Cannot wrap: `index < left.len()`.
+        index = index.wrapping_add(1);
+    }
+    true
 }
 
 /// A UTF-8 continuation byte `10xxxxxx`.
@@ -244,7 +287,7 @@ pub(crate) fn is_valid_utf8_range(bytes: &[u8], start: usize, stop: usize) -> bo
             if !is_utf8_continuation(b1) {
                 return false;
             }
-            let code_point = (((b0 & 0x1F) as u32).wrapping_shl(6)) | ((b1 & 0x3F) as u32);
+            let code_point = (u32::from(b0 & 0x1F).wrapping_shl(6)) | u32::from(b1 & 0x3F);
             if code_point < 128 {
                 return false;
             }
@@ -262,9 +305,9 @@ pub(crate) fn is_valid_utf8_range(bytes: &[u8], start: usize, stop: usize) -> bo
             if !is_utf8_continuation(b1) || !is_utf8_continuation(b2) {
                 return false;
             }
-            let code_point = (((b0 & 0x0F) as u32).wrapping_shl(12))
-                | (((b1 & 0x3F) as u32).wrapping_shl(6))
-                | ((b2 & 0x3F) as u32);
+            let code_point = (u32::from(b0 & 0x0F).wrapping_shl(12))
+                | (u32::from(b1 & 0x3F).wrapping_shl(6))
+                | u32::from(b2 & 0x3F);
             if code_point < 2048 || matches!(code_point, 55296..=57343) {
                 return false;
             }
@@ -285,10 +328,10 @@ pub(crate) fn is_valid_utf8_range(bytes: &[u8], start: usize, stop: usize) -> bo
             if !is_utf8_continuation(b1) || !is_utf8_continuation(b2) || !is_utf8_continuation(b3) {
                 return false;
             }
-            let code_point = (((b0 & 0x07) as u32).wrapping_shl(18))
-                | (((b1 & 0x3F) as u32).wrapping_shl(12))
-                | (((b2 & 0x3F) as u32).wrapping_shl(6))
-                | ((b3 & 0x3F) as u32);
+            let code_point = (u32::from(b0 & 0x07).wrapping_shl(18))
+                | (u32::from(b1 & 0x3F).wrapping_shl(12))
+                | (u32::from(b2 & 0x3F).wrapping_shl(6))
+                | u32::from(b3 & 0x3F);
             if !matches!(code_point, 65536..=1_114_111) {
                 return false;
             }
@@ -337,29 +380,38 @@ pub(crate) fn put_varint(out: &mut [u8], offset: usize, value: u64) -> Option<us
     put_bytes(out, offset, head)
 }
 
+/// Convert a representable slice length (`< 2^31`) to `u64` without raw casts.
+fn representable_len_u64(len: usize) -> Option<u64> {
+    if len >= 0x8000_0000 {
+        return None;
+    }
+    match u32::try_from(len) {
+        Ok(narrow) => Some(u64::from(narrow)),
+        Err(_) => None,
+    }
+}
+
 /// The bytes [`put_block`] writes for `source`, or `None` when its length is
 /// not a non-negative `int32`.
 pub(crate) fn block_len(source: &[u8]) -> Option<usize> {
-    if source.len() >= 0x8000_0000 {
+    let Some(len64) = representable_len_u64(source.len()) else {
         return None;
-    }
-    // Lossless: the length is below `2^31`.
-    let (_, header) = write_varint(source.len() as u64);
-    // Cannot wrap: `header <= 10`, so the sum is below `2^32`.
+    };
+    let (_, header) = write_varint(len64);
+    // Cannot wrap: `header <= 10` and `source.len() < 2^31`, so the sum is below `2^32`.
     Some(source.len().wrapping_add(header).wrapping_add(1))
 }
 
 /// Write `key`, the length and `source` (`block`). The length must be a
 /// non-negative `int32`.
 pub(crate) fn put_block(out: &mut [u8], offset: usize, key: u8, source: &[u8]) -> Option<usize> {
-    if source.len() >= 0x8000_0000 {
+    let Some(len64) = representable_len_u64(source.len()) else {
         return None;
-    }
+    };
     let Some(next) = put_byte(out, offset, key) else {
         return None;
     };
-    // Lossless: the length is below `2^31`.
-    let Some(body) = put_varint(out, next, source.len() as u64) else {
+    let Some(body) = put_varint(out, next, len64) else {
         return None;
     };
     put_bytes(out, body, source)

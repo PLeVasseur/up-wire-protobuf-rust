@@ -12,13 +12,9 @@ offset, or returns `none` because the chunk does not fit or is not representable
 -/
 
 open Aeneas Aeneas.Std Result
-open UPProtocol.Basics.Proto (varint)
+open UPProtocol.Wires.Protobuf (varint)
 
 namespace UpWireProtobufCore
-
-set_option linter.unusedTactic false
-set_option linter.unnecessarySimpa false
-set_option linter.style.multiGoal false
 
 /-- `out'` is `out` with `chunk` written at `offset`; all other bytes are unchanged. -/
 def Splice (out out' : Slice U8) (offset : Nat) (chunk : List UInt8) : Prop :=
@@ -266,61 +262,67 @@ theorem put_block_spec (out : Slice U8) (offset : Usize) (key : U8) (src : Slice
     message.put_block out offset key src ⦃ r => Emit (decide (src.length < 2 ^ 31)) out offset.val
       (UInt8.ofNat key.val :: varint 10 src.length ++ absBytes src) r ⦄ := by
   unfold message.put_block
+  step with representable_len_u64_spec as ⟨o0, ho0⟩
   by_cases hbig : src.length ≥ 2 ^ 31
-  · have h' : Slice.len src ≥ 2147483648#usize := by scalar_tac
-    simp only [h', ↓reduceIte, WP.spec_ok]
-    have hd : decide (src.length < 2 ^ 31) = false := by
-      rw [decide_eq_false_iff_not]; omega
-    rw [hd]; exact emit_reject out offset.val _
-  · have h' : ¬ Slice.len src ≥ 2147483648#usize := by scalar_tac
-    have hd : decide (src.length < 2 ^ 31) = true := by
-      rw [decide_eq_true_iff]; omega
-    simp only [h', ↓reduceIte, hd]
-    step with put_byte_spec as ⟨o, out1, hr1⟩
-    have e1 := emit_of_wrote hr1
-    have hshape : UInt8.ofNat key.val :: varint 10 src.length ++ absBytes src =
-        [UInt8.ofNat key.val] ++ (varint 10 src.length ++ absBytes src) := by simp
-    rw [hshape]
-    cases o with
+  · have hnlt : ¬ (Slice.len src).val < 2 ^ 31 := by
+      simp only [Slice.len, Usize.ofNatCore_val_eq]; simp only [Slice.length] at hbig; omega
+    simp only [hnlt, ↓reduceIte] at ho0
+    cases o0 with
+    | some _ => simp at ho0
     | none =>
       simp only [WP.spec_ok]
-      simpa using emit_stop true (varint 10 src.length ++ absBytes src) e1
-    | some next =>
-      simp only [lift, bind_ok]
-      have hnext : next.val ≤ out1.length := by
-        obtain ⟨hl, h1⟩ := hr1
-        simp only at hl h1
-        by_cases hc : offset.val + 1 ≤ out.length
-        · rw [ite_eq_left (by simpa using hc)] at h1
-          obtain ⟨⟨n, hn, hnv⟩, _⟩ := h1
-          simp only [Option.some.injEq] at hn; subst hn; simp at hnv; omega
-        · rw [ite_eq_right (by simpa using hc)] at h1; cases h1
-      have hcast : (UScalar.cast .U64 (Slice.len src)).val = src.length := by
-        have h31 : src.val.length < 2 ^ 31 := by simp only [Slice.length] at hbig; omega
-        rw [UScalar.cast_val_eq]; simp only [Slice.len, Slice.length]
-        simp only [Usize.ofNatCore_val_eq, UScalarTy.numBits] at *
-        apply Nat.mod_eq_of_lt; simp; omega
-      have hv := put_varint_spec out1 next (UScalar.cast .U64 (Slice.len src)) hnext
-      rw [hcast] at hv
-      step with hv as ⟨o2, out2, hr2⟩
-      have e2 := emit_of_wrote hr2
-      cases o2 with
+      have hd : decide (src.length < 2 ^ 31) = false := by
+        rw [decide_eq_false_iff_not]; omega
+      rw [hd]; exact emit_reject out offset.val _
+  · have hlt : (Slice.len src).val < 2 ^ 31 := by
+      simp only [Slice.len, Usize.ofNatCore_val_eq]; simp only [Slice.length] at hbig; omega
+    have hd : decide (src.length < 2 ^ 31) = true := by
+      rw [decide_eq_true_iff]; omega
+    simp only [hlt, ↓reduceIte] at ho0
+    cases o0 with
+    | none => simp at ho0
+    | some len64 =>
+      simp only [Option.map_some, Option.some.injEq, Slice.len, Usize.ofNatCore_val_eq] at ho0
+      have hlen64 : len64.val = src.length := by simpa [Slice.length] using ho0
+      simp only [hd]
+      step with put_byte_spec as ⟨o, out1, hr1⟩
+      have e1 := emit_of_wrote hr1
+      have hshape : UInt8.ofNat key.val :: varint 10 src.length ++ absBytes src =
+          [UInt8.ofNat key.val] ++ (varint 10 src.length ++ absBytes src) := by simp
+      rw [hshape]
+      cases o with
       | none =>
         simp only [WP.spec_ok]
-        simpa using emit_seq e1 (emit_stop true (absBytes src) e2)
-      | some body =>
-        simp only
-        have hbody : body.val ≤ out2.length := by
-          obtain ⟨hl, h2⟩ := hr2
-          simp only at hl h2
-          by_cases hc : next.val + (varint 10 src.length).length ≤ out1.length
-          · rw [ite_eq_left hc] at h2
-            obtain ⟨⟨n, hn, hnv⟩, _⟩ := h2
-            simp only [Option.some.injEq] at hn; subst hn; omega
-          · rw [ite_eq_right hc] at h2; cases h2
-        have h3 := put_bytes_spec out2 body src hbody
-        apply WP.spec_mono h3
-        intro r hr
-        simpa using emit_seq e1 (emit_seq e2 (emit_of_wrote hr))
+        simpa using emit_stop true (varint 10 src.length ++ absBytes src) e1
+      | some next =>
+        have hnext : next.val ≤ out1.length := by
+          obtain ⟨hl, h1⟩ := hr1
+          simp only at hl h1
+          by_cases hc : offset.val + 1 ≤ out.length
+          · rw [ite_eq_left (by simpa using hc)] at h1
+            obtain ⟨⟨n, hn, hnv⟩, _⟩ := h1
+            simp only [Option.some.injEq] at hn; subst hn; simp at hnv; omega
+          · rw [ite_eq_right (by simpa using hc)] at h1; cases h1
+        have hv := put_varint_spec out1 next len64 hnext
+        rw [hlen64] at hv
+        step with hv as ⟨o2, out2, hr2⟩
+        have e2 := emit_of_wrote hr2
+        cases o2 with
+        | none =>
+          simp only [WP.spec_ok]
+          simpa using emit_seq e1 (emit_stop true (absBytes src) e2)
+        | some body =>
+          have hbody : body.val ≤ out2.length := by
+            obtain ⟨hl, h2⟩ := hr2
+            simp only at hl h2
+            by_cases hc : next.val + (varint 10 src.length).length ≤ out1.length
+            · rw [ite_eq_left hc] at h2
+              obtain ⟨⟨n, hn, hnv⟩, _⟩ := h2
+              simp only [Option.some.injEq] at hn; subst hn; omega
+            · rw [ite_eq_right hc] at h2; cases h2
+          have h3 := put_bytes_spec out2 body src hbody
+          apply WP.spec_mono h3
+          intro r hr
+          simpa using emit_seq e1 (emit_seq e2 (emit_of_wrote hr))
 
 end UpWireProtobufCore

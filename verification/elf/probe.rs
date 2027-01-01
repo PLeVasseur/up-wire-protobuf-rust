@@ -1,38 +1,44 @@
 // SPDX-License-Identifier: Apache-2.0
-//! Linked C2 and C3 audit probe. Opaque status inputs exercise byte and text access,
-//! slot collection, decoded equality and iteration alongside both public encoders.
-//! Bounds apply to the paths retained in this image.
+//! `up-elf-check` audit probe for `up-wire-protobuf-core`.
+//! Opaque inputs keep all wire primitives, `UUID`/`UStatus` codecs,
+//! `StatusDetails` iteration, and `up_core::WireCodec` framed paths live in
+//! the linked bare-metal image (`QEMU_EMULATED_ONLY`).
 
 use core::hint::black_box;
-use up_core::UStatus;
+use up_core::wire::{decode_framed, encode_framed};
+use up_core::{NoEnvelope, UStatus, UStatusCode, WireCodec, UUID};
 use up_wire_protobuf_core::{
-    decode_status, decode_uuid, encode_status, encode_uuid, skip, tag, varint, DecodedStatus,
+    decode_status, decode_uprotocol_uuid, decode_uuid, encode_status, encode_uuid, skip, tag,
+    varint, DecodedStatus, OwnedStatus, ProtobufStatusCodec, ProtobufUuidCodec,
 };
 
 #[no_mangle]
 pub fn audit_varint(n: u64, s: &[u8]) {
     let _ = black_box(varint::write_varint(n));
     let _ = black_box(varint::read_varint(s));
+    let _ = black_box(varint::read_canonical_varint(s));
     let _ = black_box(varint::read_varint_at_most_five_bytes(s));
     let _ = black_box(varint::read_length_delimited(s));
     if let Err(e) = black_box(varint::read_uint32(s)) {
-        let _ = black_box(e.clone());
+        let _ = black_box(e);
+    }
+    if let Err(e) = black_box(varint::read_canonical_uint32(s)) {
+        let _ = black_box(e);
     }
 }
 
 #[no_mangle]
-pub fn audit_tag(n: u64, code: u8, s: &[u8]) {
+pub fn audit_tag(n: u64, field: u32, code: u8, s: &[u8]) {
     let _ = black_box(tag::is_valid_field_key(n));
-    let _ = black_box(tag::WireTag::new(n as u32, code));
+    let _ = black_box(tag::WireTag::new(field, code));
     let _ = black_box(tag::WireTag::from_raw_key(n));
     if let Some((key, _)) = black_box(tag::read_tag(s)) {
-        let _ = black_box(key.clone());
         let _ = black_box(key.field_number());
         let _ = black_box(key.wire_type());
         let _ = black_box(key.raw_key());
     }
     if let Some(kind) = black_box(tag::WireType::from_raw(code)) {
-        let _ = black_box(kind.clone().as_raw());
+        let _ = black_box(kind.as_raw());
     }
 }
 
@@ -40,7 +46,7 @@ pub fn audit_tag(n: u64, code: u8, s: &[u8]) {
 pub fn audit_skip(field: u32, code: u8, s: &[u8]) {
     let _ = black_box(skip::skip_group(field, s));
     if let Err(e) = black_box(skip::skip_field(field, code, s)) {
-        let _ = black_box(e.clone());
+        let _ = black_box(e);
     }
 }
 
@@ -49,25 +55,33 @@ pub fn audit_uuid(s: &[u8], out: &mut [u8]) {
     match black_box(decode_uuid(s)) {
         Ok(id) => {
             if let Err(e) = black_box(encode_uuid(&id, out)) {
-                let _ = black_box(e.clone());
+                let _ = black_box(e.to_status_code());
             }
         }
         Err(e) => {
-            let _ = black_box(e.clone());
+            let _ = black_box(e.to_status_code());
+        }
+    }
+    match black_box(decode_uprotocol_uuid(s)) {
+        Ok(id) => {
+            let _ = black_box(id.is_uprotocol());
+        }
+        Err(e) => {
+            let _ = black_box(e.to_status_code());
         }
     }
 }
 
 #[no_mangle]
 #[inline(never)]
-pub fn uvh_decoded_message(view: &DecodedStatus<'_>) {
+pub fn audit_decoded_message(view: &DecodedStatus<'_>) {
     let text: Option<&str> = black_box(view).message();
     let _ = black_box(text);
 }
 
 #[no_mangle]
 #[inline(never)]
-pub fn uvh_decoded_to_status<'a>(view: DecodedStatus<'a>, slots: &mut [&'a [u8]]) {
+pub fn audit_decoded_to_status<'a>(view: DecodedStatus<'a>, slots: &mut [&'a [u8]]) {
     let converted = black_box(black_box(view).to_status(black_box(slots)));
     if let Some(status) = converted {
         let _ = black_box(status.message());
@@ -80,59 +94,111 @@ pub fn uvh_decoded_to_status<'a>(view: DecodedStatus<'a>, slots: &mut [&'a [u8]]
 
 #[no_mangle]
 #[inline(never)]
-pub fn uvh_decoded_eq(left: &DecodedStatus<'_>, right: &DecodedStatus<'_>) {
+pub fn audit_decoded_eq(left: &DecodedStatus<'_>, right: &DecodedStatus<'_>) {
     let _ = black_box(*black_box(left) == *black_box(right));
 }
+
 #[no_mangle]
 pub fn audit_status_decode(s: &[u8]) {
     match black_box(decode_status(s)) {
         Ok(view) => {
-            let view = black_box(view.clone());
             let _ = black_box(view.code());
             let _ = black_box(view.message_bytes());
             let _ = black_box(view.detail_count());
-            for detail in black_box(view.details()) {
+            let mut iter = black_box(view.details());
+            let _ = black_box(iter.remaining());
+            let _ = black_box(iter.size_hint_bounds());
+            for detail in iter {
                 let _ = black_box(detail);
             }
-            uvh_decoded_message(&view);
+            audit_decoded_message(&view);
             let mut one: [&[u8]; 1] = [b"sentinel"];
-            uvh_decoded_to_status(view, &mut one);
+            audit_decoded_to_status(view, &mut one);
             let _ = black_box(one);
-            uvh_decoded_to_status(view, &mut []);
+            audit_decoded_to_status(view, &mut []);
             let twin = black_box([0x12, 0x01, 0x78, 0x1a, 0x00]);
             let other = black_box([0x12, 0x01, 0x79, 0x1a, 0x00]);
             if let Ok(equal) = black_box(decode_status(black_box(&twin))) {
-                uvh_decoded_eq(&view, &equal);
+                audit_decoded_eq(&view, &equal);
             }
             if let Ok(different) = black_box(decode_status(black_box(&other))) {
-                uvh_decoded_eq(&view, &different);
+                audit_decoded_eq(&view, &different);
             }
         }
         Err(e) => {
-            let _ = black_box(e.clone());
+            let _ = black_box(e.to_status_code());
         }
     }
 }
 
 #[no_mangle]
 pub fn audit_status_encode(raw: i32, text: Option<&str>, details: &[&[u8]], out: &mut [u8]) {
-    let status = UStatus::with_details(up_core::UStatusCode::from_raw(raw), text, details);
+    let status = UStatus::with_details(UStatusCode::from_raw(raw), text, details);
     if let Err(e) = black_box(encode_status(black_box(&status), out)) {
-        let _ = black_box(e.clone());
+        let _ = black_box(e.to_status_code());
     }
 }
 
-/// Entry driven by the harness runtime; `black_box` keeps every probe live.
-pub fn uvh_audit_entry() {
+#[no_mangle]
+pub fn audit_wire_codecs(id: UUID, code: UStatusCode, msg: Option<&str>, buf: &mut [u8]) {
+    let _ = black_box(ProtobufUuidCodec.wire_format());
+    if let Ok(written) = black_box(encode_framed(&ProtobufUuidCodec, &NoEnvelope, &id, buf)) {
+        if let Some(frame) = buf.get(..written) {
+            let mut decoded = UUID::NIL;
+            let _ = black_box(decode_framed(
+                &ProtobufUuidCodec,
+                &NoEnvelope,
+                frame,
+                &mut decoded,
+            ));
+            let _ = black_box(decoded);
+        }
+    }
+
+    let status_codec = ProtobufStatusCodec::<32>;
+    let _ = black_box(status_codec.wire_format());
+    if let Ok(owned) = black_box(OwnedStatus::<32>::with_message(code, msg)) {
+        if let Ok(written) = black_box(encode_framed(&status_codec, &NoEnvelope, &owned, buf)) {
+            if let Some(frame) = buf.get(..written) {
+                let mut decoded = OwnedStatus::<32>::EMPTY;
+                let _ = black_box(decode_framed(
+                    &status_codec,
+                    &NoEnvelope,
+                    frame,
+                    &mut decoded,
+                ));
+                let _ = black_box(decoded == owned);
+            }
+        }
+    }
+}
+
+/// Entry driven by `up-elf-check`; `black_box` keeps every probe live.
+pub fn up_audit_entry() {
     let s: &[u8] = black_box(&[0x96, 0x01, 0x08, 0x2a, 0x0c]);
     audit_varint(black_box(150), s);
-    audit_tag(black_box(8), black_box(2), s);
+    audit_tag(black_box(8), black_box(1), black_box(2), s);
     audit_skip(black_box(1), black_box(2), s);
-    let mut out = [0u8; 32];
+    let mut out = [0u8; 64];
     audit_uuid(s, black_box(&mut out));
     audit_status_decode(s);
     let present = black_box([0x12, 0x01, 0x78, 0x1a, 0x00]);
     audit_status_decode(black_box(&present));
     let details = [s];
-    audit_status_encode(black_box(-1), black_box(Some("m")), black_box(&details), black_box(&mut out));
+    audit_status_encode(
+        black_box(-1),
+        black_box(Some("m")),
+        black_box(&details),
+        black_box(&mut out),
+    );
+    let v7 = black_box(UUID::from_words(
+        0x0190_e4c3_1a2b_7c3d,
+        0x8e4f_5a6b_7c8d_9e0f,
+    ));
+    audit_wire_codecs(
+        v7,
+        black_box(UStatusCode::NOT_FOUND),
+        black_box(Some("gone")),
+        black_box(&mut out),
+    );
 }

@@ -1,5 +1,0 @@
---- a/src/status.rs
-+++ b/src/status.rs
-@@ -291 +291 @@
--    if value < 0x8000_0000 || value >= 0xFFFF_FFFF_8000_0000 {
-+    if value < 0x8000_0000 || value > 0xFFFF_FFFF_8000_0000 {

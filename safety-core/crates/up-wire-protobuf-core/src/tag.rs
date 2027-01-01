@@ -7,10 +7,27 @@
 //! rejects reserved codes. [`crate::skip::skip_field`] also rejects a
 //! closing key outside a group.
 
-use crate::varint::read_varint_at_most_five_bytes;
+use crate::varint::{low_u32, read_varint_at_most_five_bytes};
 
 /// The largest protobuf field number, `2^29 - 1` (`maxField`).
 pub const MAX_FIELD: u64 = (1 << 29) - 1;
+
+/// Lossless widening from `u32` to `u64` usable in `const fn` without raw casts.
+const fn u32_to_u64(value: u32) -> u64 {
+    let [b0, b1, b2, b3] = value.to_le_bytes();
+    u64::from_le_bytes([b0, b1, b2, b3, 0, 0, 0, 0])
+}
+
+/// Lossless widening from `u8` to `u64` usable in `const fn` without raw casts.
+const fn u8_to_u64(value: u8) -> u64 {
+    u64::from_le_bytes([value, 0, 0, 0, 0, 0, 0, 0])
+}
+
+/// Low three bits of a raw key as a `u8` without raw narrowing casts.
+const fn low_three_bits(value: u64) -> u8 {
+    let [b0, ..] = (value & 7).to_le_bytes();
+    b0
+}
 
 /// A protobuf key with a field number in `1..=MAX_FIELD` and a code in `0..=7`.
 ///
@@ -52,7 +69,7 @@ impl WireTag {
             return None;
         }
         // Widen first so even an out-of-range field cannot wrap to a valid one.
-        Self::from_raw_key(((field_number as u64) << 3) | (wire_type as u64))
+        Self::from_raw_key((u32_to_u64(field_number) << 3) | u8_to_u64(wire_type))
     }
 
     /// Validate the full numeric key before narrowing the field number.
@@ -62,8 +79,8 @@ impl WireTag {
             return None;
         }
         Some(Self {
-            field_num: (raw_key >> 3) as u32,
-            kind: (raw_key & 7) as u8,
+            field_num: low_u32(raw_key >> 3),
+            kind: low_three_bits(raw_key),
             raw: raw_key,
         })
     }

@@ -12,10 +12,6 @@ open Aeneas Aeneas.Std Result
 
 namespace UpWireProtobufCore
 
-set_option linter.unusedTactic false
-set_option linter.unnecessarySimpa false
-set_option linter.style.multiGoal false
-
 private theorem uint8_and_eq_iff (x m v : U8) :
     ((toUInt8 x &&& toUInt8 m) == toUInt8 v) = true ↔ (x &&& m) = v := by
   constructor
@@ -209,66 +205,66 @@ private theorem validateUTF8_go_end (ba : ByteArray) (k : Nat) (hle : k ≤ ba.s
   simp [hge]
 
 private theorem assemble2_val (x x1 : U8) :
-    ((core.num.U32.wrapping_shl (UScalar.cast .U32 (x &&& 31#u8)) 6#u32) |||
-      (UScalar.cast .U32 (x1 &&& 63#u8))).val =
+    ((core.num.U32.wrapping_shl (core.convert.num.FromU32U8.from (x &&& 31#u8)) 6#u32) |||
+      (core.convert.num.FromU32U8.from (x1 &&& 63#u8))).val =
       (ByteArray.utf8DecodeChar?.assemble₂Unchecked (toUInt8 x) (toUInt8 x1)).toNat := by
-  have hc0 : (UScalar.cast .U32 (x &&& 31#u8)).val = (x &&& 31#u8).val := by
-    apply UScalar.cast_val_mod_pow_greater_numBits_eq; simp
-  have hc1 : (UScalar.cast .U32 (x1 &&& 63#u8)).val = (x1 &&& 63#u8).val := by
-    apply UScalar.cast_val_mod_pow_greater_numBits_eq; simp
+  have hc0 : (core.convert.num.FromU32U8.from (x &&& 31#u8)).val = (x &&& 31#u8).val :=
+    core.convert.num.FromU32U8.from_val_eq _
+  have hc1 : (core.convert.num.FromU32U8.from (x1 &&& 63#u8)).val = (x1 &&& 63#u8).val :=
+    core.convert.num.FromU32U8.from_val_eq _
   simp only [core.num.U32.wrapping_shl, UScalar.wrapping_shl, UScalar.val,
     ByteArray.utf8DecodeChar?.assemble₂Unchecked,
     UInt32.toNat_or, UInt32.toNat_shiftLeft, UInt8.toNat_toUInt32, UInt8.toNat_and,
     toUInt8_toNat]
-  change (((UScalar.cast .U32 (x &&& 31#u8)).val <<< 6) % 2 ^ 32 |||
-    (UScalar.cast .U32 (x1 &&& 63#u8)).val) =
+  change (((core.convert.num.FromU32U8.from (x &&& 31#u8)).val <<< 6) % 2 ^ 32 |||
+    (core.convert.num.FromU32U8.from (x1 &&& 63#u8)).val) =
     (((x.val &&& 31) <<< 6) % 2 ^ 32 ||| (x1.val &&& 63))
   rw [hc0, hc1, UScalar.val_and, UScalar.val_and]; rfl
 
 private theorem assemble3_val (x x1 x2 : U8) :
-    (((core.num.U32.wrapping_shl (UScalar.cast .U32 (x &&& 15#u8)) 12#u32) |||
-       (core.num.U32.wrapping_shl (UScalar.cast .U32 (x1 &&& 63#u8)) 6#u32)) |||
-      (UScalar.cast .U32 (x2 &&& 63#u8))).val =
+    (((core.num.U32.wrapping_shl (core.convert.num.FromU32U8.from (x &&& 15#u8)) 12#u32) |||
+       (core.num.U32.wrapping_shl (core.convert.num.FromU32U8.from (x1 &&& 63#u8)) 6#u32)) |||
+      (core.convert.num.FromU32U8.from (x2 &&& 63#u8))).val =
       (ByteArray.utf8DecodeChar?.assemble₃Unchecked (toUInt8 x) (toUInt8 x1) (toUInt8 x2)).toNat := by
-  have hc0 : (UScalar.cast .U32 (x &&& 15#u8)).val = (x &&& 15#u8).val := by
-    apply UScalar.cast_val_mod_pow_greater_numBits_eq; simp
-  have hc1 : (UScalar.cast .U32 (x1 &&& 63#u8)).val = (x1 &&& 63#u8).val := by
-    apply UScalar.cast_val_mod_pow_greater_numBits_eq; simp
-  have hc2 : (UScalar.cast .U32 (x2 &&& 63#u8)).val = (x2 &&& 63#u8).val := by
-    apply UScalar.cast_val_mod_pow_greater_numBits_eq; simp
+  have hc0 : (core.convert.num.FromU32U8.from (x &&& 15#u8)).val = (x &&& 15#u8).val :=
+    core.convert.num.FromU32U8.from_val_eq _
+  have hc1 : (core.convert.num.FromU32U8.from (x1 &&& 63#u8)).val = (x1 &&& 63#u8).val :=
+    core.convert.num.FromU32U8.from_val_eq _
+  have hc2 : (core.convert.num.FromU32U8.from (x2 &&& 63#u8)).val = (x2 &&& 63#u8).val :=
+    core.convert.num.FromU32U8.from_val_eq _
   simp only [core.num.U32.wrapping_shl, UScalar.wrapping_shl, UScalar.val,
     ByteArray.utf8DecodeChar?.assemble₃Unchecked,
     UInt32.toNat_or, UInt32.toNat_shiftLeft, UInt8.toNat_toUInt32, UInt8.toNat_and,
     toUInt8_toNat]
-  change ((((UScalar.cast .U32 (x &&& 15#u8)).val <<< 12) % 2 ^ 32 |||
-    ((UScalar.cast .U32 (x1 &&& 63#u8)).val <<< 6) % 2 ^ 32) |||
-    (UScalar.cast .U32 (x2 &&& 63#u8)).val) =
+  change ((((core.convert.num.FromU32U8.from (x &&& 15#u8)).val <<< 12) % 2 ^ 32 |||
+    ((core.convert.num.FromU32U8.from (x1 &&& 63#u8)).val <<< 6) % 2 ^ 32) |||
+    (core.convert.num.FromU32U8.from (x2 &&& 63#u8)).val) =
     ((((x.val &&& 15) <<< 12) % 2 ^ 32 ||| ((x1.val &&& 63) <<< 6) % 2 ^ 32) ||| (x2.val &&& 63))
   rw [hc0, hc1, hc2, UScalar.val_and, UScalar.val_and, UScalar.val_and]; rfl
 
 private theorem assemble4_val (x x1 x2 x3 : U8) :
-    ((((core.num.U32.wrapping_shl (UScalar.cast .U32 (x &&& 7#u8)) 18#u32) |||
-        (core.num.U32.wrapping_shl (UScalar.cast .U32 (x1 &&& 63#u8)) 12#u32)) |||
-       (core.num.U32.wrapping_shl (UScalar.cast .U32 (x2 &&& 63#u8)) 6#u32)) |||
-      (UScalar.cast .U32 (x3 &&& 63#u8))).val =
+    ((((core.num.U32.wrapping_shl (core.convert.num.FromU32U8.from (x &&& 7#u8)) 18#u32) |||
+        (core.num.U32.wrapping_shl (core.convert.num.FromU32U8.from (x1 &&& 63#u8)) 12#u32)) |||
+       (core.num.U32.wrapping_shl (core.convert.num.FromU32U8.from (x2 &&& 63#u8)) 6#u32)) |||
+      (core.convert.num.FromU32U8.from (x3 &&& 63#u8))).val =
       (ByteArray.utf8DecodeChar?.assemble₄Unchecked
         (toUInt8 x) (toUInt8 x1) (toUInt8 x2) (toUInt8 x3)).toNat := by
-  have hc0 : (UScalar.cast .U32 (x &&& 7#u8)).val = (x &&& 7#u8).val := by
-    apply UScalar.cast_val_mod_pow_greater_numBits_eq; simp
-  have hc1 : (UScalar.cast .U32 (x1 &&& 63#u8)).val = (x1 &&& 63#u8).val := by
-    apply UScalar.cast_val_mod_pow_greater_numBits_eq; simp
-  have hc2 : (UScalar.cast .U32 (x2 &&& 63#u8)).val = (x2 &&& 63#u8).val := by
-    apply UScalar.cast_val_mod_pow_greater_numBits_eq; simp
-  have hc3 : (UScalar.cast .U32 (x3 &&& 63#u8)).val = (x3 &&& 63#u8).val := by
-    apply UScalar.cast_val_mod_pow_greater_numBits_eq; simp
+  have hc0 : (core.convert.num.FromU32U8.from (x &&& 7#u8)).val = (x &&& 7#u8).val :=
+    core.convert.num.FromU32U8.from_val_eq _
+  have hc1 : (core.convert.num.FromU32U8.from (x1 &&& 63#u8)).val = (x1 &&& 63#u8).val :=
+    core.convert.num.FromU32U8.from_val_eq _
+  have hc2 : (core.convert.num.FromU32U8.from (x2 &&& 63#u8)).val = (x2 &&& 63#u8).val :=
+    core.convert.num.FromU32U8.from_val_eq _
+  have hc3 : (core.convert.num.FromU32U8.from (x3 &&& 63#u8)).val = (x3 &&& 63#u8).val :=
+    core.convert.num.FromU32U8.from_val_eq _
   simp only [core.num.U32.wrapping_shl, UScalar.wrapping_shl, UScalar.val,
     ByteArray.utf8DecodeChar?.assemble₄Unchecked,
     UInt32.toNat_or, UInt32.toNat_shiftLeft, UInt8.toNat_toUInt32, UInt8.toNat_and,
     toUInt8_toNat]
-  change (((((UScalar.cast .U32 (x &&& 7#u8)).val <<< 18) % 2 ^ 32 |||
-    ((UScalar.cast .U32 (x1 &&& 63#u8)).val <<< 12) % 2 ^ 32) |||
-    ((UScalar.cast .U32 (x2 &&& 63#u8)).val <<< 6) % 2 ^ 32) |||
-    (UScalar.cast .U32 (x3 &&& 63#u8)).val) =
+  change (((((core.convert.num.FromU32U8.from (x &&& 7#u8)).val <<< 18) % 2 ^ 32 |||
+    ((core.convert.num.FromU32U8.from (x1 &&& 63#u8)).val <<< 12) % 2 ^ 32) |||
+    ((core.convert.num.FromU32U8.from (x2 &&& 63#u8)).val <<< 6) % 2 ^ 32) |||
+    (core.convert.num.FromU32U8.from (x3 &&& 63#u8)).val) =
     (((((x.val &&& 7) <<< 18) % 2 ^ 32 ||| ((x1.val &&& 63) <<< 12) % 2 ^ 32) |||
       ((x2.val &&& 63) <<< 6) % 2 ^ 32) ||| (x3.val &&& 63))
   rw [hc0, hc1, hc2, hc3, UScalar.val_and, UScalar.val_and, UScalar.val_and, UScalar.val_and]; rfl
@@ -371,8 +367,8 @@ private theorem utf8_go_spec (bs : Slice U8) (start stop : Usize)
           step with is_utf8_continuation_spec x1 as ⟨bc1, hbc1⟩
           by_cases hcont1 : (toUInt8 x1).isUTF8ContinuationByte = true
           · simp only [hbc1, ← hx1, hcont1, ↓reduceIte]
-            set cp := (core.num.U32.wrapping_shl (UScalar.cast .U32 (x &&& 31#u8)) 6#u32) |||
-              (UScalar.cast .U32 (x1 &&& 63#u8))
+            set cp := (core.num.U32.wrapping_shl (core.convert.num.FromU32U8.from (x &&& 31#u8)) 6#u32) |||
+              (core.convert.num.FromU32U8.from (x1 &&& 63#u8))
             have hcp : cp.val = (ByteArray.utf8DecodeChar?.assemble₂Unchecked (toUInt8 x) (toUInt8 x1)).toNat :=
               assemble2_val x x1
             by_cases hcp128 : cp.val < 128
@@ -458,9 +454,9 @@ private theorem utf8_go_spec (bs : Slice U8) (start stop : Usize)
               step with is_utf8_continuation_spec x2 as ⟨bc2, hbc2⟩
               by_cases hcont2 : (toUInt8 x2).isUTF8ContinuationByte = true
               · simp only [hbc2, ← hx2, hcont2, ↓reduceIte]
-                set cp := ((core.num.U32.wrapping_shl (UScalar.cast .U32 (x &&& 15#u8)) 12#u32) |||
-                   (core.num.U32.wrapping_shl (UScalar.cast .U32 (x1 &&& 63#u8)) 6#u32)) |||
-                  (UScalar.cast .U32 (x2 &&& 63#u8))
+                set cp := ((core.num.U32.wrapping_shl (core.convert.num.FromU32U8.from (x &&& 15#u8)) 12#u32) |||
+                   (core.num.U32.wrapping_shl (core.convert.num.FromU32U8.from (x1 &&& 63#u8)) 6#u32)) |||
+                  (core.convert.num.FromU32U8.from (x2 &&& 63#u8))
                 have hcp : cp.val = (ByteArray.utf8DecodeChar?.assemble₃Unchecked
                     (toUInt8 x) (toUInt8 x1) (toUInt8 x2)).toNat := assemble3_val x x1 x2
                 by_cases hvalid3 : 2048 ≤ cp.val ∧ (cp.val < 55296 ∨ 57343 < cp.val)
@@ -587,10 +583,10 @@ private theorem utf8_go_spec (bs : Slice U8) (start stop : Usize)
                   step with is_utf8_continuation_spec x3 as ⟨bc3, hbc3⟩
                   by_cases hcont3 : (toUInt8 x3).isUTF8ContinuationByte = true
                   · simp only [hbc3, ← hx3, hcont3, ↓reduceIte]
-                    set cp := (((core.num.U32.wrapping_shl (UScalar.cast .U32 (x &&& 7#u8)) 18#u32) |||
-                       (core.num.U32.wrapping_shl (UScalar.cast .U32 (x1 &&& 63#u8)) 12#u32)) |||
-                      (core.num.U32.wrapping_shl (UScalar.cast .U32 (x2 &&& 63#u8)) 6#u32)) |||
-                      (UScalar.cast .U32 (x3 &&& 63#u8))
+                    set cp := (((core.num.U32.wrapping_shl (core.convert.num.FromU32U8.from (x &&& 7#u8)) 18#u32) |||
+                       (core.num.U32.wrapping_shl (core.convert.num.FromU32U8.from (x1 &&& 63#u8)) 12#u32)) |||
+                      (core.num.U32.wrapping_shl (core.convert.num.FromU32U8.from (x2 &&& 63#u8)) 6#u32)) |||
+                      (core.convert.num.FromU32U8.from (x3 &&& 63#u8))
                     have hcp : cp.val = (ByteArray.utf8DecodeChar?.assemble₄Unchecked
                         (toUInt8 x) (toUInt8 x1) (toUInt8 x2) (toUInt8 x3)).toNat := assemble4_val x x1 x2 x3
                     by_cases hvalid4 : 65536 ≤ cp.val ∧ cp.val ≤ 1114111

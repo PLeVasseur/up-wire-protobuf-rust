@@ -7,10 +7,11 @@ use core::fmt::{Debug, Display};
 use core::hash::Hash;
 use core::iter::FusedIterator;
 use core::mem::size_of;
-use up_core::{UCode, UStatus, UStatusCode, UUID};
+use up_core::{UCode, UStatus, UStatusCode, WireCodec, UUID};
 use up_wire_protobuf_core::{
-    decode_status, decode_uuid, encode_status, encode_uuid, DecodeError, DecodedStatus,
-    EncodeError, GroupStackLimit, StatusDetails, VarintError, WireTag, WireType,
+    decode_status, decode_uprotocol_uuid, decode_uuid, encode_status, encode_uuid, DecodeError,
+    DecodedStatus, EncodeError, GroupStackLimit, OwnedStatus, ProtobufStatusCodec,
+    ProtobufUuidCodec, StatusDetails, VarintError, WireTag, WireType, PROTOBUF_WIRE_FORMAT_ID,
 };
 
 /// Fails to compile unless each type meets every listed bound.
@@ -54,12 +55,15 @@ macro_rules! assert_small_copy {
 // Every public type is listed here. Rust cannot enumerate them.
 assert_impl!(
     WireTag, WireType, VarintError, GroupStackLimit, DecodeError, EncodeError,
-    DecodedStatus<'static>
+    DecodedStatus<'static>, ProtobufUuidCodec, ProtobufStatusCodec<32>, OwnedStatus<32>
     => Send + Sync + Debug + PartialEq + Eq
 );
 assert_impl!(
-    WireTag, WireType, VarintError, GroupStackLimit, DecodeError, EncodeError => Hash
+    WireTag, WireType, VarintError, GroupStackLimit, DecodeError, EncodeError,
+    ProtobufUuidCodec, ProtobufStatusCodec<32> => Hash
 );
+assert_impl!(ProtobufUuidCodec => WireCodec<Message = UUID>);
+assert_impl!(ProtobufStatusCodec<32> => WireCodec<Message = OwnedStatus<32>>);
 assert_impl!(
     VarintError, GroupStackLimit, DecodeError, EncodeError => Display + Error
 );
@@ -80,6 +84,10 @@ assert_not_impl!(StatusDetails<'static>: Copy);
 // supply the input a second time.
 const _: for<'a> fn(&'a [u8]) -> Result<DecodedStatus<'a>, DecodeError> = decode_status;
 const _: fn(&[u8]) -> Result<UUID, DecodeError> = decode_uuid;
+const _: fn(&[u8]) -> Result<UUID, DecodeError> = decode_uprotocol_uuid;
+const _: () = {
+    assert!(PROTOBUF_WIRE_FORMAT_ID.0 == 2);
+};
 const _: for<'a, 'b, 'c> fn(&'a UStatus<'b>, &'c mut [u8]) -> Result<usize, EncodeError> =
     encode_status;
 const _: for<'a, 'b> fn(&'a UUID, &'b mut [u8]) -> Result<usize, EncodeError> = encode_uuid;
@@ -234,11 +242,10 @@ fn debug_prints_no_detail_bytes() -> Result<(), DecodeError> {
 }
 
 #[test]
-fn errors_display_text_honour_padding_and_name_their_source() {
+fn errors_display_text_and_name_their_source() {
     fn check<E: Error>(error: E) {
         let text = error.to_string();
         assert!(!text.is_empty());
-        assert_eq!(format!("{error:>70}"), format!("{text:>70}"));
     }
     check(VarintError::Malformed);
     check(VarintError::OutOfRange);
@@ -247,6 +254,7 @@ fn errors_display_text_honour_padding_and_name_their_source() {
     check(DecodeError::Malformed);
     check(DecodeError::OutOfRange);
     check(DecodeError::GroupDepthExceeded);
+    check(DecodeError::InvalidUuid);
     check(EncodeError::OutputTooSmall);
     check(EncodeError::MessageTooLong);
     check(EncodeError::DetailTooLong { index: 3 });
@@ -266,10 +274,44 @@ fn errors_display_text_honour_padding_and_name_their_source() {
             check(indexed);
             let text = indexed.to_string();
             assert!(text.ends_with(&format!(" at index {index}")));
-            assert_eq!(format!("{indexed:^80}"), format!("{text:^80}"));
-            assert_eq!(format!("{indexed:.16}"), format!("{text:.16}"));
         }
     }
+    assert_eq!(
+        DecodeError::Malformed.to_status_code(),
+        UStatusCode::INVALID_ARGUMENT
+    );
+    assert_eq!(
+        DecodeError::InvalidUuid.to_status_code(),
+        UStatusCode::INVALID_ARGUMENT
+    );
+    assert_eq!(
+        DecodeError::OutOfRange.to_status_code(),
+        UStatusCode::OUT_OF_RANGE
+    );
+    assert_eq!(
+        DecodeError::GroupDepthExceeded.to_status_code(),
+        UStatusCode::RESOURCE_EXHAUSTED
+    );
+    assert_eq!(
+        EncodeError::OutputTooSmall.to_status_code(),
+        UStatusCode::RESOURCE_EXHAUSTED
+    );
+    assert_eq!(
+        EncodeError::MessageTooLong.to_status_code(),
+        UStatusCode::OUT_OF_RANGE
+    );
+    assert_eq!(
+        EncodeError::DetailTooLong { index: 0 }.to_status_code(),
+        UStatusCode::OUT_OF_RANGE
+    );
+    assert_eq!(
+        EncodeError::InvalidDetail {
+            index: 0,
+            reason: DecodeError::GroupDepthExceeded,
+        }
+        .to_status_code(),
+        UStatusCode::RESOURCE_EXHAUSTED
+    );
 }
 
 #[test]

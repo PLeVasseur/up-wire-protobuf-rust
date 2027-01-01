@@ -8,7 +8,9 @@
 )]
 
 use up_core::UUID;
-use up_wire_protobuf_core::{decode_uuid, encode_uuid, DecodeError, MAX_UUID_LEN};
+use up_wire_protobuf_core::{
+    decode_uprotocol_uuid, decode_uuid, encode_uuid, DecodeError, MAX_UUID_LEN,
+};
 
 fn hex_bytes(text: &str) -> ([u8; 32], usize) {
     let mut out = [0u8; 32];
@@ -121,4 +123,44 @@ fn protobuf_rejections() {
     for wire in bad {
         assert_eq!(decode_uuid(wire), Err(DecodeError::Malformed), "{wire:?}");
     }
+}
+
+#[test]
+fn uprotocol_uuid_validation_rejects_nil_and_non_v7() {
+    let valid_v7 = UUID::from_words(0x0000_0000_0001_7000, 0x8010_1010_1010_1a1a);
+    let mut buf = [0u8; MAX_UUID_LEN];
+    let len = encode_uuid(&valid_v7, &mut buf).expect("fits");
+    assert_eq!(decode_uprotocol_uuid(&buf[..len]), Ok(valid_v7));
+
+    // Empty message decodes to UUID::NIL (version 0, variant 0) and must fail uProtocol validation.
+    assert_eq!(decode_uprotocol_uuid(&[]), Err(DecodeError::InvalidUuid));
+
+    // Wrong version (v4 with RFC 9562 variant).
+    let v4 = UUID::from_words(0x0190_e4c3_1a2b_4c3d, 0x8e4f_5a6b_7c8d_9e0f);
+    let len = encode_uuid(&v4, &mut buf).expect("fits");
+    assert_eq!(decode_uuid(&buf[..len]), Ok(v4));
+    assert_eq!(
+        decode_uprotocol_uuid(&buf[..len]),
+        Err(DecodeError::InvalidUuid)
+    );
+
+    // Wrong variant (v7 with NCS variant 0b11).
+    let bad_variant = UUID::from_words(0x0190_e4c3_1a2b_7c3d, 0xce4f_5a6b_7c8d_9e0f);
+    let len = encode_uuid(&bad_variant, &mut buf).expect("fits");
+    assert_eq!(decode_uuid(&buf[..len]), Ok(bad_variant));
+    assert_eq!(
+        decode_uprotocol_uuid(&buf[..len]),
+        Err(DecodeError::InvalidUuid)
+    );
+
+    // Wire errors surface ahead of UUIDv7 validation.
+    assert_eq!(
+        decode_uprotocol_uuid(&[0x09, 1, 2, 3]),
+        Err(DecodeError::Malformed)
+    );
+    let (deep65, n65) = nested_groups(65);
+    assert_eq!(
+        decode_uprotocol_uuid(&deep65[..n65]),
+        Err(DecodeError::GroupDepthExceeded)
+    );
 }

@@ -3,6 +3,7 @@
 -- [up_wire_protobuf_core]: type definitions
 module
 public import Aeneas
+public import UpWireProtobufCore.TypesExternal
 @[expose] public section
 open Aeneas Aeneas.Std Result ControlFlow Error
 set_option linter.dupNamespace false
@@ -21,40 +22,89 @@ set_option maxRecDepth 2048
 
 namespace UpWireProtobufCore
 
+/-- [up_core::frame::WireFormatId]
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/f6e85c3/safety-core/crates/up-core/src/frame.rs', lines 64:0-64:23
+    Name pattern: [up_core::frame::WireFormatId]
+    Visibility: public -/
+@[reducible, rust_type "up_core::frame::WireFormatId"]
+def up_core.frame.WireFormatId := Std.U16
+
+/-- [up_core::status::UCode]
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/f6e85c3/safety-core/crates/up-core/src/status.rs', lines 122:0-122:14
+    Name pattern: [up_core::status::UCode]
+    Visibility: public -/
+@[discriminant isize, rust_type "up_core::status::UCode"]
+inductive up_core.status.UCode where
+| Ok : up_core.status.UCode
+| Cancelled : up_core.status.UCode
+| Unknown : up_core.status.UCode
+| InvalidArgument : up_core.status.UCode
+| DeadlineExceeded : up_core.status.UCode
+| NotFound : up_core.status.UCode
+| AlreadyExists : up_core.status.UCode
+| PermissionDenied : up_core.status.UCode
+| ResourceExhausted : up_core.status.UCode
+| FailedPrecondition : up_core.status.UCode
+| Aborted : up_core.status.UCode
+| OutOfRange : up_core.status.UCode
+| Unimplemented : up_core.status.UCode
+| Internal : up_core.status.UCode
+| Unavailable : up_core.status.UCode
+| DataLoss : up_core.status.UCode
+| Unauthenticated : up_core.status.UCode
+
 /-- [up_core::status::UStatusCode]
-    Source: '/cargo/vendor/up-core/src/status.rs', lines 208:0-208:22
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/f6e85c3/safety-core/crates/up-core/src/status.rs', lines 358:0-358:22
     Name pattern: [up_core::status::UStatusCode]
     Visibility: public -/
 @[rust_type "up_core::status::UStatusCode"]
 structure up_core.status.UStatusCode where
   raw : Std.I32
 
+/-- [up_core::status::UStatus]
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/f6e85c3/safety-core/crates/up-core/src/status.rs', lines 858:0-858:22
+    Name pattern: [up_core::status::UStatus]
+    Visibility: public -/
+@[rust_type "up_core::status::UStatus"]
+structure up_core.status.UStatus where
+  status_code : up_core.status.UStatusCode
+  developer_message : Option Str
+  detail_payloads : Slice (Slice Std.U8)
+
 /-- [up_core::uuid::UUID]
-    Source: '/cargo/vendor/up-core/src/uuid/mod.rs', lines 54:0-54:15
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/f6e85c3/safety-core/crates/up-core/src/uuid/mod.rs', lines 66:0-66:15
     Name pattern: [up_core::uuid::UUID]
     Visibility: public -/
 @[rust_type "up_core::uuid::UUID"]
 structure up_core.uuid.UUID where
   bytes : Array Std.U8 16#usize
 
-/-- [up_wire_protobuf_core::message::DecodeError]
-    Source: 'crates/up-wire-protobuf-core/src/message.rs', lines 31:0-42:1
+/-- Trait declaration: [up_core::wire::WireCodec]
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/f6e85c3/safety-core/crates/up-core/src/wire.rs', lines 65:0-65:19
+    Name pattern: [up_core::wire::WireCodec]
     Visibility: public -/
-@[discriminant isize]
-inductive message.DecodeError where
-| Malformed : message.DecodeError
-| OutOfRange : message.DecodeError
-| GroupDepthExceeded : message.DecodeError
+@[rust_trait "up_core::wire::WireCodec"]
+structure up_core.wire.WireCodec (Self : Type _) (Self_Message : Type _) where
+  wire_format : Self → Result up_core.frame.WireFormatId
+  encode : Self → Self_Message → Slice Std.U8 → Result
+    ((core.result.Result Std.Usize up_core.status.UStatusCode) × (Slice
+    Std.U8))
+  decode_into : Self → Slice Std.U8 → Self_Message → Result
+    ((core.result.Result Unit up_core.status.UStatusCode) × Self_Message)
 
-/-- [up_wire_protobuf_core::message::EncodeError]
-    Source: 'crates/up-wire-protobuf-core/src/message.rs', lines 95:0-114:1
+/-- [up_wire_protobuf_core::codec::ProtobufUuidCodec]
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 43:0-43:29
     Visibility: public -/
-@[discriminant isize]
-inductive message.EncodeError where
-| OutputTooSmall : message.EncodeError
-| MessageTooLong : message.EncodeError
-| DetailTooLong : Std.Usize → message.EncodeError
-| InvalidDetail : Std.Usize → message.DecodeError → message.EncodeError
+@[reducible]
+def codec.ProtobufUuidCodec := Unit
+
+/-- [up_wire_protobuf_core::tag::WireTag]
+    Source: 'crates/up-wire-protobuf-core/src/tag.rs', lines 58:0-62:1
+    Visibility: public -/
+structure tag.WireTag where
+  field_num : Std.U32
+  kind : Std.U8
+  raw : Std.U64
 
 /-- [up_wire_protobuf_core::skip::GroupStackLimit]
     Source: 'crates/up-wire-protobuf-core/src/skip.rs', lines 21:0-26:1
@@ -64,30 +114,78 @@ inductive skip.GroupStackLimit where
 | Malformed : skip.GroupStackLimit
 | GroupDepthExceeded : skip.GroupStackLimit
 
-/-- [up_wire_protobuf_core::tag::WireTag]
-    Source: 'crates/up-wire-protobuf-core/src/tag.rs', lines 41:0-45:1
+/-- [up_wire_protobuf_core::message::DecodeError]
+    Source: 'crates/up-wire-protobuf-core/src/message.rs', lines 30:0-44:1
     Visibility: public -/
-structure tag.WireTag where
-  field_num : Std.U32
-  kind : Std.U8
-  raw : Std.U64
+@[discriminant isize]
+inductive message.DecodeError where
+| Malformed : message.DecodeError
+| OutOfRange : message.DecodeError
+| GroupDepthExceeded : message.DecodeError
+| InvalidUuid : message.DecodeError
+
+/-- [up_wire_protobuf_core::message::EncodeError]
+    Source: 'crates/up-wire-protobuf-core/src/message.rs', lines 107:0-126:1
+    Visibility: public -/
+@[discriminant isize]
+inductive message.EncodeError where
+| OutputTooSmall : message.EncodeError
+| MessageTooLong : message.EncodeError
+| DetailTooLong : Std.Usize → message.EncodeError
+| InvalidDetail : Std.Usize → message.DecodeError → message.EncodeError
+
+/-- [up_wire_protobuf_core::codec::OwnedStatus]
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 94:0-99:1
+    Visibility: public -/
+structure codec.OwnedStatus (MSG_CAP : Std.Usize) where
+  code : up_core.status.UStatusCode
+  message_buf : Array Std.U8 MSG_CAP
+  message_len : Std.Usize
+  has_message : Bool
+
+/-- [up_wire_protobuf_core::codec::ProtobufStatusCodec]
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 222:0-222:53
+    Visibility: public -/
+@[reducible]
+def codec.ProtobufStatusCodec (MSG_CAP : Std.Usize) := Unit
 
 /-- [up_wire_protobuf_core::status::StatusFields]
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 28:0-32:1 -/
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 22:0-26:1 -/
 structure status.StatusFields where
   code_value : Std.I32
   message_span : Option (Std.Usize × Std.Usize)
   detail_total : Std.Usize
 
 /-- [up_wire_protobuf_core::status::DecodedStatus]
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 86:0-89:1
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 111:0-114:1
     Visibility: public -/
 structure status.DecodedStatus where
   input : Slice Std.U8
   fields : status.StatusFields
 
+/-- Trait declaration: [up_wire_protobuf_core::status::DetailSlice]
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 669:0-672:1 -/
+structure status.DetailSlice (Self : Type _) where
+  detail_len_at : Self → Std.Usize → Std.Usize → Result
+    (core.result.Result Std.Usize message.EncodeError)
+  write_detail_at : Self → Std.Usize → Slice Std.U8 → Std.Usize →
+    Result ((Option Std.Usize) × (Slice Std.U8))
+
+/-- [up_wire_protobuf_core::varint::VarintError]
+    Source: 'crates/up-wire-protobuf-core/src/varint.rs', lines 22:0-28:1
+    Visibility: public -/
+@[discriminant isize]
+inductive varint.VarintError where
+| Malformed : varint.VarintError
+| OutOfRange : varint.VarintError
+
+/-- Trait declaration: [up_wire_protobuf_core::status::DetailSource]
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 30:0-32:1 -/
+structure status.DetailSource (Self : Type _) (T : Type _) where
+  next_at : Self → Std.Usize → Result (Option (T × Std.Usize))
+
 /-- [up_wire_protobuf_core::status::StatusDetails]
-    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 205:0-211:1
+    Source: 'crates/up-wire-protobuf-core/src/status.rs', lines 269:0-275:1
     Visibility: public -/
 structure status.StatusDetails where
   input : Slice Std.U8
@@ -95,7 +193,7 @@ structure status.StatusDetails where
   remaining : Std.Usize
 
 /-- [up_wire_protobuf_core::tag::WireType]
-    Source: 'crates/up-wire-protobuf-core/src/tag.rs', lines 94:0-107:1
+    Source: 'crates/up-wire-protobuf-core/src/tag.rs', lines 111:0-124:1
     Visibility: public -/
 @[discriminant isize]
 inductive tag.WireType where
@@ -105,13 +203,5 @@ inductive tag.WireType where
 | StartGroup : tag.WireType
 | EndGroup : tag.WireType
 | Fixed32 : tag.WireType
-
-/-- [up_wire_protobuf_core::varint::VarintError]
-    Source: 'crates/up-wire-protobuf-core/src/varint.rs', lines 15:0-20:1
-    Visibility: public -/
-@[discriminant isize]
-inductive varint.VarintError where
-| Malformed : varint.VarintError
-| OutOfRange : varint.VarintError
 
 end UpWireProtobufCore

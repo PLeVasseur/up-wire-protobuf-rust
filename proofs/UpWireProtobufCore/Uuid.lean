@@ -11,14 +11,10 @@ the pinned `Proto.uuid?` with GD-1 skipping; `uuidRes` reads its result as a GD-
 -/
 
 open Aeneas Aeneas.Std Result
-open UPProtocol.Basics
-open UPProtocol.Basics.Proto (little takeWord readVar keyValid)
+open UPProtocol.Basics UPProtocol.Wires
+open UPProtocol.Wires.Protobuf (little takeWord readVar keyValid)
 
 namespace UpWireProtobufCore
-
-set_option linter.unnecessarySimpa false
-set_option linter.style.multiGoal false
-set_option linter.unusedTactic false
 
 /-- Rust bytes as spec bytes, element by element. -/
 abbrev toByte (x : U8) : UInt8 := UInt8.ofNat x.val
@@ -93,19 +89,19 @@ theorem u64_eq_zero_iff (x : U64) : x = 0#u64 ↔ x.val = 0 := by
   · intro h; subst h; rfl
   · intro h; apply UScalar.eq_of_val_eq; simpa using h
 
-/-- `Proto.word` of a nonzero word is the 9-byte field. -/
+/-- `Protobuf.word` of a nonzero word is the 9-byte field. -/
 theorem word_nonzero (tag : UInt8) (w : Fin (2 ^ 64)) (h : w.val ≠ 0) :
-    Proto.word tag w = tag :: little 8 w.val := by simp [Proto.word, h]
+    Protobuf.word tag w = tag :: little 8 w.val := by simp [Protobuf.word, h]
 
-theorem word_zero (tag : UInt8) (w : Fin (2 ^ 64)) (h : w.val = 0) : Proto.word tag w = [] := by
-  simp [Proto.word, h]
+theorem word_zero (tag : UInt8) (w : Fin (2 ^ 64)) (h : w.val = 0) : Protobuf.word tag w = [] := by
+  simp [Protobuf.word, h]
 
-/-- `uuid_message` holds `Proto.uuid`: 0, 9 or 18 bytes, then a zero tail. -/
+/-- `uuid_message` holds `Protobuf.uuid`: 0, 9 or 18 bytes, then a zero tail. -/
 theorem uuid_message_spec (id : up_core.uuid.UUID) :
     uuid.uuid_message id ⦃ r =>
-      (r.1.val.take r.2.val).map toByte = Proto.uuid (absUuid id) ∧
+      (r.1.val.take r.2.val).map toByte = Protobuf.uuid (absUuid id) ∧
       (∀ x ∈ r.1.val.drop r.2.val, x.val = 0) ∧
-      (r.2.val = 0 ∨ r.2.val = 9 ∨ r.2.val = 18) ∧ r.2.val = (Proto.uuid (absUuid id)).length ⦄ := by
+      (r.2.val = 0 ∨ r.2.val = 9 ∨ r.2.val = 18) ∧ r.2.val = (Protobuf.uuid (absUuid id)).length ⦄ := by
   unfold uuid.uuid_message
   obtain ⟨mw, hmw, hm1, hm2⟩ := ok_of_spec (msb_spec id)
   obtain ⟨lw, hlw, hl1, hl2⟩ := ok_of_spec (lsb_spec id)
@@ -118,7 +114,7 @@ theorem uuid_message_spec (id : up_core.uuid.UUID) :
   obtain ⟨b0, b1, b2, b3, b4, b5, b6, b7, b8, hb⟩ := list9 l.val (by simp)
   rw [ha] at hmv; rw [hb] at hlv
   have hlit := little_length 8
-  simp only [Proto.uuid]
+  simp only [Protobuf.uuid]
   by_cases hz : mw = 0#u64
   · have hz' : (absUuid id).msb.val = 0 := by rw [← hm2, (u64_eq_zero_iff mw).mp hz]
     rw [word_zero _ _ hz']
@@ -186,6 +182,7 @@ def uuidRes : core.result.Result up_core.uuid.UUID message.DecodeError → Optio
   | .Err .Malformed => none
   | .Err .OutOfRange => none
   | .Err .GroupDepthExceeded => some none
+  | .Err .InvalidUuid => none
 
 theorem decode_uuid_loop_unfold (bs : Slice U8) (msb lsb : U64) (off : Usize) :
     uuid.decode_uuid_loop bs msb lsb off =
@@ -212,7 +209,7 @@ theorem decode_uuid_loop_spec (bs : Slice U8) :
       bs.length - off.val = t → off.val ≤ bs.length → bs.length - off.val ≤ F →
       uuid.decode_uuid_loop bs msb lsb off ⦃ r =>
         uuidRes r = GD1.readWords F (wordsUuid msb lsb) ((absBytes bs).drop off.val) ∧
-        r ≠ .Err .OutOfRange ⦄ := by
+        r ≠ .Err .OutOfRange ∧ r ≠ .Err .InvalidUuid ⦄ := by
   intro t
   induction t using Nat.strong_induction_on with
   | _ t ih =>
@@ -229,7 +226,7 @@ theorem decode_uuid_loop_spec (bs : Slice U8) :
     obtain ⟨u, hu, hm, hl⟩ := ok_of_spec (from_words_spec msb lsb)
     rw [hu]
     simp only [bind_ok, WP.spec_ok, uuidRes]
-    cases F <;> refine ⟨?_, by simp⟩ <;> simp only [GD1.readWords] <;>
+    cases F <;> refine ⟨?_, by simp, by simp⟩ <;> simp only [GD1.readWords] <;>
       (congr 2; exact uuid_eq_of _ _ (by simp [wordsUuid, hm]) (by simp [wordsUuid, hl]))
   · simp only [he, decide_false, Bool.false_eq_true, ↓reduceIte]
     obtain ⟨x, xs, hxs⟩ : ∃ x xs, L.drop off.val = x :: xs := by
@@ -268,7 +265,7 @@ theorem decode_uuid_loop_spec (bs : Slice U8) :
       have hcont : ∀ (m l : U64) (o : Usize), off.val < o.val → o.val ≤ bs.length →
           uuid.decode_uuid_loop bs m l o ⦃ r =>
             uuidRes r = GD1.readWords F' (wordsUuid m l) (L.drop o.val) ∧
-            r ≠ .Err .OutOfRange ⦄ :=
+            r ≠ .Err .OutOfRange ∧ r ≠ .Err .InvalidUuid ⦄ :=
         fun m l o h1 h2 => ih (bs.length - o.val) (by omega) m l o F' rfl h2 (by omega)
       have h8w : ∀ w : U64, start.val + 8 ≤ bs.length →
           (core.num.Usize.wrapping_add start 8#usize).val = start.val + 8 := fun w h =>
@@ -284,7 +281,7 @@ theorem decode_uuid_loop_spec (bs : Slice U8) :
         cases o2 with
         | none =>
           simp only [bind_ok, WP.spec_ok, uuidRes]
-          refine ⟨?_, by simp⟩
+          refine ⟨?_, by simp, by simp⟩
           split
           · rename_i hk; rw [ite_eq_left hk] at hm2; rw [← hm2]; rfl
           · rfl
@@ -316,7 +313,7 @@ theorem decode_uuid_loop_spec (bs : Slice U8) :
           cases o2 with
           | none =>
             simp only [bind_ok, WP.spec_ok, uuidRes]
-            refine ⟨?_, by simp⟩
+            refine ⟨?_, by simp, by simp⟩
             split
             · rename_i hk; rw [ite_eq_left hk] at hm2; rw [← hm2]; rfl
             · rfl
@@ -339,7 +336,7 @@ theorem decode_uuid_loop_spec (bs : Slice U8) :
         · have h2v : kt.field_num.val ≠ 2 := fun h => h2 (UScalar.eq_of_val_eq (by simp [h]))
           simp only [h2v, ↓reduceIte]
           simp only [h2, ↓reduceIte]
-          obtain ⟨r2, hr2, hs2, hne2, hb2⟩ :=
+          obtain ⟨r2, hr2, hs2, hne2, hniu2, hb2⟩ :=
             ok_of_spec (skip_unknown_spec kt.field_num kt.kind bs start hsl)
           rw [hr2, ← hs2]
           simp only [bind_ok]
@@ -353,9 +350,11 @@ theorem decode_uuid_loop_spec (bs : Slice U8) :
             | Malformed => simp [uuidRes, offScan, errScan]
             | OutOfRange => exact absurd rfl hne2
             | GroupDepthExceeded => simp [uuidRes, offScan, errScan]
-/-- `decode_uuid` is `GD1.uuid?` and never reports `OutOfRange`. -/
+            | InvalidUuid => exact absurd rfl hniu2
+/-- `decode_uuid` is `GD1.uuid?` and never reports `OutOfRange` or `InvalidUuid`. -/
 theorem decode_uuid_spec (bs : Slice U8) :
-    uuid.decode_uuid bs ⦃ r => uuidRes r = GD1.uuid? (absBytes bs) ∧ r ≠ .Err .OutOfRange ⦄ := by
+    uuid.decode_uuid bs ⦃ r => uuidRes r = GD1.uuid? (absBytes bs) ∧
+      r ≠ .Err .OutOfRange ∧ r ≠ .Err .InvalidUuid ⦄ := by
   unfold uuid.decode_uuid GD1.uuid?
   have h := decode_uuid_loop_spec bs bs.length 0#u64 0#u64 0#usize bs.length
     (by simp) (by simp) (by simp)
@@ -363,12 +362,53 @@ theorem decode_uuid_spec (bs : Slice U8) :
   rw [hw] at h
   simpa using h
 
-/-- The GD-1 outcome of `decode_uuid` anchored to the frozen `Proto.uuid?`: a decoded `UUID` is
+/-- `decode_uprotocol_uuid` enforces `UUID.isV7` (RFC 9562 UUIDv7) on top of `decode_uuid`. -/
+theorem decode_uprotocol_uuid_spec (bs : Slice U8) :
+    uuid.decode_uprotocol_uuid bs ⦃ r =>
+      (∀ u, r = .Ok u → Protobuf.uuid? (absBytes bs) = some (absUuid u) ∧ (absUuid u).isV7 = true) ∧
+      (r = .Err .InvalidUuid →
+        ∃ u, Protobuf.uuid? (absBytes bs) = some u ∧ u.isV7 = false) ∧
+      (r = .Err .Malformed → Protobuf.uuid? (absBytes bs) = none) ∧
+      (r = .Err .GroupDepthExceeded → GD1.uuid? (absBytes bs) = some none) ∧
+      r ≠ .Err .OutOfRange ⦄ := by
+  unfold uuid.decode_uprotocol_uuid
+  step with decode_uuid_spec as ⟨r0, hr0, hne, hniu⟩
+  have hfrz := GD1.readWords_sound (absBytes bs).length ⟨0, 0⟩ (absBytes bs)
+  cases r0 with
+  | Ok id =>
+    have hgd : GD1.uuid? (absBytes bs) = some (some (absUuid id)) := by
+      rw [← hr0]; rfl
+    have hproto : Protobuf.uuid? (absBytes bs) = some (absUuid id) :=
+      hfrz.1 (absUuid id) hgd
+    step with uuid_is_uprotocol_spec as ⟨b, hb⟩
+    split
+    · rename_i hbt
+      have hv7 : (absUuid id).isV7 = true := by rw [← hb]; exact hbt
+      simp [hproto, hv7]
+    · rename_i hbf
+      have hv7 : (absUuid id).isV7 = false := by
+        cases h : (absUuid id).isV7 <;> simp_all
+      simp only [WP.spec_ok]
+      refine ⟨by simp, fun _ => ⟨absUuid id, hproto, hv7⟩, by simp, by simp, by simp⟩
+  | Err e =>
+    cases e with
+    | Malformed =>
+      have hnone : Protobuf.uuid? (absBytes bs) = none := by
+        unfold GD1.uuid? at hr0
+        exact hfrz.2 (by rw [← hr0]; rfl)
+      simp [hnone]
+    | OutOfRange => exact absurd rfl hne
+    | GroupDepthExceeded =>
+      have hgd : GD1.uuid? (absBytes bs) = some none := by rw [← hr0]; rfl
+      simp [hgd]
+    | InvalidUuid => exact absurd rfl hniu
+
+/-- The GD-1 outcome of `decode_uuid` anchored to the frozen `Protobuf.uuid?`: a decoded `UUID` is
 the frozen value and a malformed refusal is a frozen refusal. -/
 theorem uuidRes_frozen (L : List UInt8) (r : core.result.Result up_core.uuid.UUID message.DecodeError)
     (h : uuidRes r = GD1.uuid? L) :
-    (∀ u, r = .Ok u → Proto.uuid? L = some (absUuid u)) ∧
-    (r = .Err .Malformed → Proto.uuid? L = none) := by
+    (∀ u, r = .Ok u → Protobuf.uuid? L = some (absUuid u)) ∧
+    (r = .Err .Malformed → Protobuf.uuid? L = none) := by
   have hs := GD1.readWords_sound L.length ⟨0, 0⟩ L
   refine ⟨fun u hu => ?_, fun hm => ?_⟩
   · subst hu; exact hs.1 _ (by unfold GD1.uuid? at h; rw [← h]; rfl)

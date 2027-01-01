@@ -17,8 +17,6 @@ open UPProtocol.Basics
 
 namespace UpWireProtobufCore
 
-set_option linter.unnecessarySimpa false
-
 theorem list8 {α : Type} (l : List α) (h : l.length = 8) :
     ∃ x0 x1 x2 x3 x4 x5 x6 x7, l = [x0, x1, x2, x3, x4, x5, x6, x7] := by
   rcases l with _ | ⟨x0, _ | ⟨x1, _ | ⟨x2, _ | ⟨x3, _ | ⟨x4, _ | ⟨x5, _ | ⟨x6, _ | ⟨x7, _ | ⟨x8, l⟩⟩⟩⟩⟩⟩⟩⟩⟩ <;>
@@ -117,5 +115,130 @@ theorem from_words_spec (m l : U64) :
   have hm' := msb_spec u; have hl' := lsb_spec u
   rw [hm, WP.spec_ok] at hm'; rw [hl, WP.spec_ok] at hl'
   simp only [h, WP.spec_ok, ← hm'.2, ← hl'.2, and_self]
+
+/-- `UUID::version` matches `UPProtocol.Basics.UUID.version`. -/
+theorem uuid_version_spec (u : up_core.uuid.UUID) :
+    up_core.uuid.UUID.impl.version u ⦃ r => r.val = (absUuid u).version ⦄ := by
+  unfold up_core.uuid.UUID.impl.version
+  step with msb_spec as ⟨m, _, hm⟩
+  step as ⟨s, hs, _⟩
+  simp only [lift, bind_ok, WP.spec_ok]
+  have hs' : s.val = m.val / 4096 := by rw [hs, Nat.shiftRight_eq_div_pow]
+  have hand : (s &&& 15#u64).val = s.val % 16 := by
+    rw [UScalar.val_and, show (15#u64).val = 2 ^ 4 - 1 by rfl, Nat.and_two_pow_sub_one_eq_mod]
+  rw [UScalar.cast_val_eq, UScalarTy.U8_numBits_eq, hand, hs', hm]
+  have hmod : (absUuid u).msb.val / 4096 % 16 < 2 ^ 8 := by omega
+  rw [Nat.mod_eq_of_lt hmod]
+  rfl
+
+/-- `UUID::variant` matches `UPProtocol.Basics.UUID.variant`. -/
+theorem uuid_variant_spec (u : up_core.uuid.UUID) :
+    up_core.uuid.UUID.impl.variant u ⦃ r => r.val = (absUuid u).variant ⦄ := by
+  unfold up_core.uuid.UUID.impl.variant
+  step with lsb_spec as ⟨l, _, hl⟩
+  step as ⟨s, hs, _⟩
+  have hs' : s.val = l.val / 2 ^ 62 := by rw [hs, Nat.shiftRight_eq_div_pow]
+  have hlt : l.val < 2 ^ 64 := by have := l.hBounds; simpa [u64_size] using this
+  rw [UScalar.cast_val_eq, UScalarTy.U8_numBits_eq, hs', hl]
+  rw [Nat.mod_eq_of_lt (by omega : (absUuid u).lsb.val / 2 ^ 62 < 2 ^ 8)]
+  rfl
+
+/-- `UUID::is_uprotocol` matches `UPProtocol.Basics.UUID.isV7`. -/
+theorem uuid_is_uprotocol_spec (u : up_core.uuid.UUID) :
+    up_core.uuid.UUID.impl.is_uprotocol u ⦃ b => b = (absUuid u).isV7 ⦄ := by
+  unfold up_core.uuid.UUID.impl.is_uprotocol UUID.isV7
+  step with uuid_version_spec as ⟨v, hv⟩
+  split
+  · rename_i hv7
+    have hv' : (absUuid u).version = 7 := by rw [← hv, hv7]; rfl
+    step with uuid_variant_spec as ⟨va, hva⟩
+    simp only [hv', beq_self_eq_true, Bool.true_and]
+    by_cases h2 : va = 2#u8
+    · have h2' : (absUuid u).variant = 2 := by rw [← hva, h2]; rfl
+      simp [h2, h2']
+    · have h2' : (absUuid u).variant ≠ 2 := by
+        intro heq; exact h2 (UScalar.eq_of_val_eq (by rw [hva, heq]; rfl))
+      simp [h2, h2']
+  · rename_i hv7
+    have hv' : (absUuid u).version ≠ 7 := by
+      intro heq; exact hv7 (UScalar.eq_of_val_eq (by rw [hv, heq]; rfl))
+    simp [hv']
+
+/-- Numeric discriminant of a canonical `UCode`. -/
+def ucodeNum : up_core.status.UCode → Int
+  | .Ok => 0
+  | .Cancelled => 1
+  | .Unknown => 2
+  | .InvalidArgument => 3
+  | .DeadlineExceeded => 4
+  | .NotFound => 5
+  | .AlreadyExists => 6
+  | .PermissionDenied => 7
+  | .ResourceExhausted => 8
+  | .FailedPrecondition => 9
+  | .Aborted => 10
+  | .OutOfRange => 11
+  | .Unimplemented => 12
+  | .Internal => 13
+  | .Unavailable => 14
+  | .DataLoss => 15
+  | .Unauthenticated => 16
+
+theorem ucode_to_i32_spec (c : up_core.status.UCode) :
+    up_core.status.UCode.impl.to_i32 c ⦃ r => r.val = ucodeNum c ⦄ := by
+  cases c <;> simp [up_core.status.UCode.impl.to_i32, ucodeNum]
+
+theorem ustatuscode_from_code_spec (c : up_core.status.UCode) :
+    up_core.status.UStatusCode.impl.from_code c ⦃ r => r.raw.val = ucodeNum c ⦄ := by
+  unfold up_core.status.UStatusCode.impl.from_code
+  step with ucode_to_i32_spec as ⟨i, hi⟩
+  simp [hi]
+
+theorem ustatuscode_ok_spec :
+    up_core.status.UStatusCode.impl.OK ⦃ c => c.raw = 0#i32 ∧ absCode c = 0 ⦄ := by
+  unfold up_core.status.UStatusCode.impl.OK up_core.status.UStatusCode.impl.from_code
+    up_core.status.UCode.impl.to_i32
+  simp [absCode]
+
+theorem ustatuscode_invalid_argument_spec :
+    up_core.status.UStatusCode.impl.INVALID_ARGUMENT ⦃ c => c.raw = 3#i32 ∧ absCode c = 3 ⦄ := by
+  unfold up_core.status.UStatusCode.impl.INVALID_ARGUMENT up_core.status.UStatusCode.impl.from_code
+    up_core.status.UCode.impl.to_i32
+  simp [absCode]
+
+theorem ustatuscode_resource_exhausted_spec :
+    up_core.status.UStatusCode.impl.RESOURCE_EXHAUSTED ⦃ c => c.raw = 8#i32 ∧ absCode c = 8 ⦄ := by
+  unfold up_core.status.UStatusCode.impl.RESOURCE_EXHAUSTED up_core.status.UStatusCode.impl.from_code
+    up_core.status.UCode.impl.to_i32
+  simp [absCode]
+
+theorem ustatuscode_out_of_range_spec :
+    up_core.status.UStatusCode.impl.OUT_OF_RANGE ⦃ c => c.raw = 11#i32 ∧ absCode c = 11 ⦄ := by
+  unfold up_core.status.UStatusCode.impl.OUT_OF_RANGE up_core.status.UStatusCode.impl.from_code
+    up_core.status.UCode.impl.to_i32
+  simp [absCode]
+
+theorem ustatuscode_eq_spec (a b : up_core.status.UStatusCode) :
+    up_core.status.UStatusCode.Insts.CoreCmpPartialEqUStatusCode.eq a b ⦃ r =>
+      r = decide (a.raw = b.raw) ⦄ := by
+  simp [up_core.status.UStatusCode.Insts.CoreCmpPartialEqUStatusCode.eq]
+
+theorem ustatus_with_details_spec (c : up_core.status.UStatusCode) (m : Option Str)
+    (d : Slice (Slice U8)) :
+    up_core.status.UStatus.impl.with_details c m d ⦃ s =>
+      s.status_code = c ∧ s.developer_message = m ∧ s.detail_payloads = d ⦄ := by
+  simp [up_core.status.UStatus.impl.with_details]
+
+theorem ustatus_code_spec (s : up_core.status.UStatus) :
+    up_core.status.UStatus.impl.code s ⦃ c => c = s.status_code ⦄ := by
+  simp [up_core.status.UStatus.impl.code]
+
+theorem ustatus_message_spec (s : up_core.status.UStatus) :
+    up_core.status.UStatus.impl.message s ⦃ m => m = s.developer_message ⦄ := by
+  simp [up_core.status.UStatus.impl.message]
+
+theorem ustatus_details_spec (s : up_core.status.UStatus) :
+    up_core.status.UStatus.impl.details s ⦃ d => d = s.detail_payloads ⦄ := by
+  simp [up_core.status.UStatus.impl.details]
 
 end UpWireProtobufCore

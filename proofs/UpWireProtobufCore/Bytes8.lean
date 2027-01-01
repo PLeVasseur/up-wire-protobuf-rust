@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: Apache-2.0
 import UpWireProtobufCore.Common
-import UPProtocol.Spec.Basics.Proto
+import UPProtocol.Spec.Wires.Protobuf
 
 /-!
 # Little- and big-endian 64-bit words
@@ -11,11 +11,9 @@ the big-endian round trip used by `up_core::uuid::UUID::{from_words, msb, lsb}` 
 -/
 
 open Aeneas Aeneas.Std Result
-open UPProtocol.Basics.Proto (little takeWord)
+open UPProtocol.Wires.Protobuf (little takeWord)
 
 namespace UpWireProtobufCore
-
-set_option linter.unnecessarySimpa false
 
 /-- The low-order-first bytes of a bit vector of width `8 * k` are `little k` of its value. -/
 theorem toLEBytes_little : ∀ (k w : Nat) (b : BitVec w), w = 8 * k →
@@ -92,5 +90,85 @@ theorem u64_to_le_bytes_little (v : U64) :
   have h := toLEBytes_little 8 64 v.bv rfl
   simp only [core.num.U64.to_le_bytes, Array.from_val, List.map_map]
   exact h
+
+/-- `to_le_bytes` of a `u32` as spec bytes is `little 4` of its value. -/
+theorem u32_to_le_bytes_little (v : U32) :
+    (core.num.U32.to_le_bytes v).val.map (fun x => UInt8.ofNat x.val) = little 4 v.val := by
+  have h := toLEBytes_little 4 32 v.bv rfl
+  simp only [core.num.U32.to_le_bytes, Array.from_val, List.map_map]
+  exact h
+
+/-- `to_le_bytes` of an `i32` as spec bytes is `little 4` of its unsigned two's-complement bit vector. -/
+theorem i32_to_le_bytes_little (v : I32) :
+    (core.num.I32.to_le_bytes v).val.map (fun x => UInt8.ofNat x.val) = little 4 v.bv.toNat := by
+  have h := toLEBytes_little 4 32 v.bv rfl
+  simp only [core.num.I32.to_le_bytes, Array.from_val, List.map_map]
+  exact h
+
+theorem fromLEBytes_toNat : ∀ (l : List (BitVec 8)),
+    (BitVec.fromLEBytes l).toNat = l.foldr (fun b n => b.toNat + 256 * n) 0
+  | [] => rfl
+  | b :: l => by
+    unfold BitVec.fromLEBytes
+    have ih := fromLEBytes_toNat l
+    have hb : b.toNat < 2 ^ 8 := b.isLt
+    have hl : (BitVec.fromLEBytes l).toNat < 2 ^ (8 * l.length) := (BitVec.fromLEBytes l).isLt
+    simp only [BitVec.toNat_or, BitVec.toNat_shiftLeft, BitVec.toNat_setWidth,
+      List.length_cons, Nat.mul_add, Nat.shiftLeft_eq, List.foldr_cons]
+    have hpow : 2 ^ (8 * l.length + 8) = 256 * 2 ^ (8 * l.length) := by rw [Nat.pow_add]; ring
+    have h1 : b.toNat < 2 ^ (8 * l.length + 8) := by
+      have : 1 ≤ 2 ^ (8 * l.length) := Nat.one_le_two_pow; omega
+    have h2 : (BitVec.fromLEBytes l).toNat < 2 ^ (8 * l.length + 8) := by omega
+    have h3 : (BitVec.fromLEBytes l).toNat * 2 ^ 8 < 2 ^ (8 * l.length + 8) := by omega
+    rw [Nat.mod_eq_of_lt h1, Nat.mod_eq_of_lt h2, Nat.mod_eq_of_lt h3,
+      Nat.lor_comm, Nat.mul_comm _ (2 ^ 8), ← Nat.two_pow_add_eq_or_of_lt (i := 8) hb, ih]
+    ring
+
+theorem fromLEBytes_4 (b0 b1 b2 b3 : U8) :
+    (BitVec.fromLEBytes [b0.bv, b1.bv, b2.bv, b3.bv]).toNat =
+      b0.val + 256 * (b1.val + 256 * (b2.val + 256 * b3.val)) := by
+  rw [fromLEBytes_toNat]
+  simp only [List.foldr_cons, List.foldr_nil, Nat.mul_zero, Nat.add_zero]
+  rfl
+
+theorem fromLEBytes_8 (b0 b1 b2 b3 b4 b5 b6 b7 : U8) :
+    (BitVec.fromLEBytes [b0.bv, b1.bv, b2.bv, b3.bv, b4.bv, b5.bv, b6.bv, b7.bv]).toNat =
+      b0.val + 256 * (b1.val + 256 * (b2.val + 256 * (b3.val +
+        256 * (b4.val + 256 * (b5.val + 256 * (b6.val + 256 * b7.val)))))) := by
+  rw [fromLEBytes_toNat]
+  simp only [List.foldr_cons, List.foldr_nil, Nat.mul_zero, Nat.add_zero]
+  rfl
+
+theorem u32_from_le_bytes_val (b0 b1 b2 b3 : U8) (h : [b0, b1, b2, b3].length = (4#usize).val) :
+    (core.num.U32.from_le_bytes (Array.make 4#usize [b0, b1, b2, b3] h)).val =
+      b0.val + 256 * (b1.val + 256 * (b2.val + 256 * b3.val)) := by
+  simp only [core.num.U32.from_le_bytes, UScalar.val, BitVec.toNat_cast]
+  have hmap : (Array.make 4#usize [b0, b1, b2, b3] h).val.map U8.bv = [b0.bv, b1.bv, b2.bv, b3.bv] := rfl
+  rw [hmap]
+  exact fromLEBytes_4 b0 b1 b2 b3
+
+theorem u64_from_le_bytes_val (b0 b1 b2 b3 b4 b5 b6 b7 : U8)
+    (h : [b0, b1, b2, b3, b4, b5, b6, b7].length = (8#usize).val) :
+    (core.num.U64.from_le_bytes (Array.make 8#usize [b0, b1, b2, b3, b4, b5, b6, b7] h)).val =
+      b0.val + 256 * (b1.val + 256 * (b2.val + 256 * (b3.val +
+        256 * (b4.val + 256 * (b5.val + 256 * (b6.val + 256 * b7.val)))))) := by
+  simp only [core.num.U64.from_le_bytes, UScalar.val, BitVec.toNat_cast]
+  have hmap : (Array.make 8#usize [b0, b1, b2, b3, b4, b5, b6, b7] h).val.map U8.bv =
+      [b0.bv, b1.bv, b2.bv, b3.bv, b4.bv, b5.bv, b6.bv, b7.bv] := rfl
+  rw [hmap]
+  exact fromLEBytes_8 b0 b1 b2 b3 b4 b5 b6 b7
+
+theorem i32_from_le_bytes_bv_toNat (b0 b1 b2 b3 : U8)
+    (h : [b0, b1, b2, b3].length = (4#usize).val) :
+    (core.num.I32.from_le_bytes (Array.make 4#usize [b0, b1, b2, b3] h)).bv.toNat =
+      b0.val + 256 * (b1.val + 256 * (b2.val + 256 * b3.val)) := by
+  have hcast : (core.num.I32.from_le_bytes (Array.make 4#usize [b0, b1, b2, b3] h)).bv.toNat =
+      (BitVec.fromLEBytes ((Array.make 4#usize [b0, b1, b2, b3] h).val.map U8.bv)).toNat := by
+    unfold core.num.I32.from_le_bytes
+    exact BitVec.toNat_cast (by simp) _
+  rw [hcast]
+  have hmap : (Array.make 4#usize [b0, b1, b2, b3] h).val.map U8.bv = [b0.bv, b1.bv, b2.bv, b3.bv] := rfl
+  rw [hmap]
+  exact fromLEBytes_4 b0 b1 b2 b3
 
 end UpWireProtobufCore

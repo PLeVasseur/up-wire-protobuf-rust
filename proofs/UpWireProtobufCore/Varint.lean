@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: Apache-2.0
-import UpWireProtobufCore.Common
-import UPProtocol.Spec.Basics.Proto
+import UpWireProtobufCore.Bytes8
+import UPProtocol.Spec.Wires.Protobuf
 
 /-!
 # Varints: `read_bounded_varint` refines `Proto.readVar k` (`k ≤ 10`), `read_varint` refines
@@ -11,12 +11,9 @@ Both loops are proved by induction over the Aeneas `loop` fixpoint.
 -/
 
 open Aeneas Aeneas.Std Result
-open UPProtocol.Basics.Proto (readVar readU64 varint)
+open UPProtocol.Wires.Protobuf (readVar readU64 varint)
 
 namespace UpWireProtobufCore
-set_option linter.unusedTactic false
-set_option linter.unnecessarySimpa false
-set_option linter.style.multiGoal false
 
 theorem readVar_nil (n : Nat) : readVar n [] = none := by cases n <;> rfl
 
@@ -392,7 +389,69 @@ theorem store_field_spec {N : Usize} (buf : Array U32 N) (i : Usize) (b : U32) :
     rw [Array.from_slice_val _ _ (by simp [Slice.set_opt, Array.to_slice])]
     simp [Slice.set_opt, Array.to_slice, set_opt_some]
 
-theorem or128 : ∀ y < 256, y ||| 128 = 128 + y % 128 := by decide +kernel
+theorem or128 : ∀ y < 256, y ||| 128 = 128 + y % 128 := by
+  intro y hy
+  have hlt : y % 128 < 2 ^ 7 := Nat.mod_lt y (by decide)
+  have hpow := Nat.two_pow_add_eq_or_of_lt (i := 7) (a := 1) (b := y % 128) hlt
+  have h128 : 128 + y % 128 = 128 ||| y % 128 := by simpa using hpow
+  by_cases h : y < 128
+  · rw [Nat.mod_eq_of_lt h, Nat.lor_comm]
+    rw [Nat.mod_eq_of_lt h] at h128
+    exact h128.symm
+  · have hy_eq : y = 128 + y % 128 := by omega
+    rw [hy_eq, h128, Nat.lor_assoc, Nat.lor_comm (y % 128) 128, ← Nat.lor_assoc,
+      show 128 ||| 128 = 128 by decide, ← h128]
+    omega
+
+/-- Low byte of a `u64` via `to_le_bytes`. -/
+@[step]
+theorem low_u8_spec (v : U64) : varint.low_u8 v ⦃ r => r.val = v.val % 256 ⦄ := by
+  unfold varint.low_u8
+  have hlit := u64_to_le_bytes_little v
+  have hlen : (core.num.U64.to_le_bytes v).val.length = 8 := by simp
+  rcases hbytes : (core.num.U64.to_le_bytes v).val with
+    _ | ⟨b0, _ | ⟨b1, _ | ⟨b2, _ | ⟨b3, _ | ⟨b4, _ | ⟨b5, _ | ⟨b6, _ | ⟨b7, _ | ⟨b8, rest⟩⟩⟩⟩⟩⟩⟩⟩⟩ <;>
+    simp [hbytes] at hlen
+  rw [hbytes] at hlit
+  simp only [List.map_cons, UPProtocol.Wires.Protobuf.little, List.cons.injEq] at hlit
+  have hb0 : b0.val = v.val % 256 := by
+    have hb := b0.hBounds
+    have ht := congrArg UInt8.toNat hlit.1
+    simp only [UInt8.toNat_ofNat'] at ht
+    rw [Nat.mod_eq_of_lt (by simpa [u8_size] using hb)] at ht
+    simpa using ht
+  simp only [lift, bind_ok, Array.index_usize, Array.getElem?_Usize_eq, hbytes,
+    show (0#usize).val = 0 from rfl, List.getElem?_cons_zero, WP.spec_ok, hb0]
+
+/-- Low 32 bits of a `u64` via `to_le_bytes` and `u32::from_le_bytes`. -/
+@[step]
+theorem low_u32_spec (v : U64) : varint.low_u32 v ⦃ r => r.val = v.val % 2 ^ 32 ⦄ := by
+  unfold varint.low_u32
+  have hlit := u64_to_le_bytes_little v
+  have hlen : (core.num.U64.to_le_bytes v).val.length = 8 := by simp
+  rcases hbytes : (core.num.U64.to_le_bytes v).val with
+    _ | ⟨b0, _ | ⟨b1, _ | ⟨b2, _ | ⟨b3, _ | ⟨b4, _ | ⟨b5, _ | ⟨b6, _ | ⟨b7, _ | ⟨b8, rest⟩⟩⟩⟩⟩⟩⟩⟩⟩ <;>
+    simp [hbytes] at hlen
+  rw [hbytes] at hlit
+  simp only [List.map_cons, UPProtocol.Wires.Protobuf.little, List.cons.injEq] at hlit
+  obtain ⟨e0, e1, e2, e3, _⟩ := hlit
+  have hbv : ∀ (b : U8) (n : Nat), UInt8.ofNat b.val = UInt8.ofNat n → b.val = n % 256 := by
+    intro b n h
+    have hb := b.hBounds
+    have ht := congrArg UInt8.toNat h
+    simp only [UInt8.toNat_ofNat'] at ht
+    rw [Nat.mod_eq_of_lt (by simpa [u8_size] using hb)] at ht
+    simpa using ht
+  have hb0 := hbv b0 v.val e0
+  have hb1 := hbv b1 (v.val / 256) e1
+  have hb2 := hbv b2 (v.val / 256 / 256) e2
+  have hb3 := hbv b3 (v.val / 256 / 256 / 256) e3
+  simp only [lift, bind_ok, Array.index_usize, Array.getElem?_Usize_eq, hbytes,
+    show (0#usize).val = 0 from rfl, show (1#usize).val = 1 from rfl,
+    show (2#usize).val = 2 from rfl, show (3#usize).val = 3 from rfl,
+    List.getElem?_cons_zero, List.getElem?_cons_succ, WP.spec_ok]
+  rw [u32_from_le_bytes_val, hb0, hb1, hb2, hb3]
+  omega
 
 theorem set_mid {α} (P R : List α) (z x : α) : (P ++ z :: R).set P.length x = P ++ x :: R := by
   rw [List.set_append_right _ _ (by omega)]; simp
@@ -437,13 +496,14 @@ theorem write_varint_loop_spec (v : U64) (z : U8) :
     have hl1 : (core.num.Usize.wrapping_add len 1#usize).val = len.val + 1 :=
       usize_wadd_small _ _ (by simp; omega)
     rw [hz, varint_succ] at henc
+    step with low_u8_spec as ⟨low, hlow⟩
     split
     · rename_i hr
       have hrv : rest.val < 128 := by scalar_tac
       simp only [lift, bind_ok]
       step as ⟨o1, ho1⟩
       simp only [hl1]
-      refine ⟨P ++ [UScalar.cast .U8 rest], ?_, ?_, ?_⟩
+      refine ⟨P ++ [low], ?_, ?_, ?_⟩
       · rw [ho1, hout, hrep, ← hP, set_mid, show 10 - (P.length + 1) = 9 - P.length by omega]
         simp only [List.append_assoc, List.singleton_append]
       · simp [hP]
@@ -452,18 +512,18 @@ theorem write_varint_loop_spec (v : U64) (z : U8) :
         simp only [List.map_cons, List.map_nil, List.append_cancel_left_eq, List.cons.injEq,
           and_true]
         apply UInt8.toNat_inj.mp
-        simp [UScalar.cast_val_eq]
+        simp [hlow]
     · rename_i hr
       have hrv : ¬ rest.val < 128 := by scalar_tac
       simp only [lift, bind_ok]
       step as ⟨o1, ho1⟩
       step as ⟨r1, hr1, _⟩
-      have hb : (UScalar.cast .U8 rest ||| 128#u8).val = 128 + rest.val % 128 := by
-        rw [UScalar.val_or, UScalar.cast_val_eq, UScalarTy.U8_numBits_eq]
-        have h := or128 (rest.val % 2 ^ 8) (Nat.mod_lt _ (by norm_num))
-        rw [show (128#u8).val = 128 by rfl, h, Nat.mod_mod_of_dvd _ (by norm_num)]
+      have hb : (low ||| 128#u8).val = 128 + rest.val % 128 := by
+        rw [UScalar.val_or, hlow]
+        have h := or128 (rest.val % 256) (Nat.mod_lt _ (by decide))
+        rw [show (128#u8).val = 128 by rfl, h, Nat.mod_mod_of_dvd _ (by decide)]
       have := ih (10 - (core.num.Usize.wrapping_add len 1#usize).val) (by omega) o1 r1
-        (core.num.Usize.wrapping_add len 1#usize) (P ++ [UScalar.cast .U8 rest ||| 128#u8]) rfl
+        (core.num.Usize.wrapping_add len 1#usize) (P ++ [low ||| 128#u8]) rfl
         (by omega)
         (by rw [ho1, hout, hrep, ← hP, set_mid, hl1, hP, show 10 - (len.val + 1) = 9 - len.val by omega]
             simp only [List.append_assoc, List.singleton_append])
@@ -511,7 +571,46 @@ theorem write_varint_spec (v : U64) :
 
 /-- At the ten-byte boundary, a count of eleven would saturate take/drop. -/
 theorem ten_byte_count : (varint 10 (2 ^ 63)).length = 10 ∧
-    11 ≠ (varint 10 (2 ^ 63)).length := by decide +kernel
+    11 ≠ (varint 10 (2 ^ 63)).length := by
+  have h : (varint 10 (2 ^ 63)).length = 10 := by decide
+  exact ⟨h, by omega⟩
+
+/-- `read_canonical_varint` accepts exactly the minimal-length encodings accepted by `readU64`. -/
+theorem read_canonical_varint_spec (bs : Slice U8) :
+    varint.read_canonical_varint bs ⦃ o =>
+      o.map (fun p => (p.1.val, (absBytes bs).drop p.2.val)) =
+        (readU64 (absBytes bs)).filter (fun q =>
+          (absBytes bs).length - q.2.length = (varint 10 q.1).length) ∧
+      ∀ p ∈ o, 0 < p.2.val ∧ p.2.val ≤ bs.length ∧
+        p.2.val = (varint 10 p.1.val).length ⦄ := by
+  unfold varint.read_canonical_varint
+  step with read_varint_spec as ⟨o, ho, hb⟩
+  cases o with
+  | none =>
+    simp only [Option.map_none] at ho
+    simp [← ho]
+  | some p =>
+    obtain ⟨v, n⟩ := p
+    obtain ⟨hn0, hnl⟩ := hb (v, n) rfl
+    simp only at hn0 hnl
+    simp only [Option.map_some] at ho
+    have hdrop : (absBytes bs).length - ((absBytes bs).drop n.val).length = n.val := by
+      simp only [List.length_drop, absBytes_length]; omega
+    step with write_varint_spec as ⟨arr, minLen, _, _, _, _, hwlen⟩
+    rw [← ho]
+    simp only [Option.filter, hdrop]
+    by_cases hne : (n != minLen) = true
+    · have hneq : n.val ≠ (varint 10 v.val).length := by
+        rw [← hwlen]
+        intro heq
+        have : n = minLen := UScalar.eq_of_val_eq heq
+        simp [this] at hne
+      simp [hne, hneq]
+    · have heq : n.val = (varint 10 v.val).length := by
+        rw [← hwlen]; simpa using hne
+      simp only [hne, Bool.false_eq_true, ↓reduceIte, heq, decide_true, WP.spec_ok, Option.map_some,
+        Option.mem_def, Option.some.injEq, forall_eq', true_and]
+      exact ⟨by omega, by omega, trivial⟩
 
 
 end UpWireProtobufCore

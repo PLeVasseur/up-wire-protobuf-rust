@@ -118,17 +118,20 @@ fn read_word(wire_type: u8, bytes: &[u8], start: usize) -> Option<u64> {
     }
 }
 
-/// Decode a protobuf `UUID` message (`Proto.uuid?` under the GD-1 bound).
+/// Decode a version-independent protobuf `UUID` message
+/// (`UPProtocol.Wires.Protobuf.uuid?` under the GD-1 bound).
 ///
 /// All of `bytes` is one message. The fields may come in any order, the last
 /// occurrence of each wins, a missing word is zero and well-formed unknown
-/// fields are skipped.
+/// fields are skipped. Use [`decode_uprotocol_uuid`] (or
+/// [`crate::ProtobufUuidCodec`]) to enforce uProtocol RFC 9562 UUIDv7
+/// validation.
 ///
 /// # Errors
 ///
 /// Returns [`DecodeError::GroupDepthExceeded`] at the first skipped unknown
 /// group that would open a 65th nested group, and [`DecodeError::Malformed`]
-/// for every other input that `Proto.uuid?` also rejects.
+/// for every other input that `UPProtocol.Wires.Protobuf.uuid?` also rejects.
 ///
 /// ```
 /// use up_core::UUID;
@@ -172,4 +175,36 @@ pub fn decode_uuid(bytes: &[u8]) -> Result<UUID, DecodeError> {
         }
     }
     Err(DecodeError::Malformed)
+}
+
+/// Decode a protobuf `UUID` message and enforce uProtocol RFC 9562 UUIDv7
+/// validation (`UPProtocol.Wires.Protobuf.uuid?` filtered by `UUID.isV7`).
+///
+/// Rejects [`UUID::NIL`] and any non-version-7 or non-RFC-9562-variant UUID
+/// with [`DecodeError::InvalidUuid`].
+///
+/// # Errors
+///
+/// Returns every wire error of [`decode_uuid`], or [`DecodeError::InvalidUuid`]
+/// when the decoded 128-bit value fails [`UUID::is_uprotocol`].
+///
+/// ```
+/// use up_core::UUID;
+/// use up_wire_protobuf_core::{decode_uprotocol_uuid, encode_uuid, DecodeError, MAX_UUID_LEN};
+///
+/// let id = UUID::from_words(0x0000_0000_0001_7000, 0x8010_1010_1010_1a1a);
+/// let mut out = [0u8; MAX_UUID_LEN];
+/// let len = encode_uuid(&id, &mut out).expect("fits");
+/// assert_eq!(decode_uprotocol_uuid(&out[..len]), Ok(id));
+/// assert_eq!(decode_uprotocol_uuid(&[]), Err(DecodeError::InvalidUuid));
+/// ```
+pub fn decode_uprotocol_uuid(bytes: &[u8]) -> Result<UUID, DecodeError> {
+    let id = match decode_uuid(bytes) {
+        Ok(id) => id,
+        Err(error) => return Err(error),
+    };
+    if !id.is_uprotocol() {
+        return Err(DecodeError::InvalidUuid);
+    }
+    Ok(id)
 }

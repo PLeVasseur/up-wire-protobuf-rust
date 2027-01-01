@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Bounded, allocation-free protobuf codecs for the `up-core` types.
 //!
-//! [`encode_status`] and [`decode_status`] convert [`up_core::UStatus`], and
-//! [`encode_uuid`] and [`decode_uuid`] convert [`up_core::UUID`]:
+//! [`encode_status`] and [`decode_status`] convert [`up_core::UStatus`],
+//! [`encode_uuid`] and [`decode_uuid`] convert [`up_core::UUID`],
+//! [`decode_uprotocol_uuid`] enforces RFC 9562 UUIDv7 validation, and
+//! [`ProtobufUuidCodec`] / [`ProtobufStatusCodec`] implement
+//! [`up_core::WireCodec`] under [`PROTOBUF_WIRE_FORMAT_ID`] (`WireFormatId(2)`).
 //!
 //! ```
 //! use up_core::{UCode, UStatus};
@@ -23,7 +26,10 @@
 //! # Wire primitives
 //!
 //! Readers start at the first byte and report exactly how many bytes they
-//! consumed. They accept non-minimal varints, as the wire language does.
+//! consumed. [`varint::read_varint`] and [`varint::read_varint_at_most_five_bytes`]
+//! match `UPProtocol.Wires.Protobuf.{readU64, readVar 5}` strictly (accepting
+//! non-minimal varints up to their byte limit). [`varint::read_canonical_varint`]
+//! and [`varint::read_canonical_uint32`] reject non-minimal encodings.
 //! Writers always emit minimal varints.
 //!
 //! A typical unknown-field reader calls [`tag::read_tag`] first, then passes
@@ -57,21 +63,22 @@
 //! The crate depends one way on `up-core`, the wire-format-agnostic safety core
 //! of `up-rust`. `up-core` knows no wire format.
 //!
-//! The Lean proofs cover every function that Charon extracts, on 32-bit and
-//! 64-bit targets. Charon builds with `--cfg charon`, which leaves out the
-//! trait impls that only callers use (`Debug`, `Display`, `Error`, `PartialEq`,
-//! `Hash`, `From`, `Iterator`) and four thin functions that Aeneas cannot
-//! translate: [`encode_status`], [`DecodedStatus::message`],
-//! [`DecodedStatus::to_status`] and the detail iterator. Tests and Miri cover
-//! those.
+//! The Lean proofs cover every codec, iterator, equality, conversion, and wire
+//! primitive extracted by Charon directly against pinned `up-spec-lean4`
+//! `v0.12.1` (`UPProtocol.Spec.Wires.Protobuf`), on 32-bit and 64-bit targets.
+//! `--cfg charon` removes only `core::fmt` and `core::hash` impls.
 //!
 //! PRODUCTION = NO-GO. SILICON_QUALIFICATION = NO-GO. ASIL-B = NO-GO.
-//! Emulation evidence is QEMU_EMULATED_ONLY.
+//! QEMU_EMULATED_ONLY. PRODUCT_QUALIFICATION_PASS = false.
 #![no_std]
 #![forbid(unsafe_code)]
 // `Debug` impls are compiled out for Charon, so the lint must be too.
 #![cfg_attr(not(charon), deny(missing_debug_implementations))]
 
+#[cfg(not(any(target_pointer_width = "32", target_pointer_width = "64")))]
+compile_error!("up-wire-protobuf-core supports only 32-bit and 64-bit targets");
+
+mod codec;
 mod message;
 pub mod skip;
 mod status;
@@ -79,14 +86,17 @@ pub mod tag;
 mod uuid;
 pub mod varint;
 
+pub use codec::{OwnedStatus, ProtobufStatusCodec, ProtobufUuidCodec, PROTOBUF_WIRE_FORMAT_ID};
 pub use message::{DecodeError, EncodeError};
 pub use skip::{skip_field, skip_group, GroupStackLimit, MAX_GROUP_DEPTH};
-pub use status::{decode_status, DecodedStatus, StatusDetails};
-#[cfg(not(charon))]
-pub use status::{encode_status, encode_status as encode_status_into};
+pub use status::{
+    decode_status, encode_status, encode_status as encode_status_into, DecodedStatus, StatusDetails,
+};
 pub use tag::{is_valid_field_key, read_tag, WireTag, WireType, MAX_FIELD};
-pub use uuid::{decode_uuid, encode_uuid, encode_uuid as encode_uuid_into, MAX_UUID_LEN};
+pub use uuid::{
+    decode_uprotocol_uuid, decode_uuid, encode_uuid, encode_uuid as encode_uuid_into, MAX_UUID_LEN,
+};
 pub use varint::{
-    read_length_delimited, read_uint32, read_varint, read_varint_at_most_five_bytes, write_varint,
-    VarintError,
+    read_canonical_uint32, read_canonical_varint, read_length_delimited, read_uint32, read_varint,
+    read_varint_at_most_five_bytes, write_varint, VarintError,
 };

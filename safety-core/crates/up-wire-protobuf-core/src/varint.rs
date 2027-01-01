@@ -5,6 +5,13 @@
 //! significant bits. Key, length and unsigned 32-bit readers apply their
 //! own limits before any narrowing conversion.
 //!
+//! [`read_varint`] and [`read_varint_at_most_five_bytes`] match
+//! `UPProtocol.Wires.Protobuf.{readU64, readVar 5}` strictly (accepting
+//! non-minimal encodings up to their byte limit, as protobuf wire format
+//! requires). Callers needing canonical minimal varints can use
+//! [`read_canonical_varint`] and [`read_canonical_uint32`], which reject
+//! overlong encodings cleanly.
+//!
 //! A length-delimited value is returned as two sizes so that the caller
 //! can borrow its body without copying it or losing an explicit empty value.
 
@@ -13,7 +20,8 @@
 #[derive(Copy, Clone)]
 #[cfg_attr(not(charon), derive(Debug, PartialEq, Eq, Hash))]
 pub enum VarintError {
-    /// Missing terminator in the first five input bytes.
+    /// Missing terminator in the first five input bytes, or non-canonical form
+    /// when reading canonical varints.
     Malformed,
     /// A complete varint has bits outside the unsigned 32-bit domain.
     OutOfRange,
@@ -23,8 +31,8 @@ pub enum VarintError {
 impl core::fmt::Display for VarintError {
     #[inline]
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-        f.pad(match self {
-            Self::Malformed => "varint is truncated or longer than five bytes",
+        f.write_str(match self {
+            Self::Malformed => "varint is truncated, non-canonical, or longer than five bytes",
             Self::OutOfRange => "varint does not fit an unsigned 32-bit value",
         })
     }
@@ -32,6 +40,18 @@ impl core::fmt::Display for VarintError {
 
 #[cfg(not(charon))]
 impl core::error::Error for VarintError {}
+
+/// Extract the low 8 bits of a 64-bit word without raw narrowing casts.
+const fn low_u8(value: u64) -> u8 {
+    let [b0, ..] = value.to_le_bytes();
+    b0
+}
+
+/// Extract the low 32 bits of a 64-bit word without raw narrowing casts.
+pub(crate) const fn low_u32(value: u64) -> u32 {
+    let [b0, b1, b2, b3, ..] = value.to_le_bytes();
+    u32::from_le_bytes([b0, b1, b2, b3])
+}
 
 /// Decode a base-128 varint of at most `max_groups` groups whose value fits
 /// in 64 bits (`readVar max_groups`, keeping only values below `2^64`).
@@ -64,17 +84,45 @@ fn read_bounded_varint(bytes: &[u8], max_groups: usize) -> Option<(u64, usize)> 
 /// Decode an unsigned 64-bit varint (`readU64`): at most ten groups and no
 /// overflow in the tenth. Returns the value and the bytes consumed.
 ///
+/// Matches `UPProtocol.Wires.Protobuf.readU64` strictly; use
+/// [`read_canonical_varint`] when non-minimal encodings must be rejected.
+///
 /// ```
 /// use up_wire_protobuf_core::varint::read_varint;
 ///
 /// assert_eq!(read_varint(&[0x96, 0x01, 0xff]), Some((150, 2)));
-/// // Non-minimal encodings are accepted; a missing terminator is not.
+/// // Non-minimal encodings are accepted by wire `readU64`; a missing terminator is not.
 /// assert_eq!(read_varint(&[0x80, 0x00]), Some((0, 2)));
 /// assert_eq!(read_varint(&[0x80]), None);
 /// ```
 #[must_use]
 pub fn read_varint(bytes: &[u8]) -> Option<(u64, usize)> {
     read_bounded_varint(bytes, 10)
+}
+
+/// Decode an unsigned 64-bit varint in canonical minimal form only.
+///
+/// Rejects overlong / non-minimal encodings (such as `[0x80, 0x00]`),
+/// unterminated inputs, and overflowing tenth-byte encodings.
+///
+/// ```
+/// use up_wire_protobuf_core::varint::read_canonical_varint;
+///
+/// assert_eq!(read_canonical_varint(&[0x00]), Some((0, 1)));
+/// assert_eq!(read_canonical_varint(&[0x96, 0x01, 0xff]), Some((150, 2)));
+/// assert_eq!(read_canonical_varint(&[0x80, 0x00]), None);
+/// assert_eq!(read_canonical_varint(&[0x81, 0x00]), None);
+/// ```
+#[must_use]
+pub fn read_canonical_varint(bytes: &[u8]) -> Option<(u64, usize)> {
+    let Some((value, size)) = read_varint(bytes) else {
+        return None;
+    };
+    let (_, minimal_len) = write_varint(value);
+    if size != minimal_len {
+        return None;
+    }
+    Some((value, size))
 }
 
 /// Decode a varint of at most five groups (`readVar 5`), as used for field
@@ -110,12 +158,13 @@ pub fn write_varint(value: u64) -> ([u8; 10], usize) {
     let mut length: usize = 0;
     // Each pass emits one group; a 64-bit value needs at most ten.
     while length < 10 {
+        let low = low_u8(rest);
         if rest < 0x80 {
-            out = store_byte(out, length, rest as u8);
+            out = store_byte(out, length, low);
             // Cannot wrap: `length < 10`.
             return (out, length.wrapping_add(1));
         }
-        out = store_byte(out, length, (rest as u8) | 0x80);
+        out = store_byte(out, length, low | 0x80);
         rest >>= 7;
         // Cannot wrap: `length < 10`.
         length = length.wrapping_add(1);
@@ -148,7 +197,37 @@ pub fn read_uint32(bytes: &[u8]) -> Result<(u32, usize), VarintError> {
     if value >= 0x1_0000_0000 {
         return Err(VarintError::OutOfRange);
     }
-    Ok((value as u32, size))
+    Ok((low_u32(value), size))
+}
+
+/// Read a width-checked unsigned 32-bit occurrence in canonical minimal form.
+///
+/// # Errors
+///
+/// Reports [`VarintError::Malformed`] for short, unterminated, or overlong
+/// (non-minimal) input, and [`VarintError::OutOfRange`] for canonical values
+/// above `u32::MAX`.
+///
+/// ```
+/// use up_wire_protobuf_core::varint::{read_canonical_uint32, VarintError};
+///
+/// assert!(matches!(read_canonical_uint32(&[0xff, 0xff, 0xff, 0xff, 0x0f]), Ok((u32::MAX, 5))));
+/// assert!(matches!(read_canonical_uint32(&[0x80, 0x00]), Err(VarintError::Malformed)));
+/// assert!(matches!(read_canonical_uint32(&[0x80, 0x80, 0x80, 0x80, 0x10]), Err(VarintError::OutOfRange)));
+/// ```
+#[must_use = "check the width and canonical form of each occurrence before merging"]
+pub fn read_canonical_uint32(bytes: &[u8]) -> Result<(u32, usize), VarintError> {
+    let Some((value, size)) = read_varint_at_most_five_bytes(bytes) else {
+        return Err(VarintError::Malformed);
+    };
+    let (_, minimal_len) = write_varint(value);
+    if size != minimal_len {
+        return Err(VarintError::Malformed);
+    }
+    if value >= 0x1_0000_0000 {
+        return Err(VarintError::OutOfRange);
+    }
+    Ok((low_u32(value), size))
 }
 
 /// Decode the header of a length-delimited body (`readBlock`): a
@@ -174,8 +253,8 @@ pub fn read_length_delimited(bytes: &[u8]) -> Option<(usize, usize)> {
     }
     // Cannot wrap: the header was read from `bytes`.
     let available = bytes.len().wrapping_sub(header);
-    // Lossless: `length < 2^31`.
-    let body = length as usize;
+    // Lossless on 32-bit and 64-bit targets: `length < 2^31 <= u32::MAX <= usize::MAX`.
+    let body = low_u32(length) as usize;
     if body > available {
         return None;
     }

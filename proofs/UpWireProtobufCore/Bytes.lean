@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: Apache-2.0
 import UpWireProtobufCore.Common
-import UPProtocol.Spec.Basics.Proto
+import UPProtocol.Spec.Wires.Protobuf
 
 /-!
 # Byte, range and string bridges for the message codecs
@@ -12,10 +12,6 @@ import UPProtocol.Spec.Basics.Proto
 open Aeneas Aeneas.Std Result
 
 namespace UpWireProtobufCore
-
-set_option linter.unusedTactic false
-set_option linter.unnecessarySimpa false
-set_option linter.style.multiGoal false
 
 def toUInt8 (x : U8) : UInt8 := UInt8.ofNat x.val
 
@@ -144,15 +140,15 @@ theorem fromUTF8?_toUTF8_toList (s : String) :
   simp [String.fromUTF8?, s.isValidUTF8, String.fromUTF8]
 
 
-theorem string?_eq (bs : List UInt8) : UPProtocol.Basics.Proto.string? bs = String.fromUTF8? (toByteArray bs) := rfl
+theorem string?_eq (bs : List UInt8) : UPProtocol.Wires.Protobuf.string? bs = String.fromUTF8? (toByteArray bs) := rfl
 
 /-- A decoded string re-encodes to exactly the validated bytes. -/
 theorem string?_toUTF8 {bs : List UInt8} {s : String}
-    (h : UPProtocol.Basics.Proto.string? bs = some s) : s.toUTF8.toList = bs :=
+    (h : UPProtocol.Wires.Protobuf.string? bs = some s) : s.toUTF8.toList = bs :=
   toUTF8_toList_eq_bytes s bs h
 
 theorem string?_isSome_iff (bs : List UInt8) :
-    (UPProtocol.Basics.Proto.string? bs).isSome = (toByteArray bs).validateUTF8 := by
+    (UPProtocol.Wires.Protobuf.string? bs).isSome = (toByteArray bs).validateUTF8 := by
   simp only [string?_eq, String.fromUTF8?]
   split <;> rename_i hv
   · simp [ByteArray.validateUTF8_eq_true_iff.mpr hv]

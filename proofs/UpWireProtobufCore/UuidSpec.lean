@@ -14,7 +14,7 @@ a new message or changes a decoded value, every malformed refusal is a refusal o
 namespace UpWireProtobufCore.GD1
 
 
-open UPProtocol.Basics UPProtocol.Basics.Proto
+open UPProtocol.Basics UPProtocol.Wires UPProtocol.Wires.Protobuf
 
 /-- `Proto.readWords` over the GD-1 scanner. -/
 def readWords : Nat → UUID → Bytes → Option (Option UUID)
@@ -45,14 +45,14 @@ def uuid? (bs : Bytes) : Option (Option UUID) := readWords bs.length ⟨0, 0⟩ 
 /-- GD-1 only refuses more: a decoded value is the frozen decoder's value, and a malformed
 refusal is a frozen refusal. -/
 theorem readWords_sound : ∀ (fuel : Nat) (id : UUID) (bs : Bytes),
-    (∀ u, readWords fuel id bs = some (some u) → Proto.readWords fuel id bs = some u) ∧
-    (readWords fuel id bs = none → Proto.readWords fuel id bs = none)
-  | _, id, [] => by simp [readWords, Proto.readWords]
-  | 0, _, _ :: _ => by simp [readWords, Proto.readWords]
+    (∀ u, readWords fuel id bs = some (some u) → Protobuf.readWords fuel id bs = some u) ∧
+    (readWords fuel id bs = none → Protobuf.readWords fuel id bs = none)
+  | _, id, [] => by simp [readWords, Protobuf.readWords]
+  | 0, _, _ :: _ => by simp [readWords, Protobuf.readWords]
   | fuel + 1, id, x :: xs => by
     have ih := readWords_sound fuel
     have hf : (failure : Option Unit) = none := rfl
-    simp only [readWords, Proto.readWords]
+    simp only [readWords, Protobuf.readWords]
     cases hv : readVar 5 (x :: xs) with
     | none => simp
     | some p =>
@@ -80,7 +80,7 @@ theorem readWords_sound : ∀ (fuel : Nat) (id : UUID) (bs : Bytes),
             by_cases hd : key % 8 = 3 ∧ fits rest.length [key / 8] rest = false
             · simp [hd]
             · simp only [hd, ↓reduceIte]
-              cases hs : Proto.skipFieldValue (key / 8) (key % 8) rest with
+              cases hs : Protobuf.skipFieldValue (key / 8) (key % 8) rest with
               | none => simp
               | some after => simp only [Option.map_some, Option.bind_some]; exact ih id after
       · simp [hk, hf, guard]
@@ -88,8 +88,8 @@ theorem readWords_sound : ∀ (fuel : Nat) (id : UUID) (bs : Bytes),
 /-- Every GD-1 outcome is a frozen success with the same value, a frozen refusal, or the
 GD-1 depth refusal. -/
 theorem readWords_trichotomy (fuel : Nat) (id : UUID) (bs : Bytes) :
-    (∃ u, readWords fuel id bs = some (some u) ∧ Proto.readWords fuel id bs = some u) ∨
-    (readWords fuel id bs = none ∧ Proto.readWords fuel id bs = none) ∨
+    (∃ u, readWords fuel id bs = some (some u) ∧ Protobuf.readWords fuel id bs = some u) ∨
+    (readWords fuel id bs = none ∧ Protobuf.readWords fuel id bs = none) ∨
     readWords fuel id bs = some none := by
   have h := readWords_sound fuel id bs
   cases hr : readWords fuel id bs with

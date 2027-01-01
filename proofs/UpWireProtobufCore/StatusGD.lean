@@ -15,7 +15,7 @@ inside a status, where the frozen decoder accepts.
 
 namespace UpWireProtobufCore.Messages
 
-open UPProtocol.Basics UPProtocol.Basics.Proto
+open UPProtocol.Basics UPProtocol.Wires.Protobuf
 
 /-- Why a profile decoder failed. Only `depthExceeded` has no frozen counterpart. -/
 inductive Failure where
@@ -313,16 +313,37 @@ instance decEqDecoded {α : Type} [DecidableEq α] : DecidableEq (Decoded α)
 /-- A status with one unknown field-5 group holding `n` nested groups (`GD1.nested`). -/
 def nestedStatus (n : Nat) : Bytes := 43 :: GD1.nested n
 
+private theorem readVar5_43 (rest : Bytes) : readVar 5 (43 :: rest) = some (43, rest) := rfl
+
+private theorem keyValid_43 : keyValid 43 = true := by decide
+
 /-- Depth 64 inside a status is skipped. -/
 theorem status_depth64_accepted : statusGD (nestedStatus 63) = .ok { code := 0 } := by
-  decide +kernel
+  unfold statusGD nestedStatus
+  rw [show (43 :: GD1.nested 63).length = (GD1.nested 63).length + 1 from rfl, readStatusGD]
+  simp only [need, readVar5_43, check, keyValid_43, skipGD, bind, Except.bind, ↓reduceIte,
+    show 43 / 8 = 5 by decide, show 43 % 8 = 3 by decide,
+    show ¬ (5 = 1) by decide, show ¬ (5 = 2) by decide, show ¬ (5 = 3) by decide,
+    GD1.depth64_accepted]
+  rw [readStatusGD]
 
 /-- Depth 65 inside a status is refused. -/
 theorem status_depth65_refused : statusGD (nestedStatus 64) = .error .depthExceeded := by
-  decide +kernel
+  unfold statusGD nestedStatus
+  rw [show (43 :: GD1.nested 64).length = (GD1.nested 64).length + 1 from rfl, readStatusGD]
+  simp only [need, readVar5_43, check, keyValid_43, skipGD, bind, Except.bind, ↓reduceIte,
+    show 43 / 8 = 5 by decide, show 43 % 8 = 3 by decide,
+    show ¬ (5 = 1) by decide, show ¬ (5 = 2) by decide, show ¬ (5 = 3) by decide,
+    GD1.depth65_refused]
 
 /-- The frozen decoder accepts depth 65. -/
 theorem status_depth65_frozen_accepts : status? (nestedStatus 64) = some { code := 0 } := by
-  decide +kernel
+  unfold status? nestedStatus
+  rw [show (43 :: GD1.nested 64).length = (GD1.nested 64).length + 1 from rfl, readStatus]
+  simp only [readVar5_43, keyValid_43, Option.bind_eq_bind, Option.bind_some, guard, Option.pure_def,
+    ↓reduceIte, show 43 / 8 = 5 by decide, show 43 % 8 = 3 by decide,
+    show ¬ (5 = 1) by decide, show ¬ (5 = 2) by decide, show ¬ (5 = 3) by decide,
+    GD1.depth65_frozen_accepts]
+  rw [readStatus]
 
 end UpWireProtobufCore.Messages

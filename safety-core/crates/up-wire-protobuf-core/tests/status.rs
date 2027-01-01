@@ -13,12 +13,12 @@ use up_wire_protobuf_core::{decode_status, encode_status, DecodeError, EncodeErr
 fn any(url: &[u8], value: &[u8], out: &mut [u8; 64]) -> usize {
     let mut n = 0;
     out[n] = 0x0a;
-    out[n + 1] = url.len() as u8;
+    out[n + 1] = u8::try_from(url.len()).expect("short url");
     n += 2;
     out[n..n + url.len()].copy_from_slice(url);
     n += url.len();
     out[n] = 0x12;
-    out[n + 1] = value.len() as u8;
+    out[n + 1] = u8::try_from(value.len()).expect("short value");
     n += 2;
     out[n..n + value.len()].copy_from_slice(value);
     n + value.len()
@@ -28,7 +28,7 @@ fn any(url: &[u8], value: &[u8], out: &mut [u8; 64]) -> usize {
 fn round_trip_every_canonical_code_and_open_codes() {
     let mut codes = [0i32; 23];
     for (i, slot) in codes.iter_mut().enumerate().take(17) {
-        *slot = i as i32;
+        *slot = i32::try_from(i).expect("0..17 fits i32");
     }
     codes[17..].copy_from_slice(&[-1, i32::MIN, i32::MAX, 17, 1000, -16]);
     for raw in codes {
@@ -45,9 +45,8 @@ fn round_trip_every_canonical_code_and_open_codes() {
             0 => 0,
             r if r < 0 => 11,
             r => {
-                1 + (32 - (r as u32).leading_zeros() as usize)
-                    .div_ceil(7)
-                    .max(1)
+                let bits = 32 - usize::try_from(r.unsigned_abs().leading_zeros()).expect("<= 32");
+                1 + bits.div_ceil(7).max(1)
             }
         };
         assert_eq!(n, code_len + 3);

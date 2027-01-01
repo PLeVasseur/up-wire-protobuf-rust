@@ -8,14 +8,73 @@ skipping (with the `GD-1` group scanner as a real loop induction)
 -/
 
 open Aeneas Aeneas.Std Result
-open UPProtocol.Basics.Proto (readVar readU64 readBlock keyValid maxField)
+open UPProtocol.Wires.Protobuf (readVar readU64 readBlock keyValid maxField)
 
 namespace UpWireProtobufCore
-set_option linter.unusedTactic false
-set_option linter.unnecessarySimpa false
-set_option linter.style.multiGoal false
 
 /-! ## Keys and length-delimited headers -/
+
+@[step]
+theorem low_three_bits_spec (v : U64) : tag.low_three_bits v ⦃ r => r.val = v.val % 8 ⦄ := by
+  unfold tag.low_three_bits
+  have hm : (v &&& 7#u64).val = v.val % 8 := by
+    rw [UScalar.val_and, show (7#u64).val = 2 ^ 3 - 1 by rfl, Nat.and_two_pow_sub_one_eq_mod]
+  have hlit := u64_to_le_bytes_little (v &&& 7#u64)
+  have hlen : (core.num.U64.to_le_bytes (v &&& 7#u64)).val.length = 8 := by simp
+  rcases hbytes : (core.num.U64.to_le_bytes (v &&& 7#u64)).val with
+    _ | ⟨b0, _ | ⟨b1, _ | ⟨b2, _ | ⟨b3, _ | ⟨b4, _ | ⟨b5, _ | ⟨b6, _ | ⟨b7, _ | ⟨b8, rest⟩⟩⟩⟩⟩⟩⟩⟩⟩ <;>
+    simp [hbytes] at hlen
+  rw [hbytes] at hlit
+  simp only [List.map_cons, UPProtocol.Wires.Protobuf.little, List.cons.injEq] at hlit
+  have hb0 : b0.val = v.val % 8 := by
+    have hb := b0.hBounds
+    have ht := congrArg UInt8.toNat hlit.1
+    simp only [UInt8.toNat_ofNat', hm] at ht
+    rw [Nat.mod_eq_of_lt (by simpa [u8_size] using hb)] at ht
+    have hlt8 : v.val % 8 < 2 ^ 8 := by omega
+    rw [Nat.mod_eq_of_lt hlt8] at ht
+    exact ht
+  simp only [lift, bind_ok, Array.index_usize, Array.getElem?_Usize_eq, hbytes,
+    show (0#usize).val = 0 from rfl, List.getElem?_cons_zero, WP.spec_ok, hb0]
+
+@[step]
+theorem u32_to_u64_spec (v : U32) : tag.u32_to_u64 v ⦃ r => r.val = v.val ⦄ := by
+  unfold tag.u32_to_u64
+  have hlit := u32_to_le_bytes_little v
+  have hlen : (core.num.U32.to_le_bytes v).val.length = 4 := by simp
+  rcases hbytes : (core.num.U32.to_le_bytes v).val with
+    _ | ⟨b0, _ | ⟨b1, _ | ⟨b2, _ | ⟨b3, _ | ⟨b4, rest⟩⟩⟩⟩⟩ <;>
+    simp [hbytes] at hlen
+  rw [hbytes] at hlit
+  simp only [List.map_cons, List.map_nil, UPProtocol.Wires.Protobuf.little, List.cons.injEq] at hlit
+  obtain ⟨e0, e1, e2, e3, _⟩ := hlit
+  have hbv : ∀ (b : U8) (n : Nat), UInt8.ofNat b.val = UInt8.ofNat n → b.val = n % 256 := by
+    intro b n h
+    have hb := b.hBounds
+    have ht := congrArg UInt8.toNat h
+    simp only [UInt8.toNat_ofNat'] at ht
+    rw [Nat.mod_eq_of_lt (by simpa [u8_size] using hb)] at ht
+    simpa using ht
+  have hb0 := hbv b0 v.val e0
+  have hb1 := hbv b1 (v.val / 256) e1
+  have hb2 := hbv b2 (v.val / 256 / 256) e2
+  have hb3 := hbv b3 (v.val / 256 / 256 / 256) e3
+  simp only [lift, bind_ok, Array.index_usize, Array.getElem?_Usize_eq, hbytes,
+    show (0#usize).val = 0 from rfl, show (1#usize).val = 1 from rfl,
+    show (2#usize).val = 2 from rfl, show (3#usize).val = 3 from rfl,
+    List.getElem?_cons_zero, List.getElem?_cons_succ, WP.spec_ok]
+  rw [u64_from_le_bytes_val, hb0, hb1, hb2, hb3]
+  have hvlt : v.val < 2 ^ 32 := by have := v.hBounds; simpa [u32_size] using this
+  simp only [show (0#u8).val = 0 from rfl]
+  omega
+
+@[step]
+theorem u8_to_u64_spec (v : U8) : tag.u8_to_u64 v ⦃ r => r.val = v.val ⦄ := by
+  unfold tag.u8_to_u64
+  simp only [WP.spec_ok]
+  rw [u64_from_le_bytes_val]
+  simp only [show (0#u8).val = 0 from rfl]
+  omega
 
 theorem max_field_spec : tag.MAX_FIELD ⦃ m => m.val = maxField ⦄ := by
   unfold tag.MAX_FIELD
@@ -51,14 +110,13 @@ theorem from_raw_key_spec (key : U64) :
     step as ⟨f, hf, _⟩
     have hf' : f.val = key.val / 8 := by rw [hf, Nat.shiftRight_eq_div_pow]
     have hkv' : 1 ≤ key.val / 8 ∧ key.val / 8 ≤ maxField := by simpa [keyValid] using hkv
-    have hfv : (UScalar.cast .U32 f).val = key.val / 8 := by
-      rw [UScalar.cast_val_eq, hf']; apply Nat.mod_eq_of_lt
-      simp only [maxField] at hkv'; simp; omega
-    have hwv : (UScalar.cast .U8 (key &&& 7#u64)).val = key.val % 8 := by
-      rw [UScalar.cast_val_eq, UScalar.val_and]
-      have : (7#u64).val = 2 ^ 3 - 1 := by rfl
-      rw [this, Nat.and_two_pow_sub_one_eq_mod]; simp; omega
-    simp [lift, hkv, hfv, hwv]
+    step with low_u32_spec as ⟨f32, hf32⟩
+    step with low_three_bits_spec as ⟨wt, hwt⟩
+    have hfv : f32.val = key.val / 8 := by
+      rw [hf32, hf']
+      apply Nat.mod_eq_of_lt
+      simp only [maxField] at hkv'; omega
+    simp [hkv, hfv, hwt]
   · rename_i hbt
     simp [← hb, hbt]
 
@@ -73,26 +131,17 @@ theorem new_spec (field : U32) (wt : U8) :
   · have h : ¬ wt.val < 8 := by scalar_tac
     simp [h]
   · have h : wt.val < 8 := by scalar_tac
-    simp only [lift, bind_ok]
+    step with u32_to_u64_spec as ⟨f64, hf64⟩
     step as ⟨v, hv, _⟩
-    have hf64 : (UScalar.cast .U64 field).val = field.val := by
-      rw [UScalar.cast_val_eq]
-      apply Nat.mod_eq_of_lt
-      have hf := field.hBounds
-      simp at hf ⊢
-      omega
-    have hw64 : (UScalar.cast .U64 wt).val = wt.val := by
-      rw [UScalar.cast_val_eq]
-      apply Nat.mod_eq_of_lt
-      simp
-      omega
+    step with u8_to_u64_spec as ⟨w64, hw64⟩
+    simp only [lift, bind_ok]
     have hs : v.val = field.val * 8 := by
       rw [hv, hf64, Nat.shiftLeft_eq, u64_size]
       have hf := field.hBounds
       simp at hf ⊢
       omega
     step with from_raw_key_spec as ⟨o, ho⟩
-    have hraw : (v ||| UScalar.cast .U64 wt).val = field.val * 8 + wt.val := by
+    have hraw : (v ||| w64).val = field.val * 8 + wt.val := by
       rw [UScalar.val_or, hw64, hs, Nat.lor_comm,
           show (8 : Nat) = 2 ^ 3 by rfl, or_high wt.val field.val 3 h]
       omega
@@ -197,9 +246,17 @@ theorem read_length_delimited_spec (bs : Slice U8) :
     · rename_i hbig
       have h31 : len.val < 2 ^ 31 := by scalar_tac
       simp only [lift, bind_ok]
+      step with low_u32_spec as ⟨len32, hlen32⟩
       have hav : (core.num.Usize.wrapping_sub (Slice.len bs) hd).val = bs.length - hd.val :=
         usize_wsub _ _ (by simpa using hhl)
-      have hbody : (UScalar.cast .Usize len).val = len.val := cast_usize_small _ (by omega)
+      have hlen32' : len32.val = len.val := by
+        rw [hlen32]; exact Nat.mod_eq_of_lt (by omega)
+      have hbody : (UScalar.cast .Usize len32).val = len.val := by
+        rw [UScalar.cast_val_eq, hlen32']
+        apply Nat.mod_eq_of_lt
+        have := usize_size_ge
+        rw [UScalar.size_def] at this
+        omega
       split
       · rename_i hgt
         have hle : ¬ len.val ≤ bs.length - hd.val := by

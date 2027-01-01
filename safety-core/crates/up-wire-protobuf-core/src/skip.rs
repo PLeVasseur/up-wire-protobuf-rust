@@ -29,7 +29,7 @@ pub enum GroupStackLimit {
 impl core::fmt::Display for GroupStackLimit {
     #[inline]
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-        f.pad(match self {
+        f.write_str(match self {
             Self::Malformed => "skipped field has an invalid key, body or closing group",
             Self::GroupDepthExceeded => "skipped field nests more than 64 open groups",
         })

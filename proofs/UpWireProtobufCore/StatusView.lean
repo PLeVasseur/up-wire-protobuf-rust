@@ -12,14 +12,10 @@ pass (`details_all`).
 -/
 
 open Aeneas Aeneas.Std Result
-open UPProtocol.Basics UPProtocol.Basics.Proto
+open UPProtocol.Basics UPProtocol.Wires.Protobuf
 open UpWireProtobufCore.Messages
 
 namespace UpWireProtobufCore
-
-set_option linter.unusedTactic false
-set_option linter.unnecessarySimpa false
-set_option linter.style.multiGoal false
 
 theorem statusfields_clone_spec (x : status.StatusFields) :
     status.StatusFields.Insts.CoreCloneClone.clone x ⦃ r => r = x ⦄ := by
@@ -333,6 +329,29 @@ theorem next_detail_spec (bs : Slice U8) (offset : Usize) (s : UStatus) (k : Nat
       simp only [WP.spec_ok]
       exact ⟨by rw [h4, ho], h3, h5⟩
 
+/-- `DecodedStatus::message` decodes the validated UTF-8 message bytes without failure. -/
+theorem view_message_spec (v : status.DecodedStatus) (s : UStatus) (h : ViewRel v s) :
+    status.DecodedStatus.impl.message v ⦃ o =>
+      o.map absBytes = s.message.map (fun t => t.toUTF8.toList) ⦄ := by
+  unfold status.DecodedStatus.impl.message
+  step with view_message_bytes_spec v s h as ⟨o, ho⟩
+  cases o with
+  | none => simp only [WP.spec_ok]; exact ho
+  | some utf8 =>
+    cases hm : s.message with
+    | none => rw [hm] at ho; simp at ho
+    | some text =>
+      rw [hm] at ho
+      simp only [Option.map_some, Option.some.injEq] at ho
+      simp only [core.str.converts.from_utf8]
+      have hba : (⟨(utf8.val.map fun b => UInt8.ofNat b.val).toArray⟩ : ByteArray) =
+          toByteArray text.toUTF8.toList := by
+        change toByteArray (absBytes utf8) = toByteArray text.toUTF8.toList
+        rw [ho]
+      rw [hba, fromUTF8?_toUTF8_toList]
+      simp only [bind_ok, WP.spec_ok]
+      exact congrArg some ho
+
 /-- `DecodedStatus::details` starts at the first field and counts every detail. -/
 theorem view_details_spec (v : status.DecodedStatus) (s : UStatus) (h : ViewRel v s) :
     status.DecodedStatus.impl.details v ⦃ d => d.input = v.input ∧
@@ -341,42 +360,360 @@ theorem view_details_spec (v : status.DecodedStatus) (s : UStatus) (h : ViewRel 
   simp only [WP.spec_ok]
   exact ⟨trivial, by simpa using cursor_start h, h.fields.count⟩
 
-/-- A hand transcription of the Rust detail iterator (`cfg(not(charon))`): stop when `remaining`
-is zero, otherwise take `next_detail` and continue at the returned offset. -/
-def collectDetails (bs : Slice U8) : Nat → Usize → Result (List (Slice U8))
-  | 0, _ => ok []
-  | remaining + 1, offset => do
-    let r ← status.next_detail bs offset
-    match r with
-    | none => ok []
-    | some (d, stop) => do
-      let ds ← collectDetails bs remaining stop
-      ok (d :: ds)
+theorem statusdetails_clone_spec (d : status.StatusDetails) :
+    status.StatusDetails.Insts.CoreCloneClone.clone d ⦃ r => r = d ⦄ := by
+  simp [status.StatusDetails.Insts.CoreCloneClone.clone, core.clone.impls.CloneShared.clone,
+    core.clone.impls.CloneUsize.clone, lift]
 
-theorem collectDetails_spec (bs : Slice U8) (s : UStatus) :
-    ∀ (n k : Nat) (offset : Usize), CursorRel bs s k offset.val → k + n = s.details.length →
-      collectDetails bs n offset ⦃ ds => ds.map absBytes = s.details.drop k ⦄
-  | 0, k, offset, _, hn => by simp [collectDetails, show s.details.length ≤ k by omega]
-  | n + 1, k, offset, h, hn => by
-    unfold collectDetails
-    step with next_detail_spec bs offset s k h as ⟨r, hr⟩
-    cases r with
-    | none => simp only at hr; omega
+theorem statusdetails_remaining_spec (d : status.StatusDetails) :
+    status.StatusDetails.impl.remaining d ⦃ n => n = d.remaining ⦄ := by
+  simp [status.StatusDetails.impl.remaining]
+
+theorem statusdetails_size_hint_bounds_spec (d : status.StatusDetails) :
+    status.StatusDetails.impl.size_hint_bounds d ⦃ p => p = (d.remaining, some d.remaining) ⦄ := by
+  simp [status.StatusDetails.impl.size_hint_bounds]
+
+/-- One step of the extracted `StatusDetails::next_item` iterator cursor. -/
+theorem statusdetails_next_item_spec (d : status.StatusDetails) (s : UStatus) (k : Nat)
+    (hc : CursorRel d.input s k d.offset.val) (hn : k + d.remaining.val = s.details.length) :
+    status.StatusDetails.impl.next_item d ⦃ r =>
+      match r.1 with
+      | none => k = s.details.length ∧ r.2 = d
+      | some item => s.details[k]? = some (absBytes item) ∧
+          r.2.input = d.input ∧ CursorRel r.2.input s (k + 1) r.2.offset.val ∧
+          r.2.remaining.val = d.remaining.val - 1 ⦄ := by
+  unfold status.StatusDetails.impl.next_item
+  by_cases hz : d.remaining = 0#usize
+  · have hzv : d.remaining.val = 0 := by rw [hz]; rfl
+    simp only [hz, ↓reduceIte, WP.spec_ok]
+    exact ⟨by omega, trivial⟩
+  · have hzv : 0 < d.remaining.val := by
+      have : d.remaining.val ≠ 0 := fun h => hz (UScalar.eq_of_val_eq h)
+      omega
+    simp only [hz, ↓reduceIte]
+    step with next_detail_spec d.input d.offset s k hc as ⟨o, ho⟩
+    cases o with
+    | none => simp only at ho; omega
     | some p =>
-      obtain ⟨d, t⟩ := p
-      obtain ⟨h1, _, h3⟩ := hr
+      obtain ⟨detail, stop⟩ := p
+      obtain ⟨hget, _, hcur⟩ := ho
+      have hw : (core.num.Usize.wrapping_sub d.remaining 1#usize).val = d.remaining.val - 1 :=
+        wrapping_sub_usize_val d.remaining 1#usize (by simp; omega)
+      simp only [lift, bind_ok]
+      change ok (some detail, { d with offset := stop, remaining := core.num.Usize.wrapping_sub d.remaining 1#usize }) ⦃ _ ⦄
+      rw [WP.spec_ok]
+      exact ⟨hget, rfl, hcur, hw⟩
+
+/-- Drain `n` items by repeatedly calling the extracted `StatusDetails::next_item`. -/
+def drainDetails : Nat → status.StatusDetails → Result (List (Slice U8))
+  | 0, _ => ok []
+  | n + 1, d => do
+    let (item, d') ← status.StatusDetails.impl.next_item d
+    match item with
+    | none => ok []
+    | some x => do
+      let xs ← drainDetails n d'
+      ok (x :: xs)
+
+theorem drainDetails_spec (s : UStatus) :
+    ∀ (n k : Nat) (d : status.StatusDetails),
+      CursorRel d.input s k d.offset.val → k + n = s.details.length → d.remaining.val = n →
+      drainDetails n d ⦃ ds => ds.map absBytes = s.details.drop k ⦄
+  | 0, k, d, _, hn, _ => by simp [drainDetails, show s.details.length ≤ k by omega]
+  | n + 1, k, d, hc, hn, hrem => by
+    unfold drainDetails
+    step with statusdetails_next_item_spec d s k hc (by omega) as ⟨item, d', hstep⟩
+    cases item with
+    | none => simp only at hstep; omega
+    | some x =>
+      obtain ⟨hget, _, hcur, hrem'⟩ := hstep
       simp only
-      step with collectDetails_spec bs s n (k + 1) t h3 (by omega) as ⟨ds, hds⟩
-      rw [List.map_cons, hds]
-      obtain ⟨hk, hg⟩ := List.getElem?_eq_some_iff.mp h1
+      step with drainDetails_spec s n (k + 1) d' hcur (by omega) (by omega) as ⟨xs, hxs⟩
+      rw [List.map_cons, hxs]
+      obtain ⟨hk, hg⟩ := List.getElem?_eq_some_iff.mp hget
       rw [List.drop_eq_getElem_cons hk, hg]
 
-/-- Iterating over a view yields exactly the details of the represented status, in order. -/
+/-- Repeatedly calling the extracted `StatusDetails::next_item` from `DecodedStatus::details`
+yields all details of the represented status in message order. -/
 theorem details_all (v : status.DecodedStatus) (s : UStatus) (h : ViewRel v s) :
     (do let d ← status.DecodedStatus.impl.details v
-        collectDetails d.input d.remaining.val d.offset) ⦃ ds => ds.map absBytes = s.details ⦄ := by
-  step with view_details_spec v s h as ⟨d, hin, hc, hn⟩
-  have := collectDetails_spec d.input s d.remaining.val 0 d.offset hc (by omega)
+        drainDetails d.remaining.val d) ⦃ ds => ds.map absBytes = s.details ⦄ := by
+  step with view_details_spec v s h as ⟨d, _, hc, hn⟩
+  have := drainDetails_spec s d.remaining.val 0 d hc (by omega) rfl
   simpa using this
+
+/-! ## `fill_slots` and `DecodedStatus::to_status` -/
+
+theorem fill_slots_loop_unfold (bs : Slice U8) (slots : Slice (Slice U8)) (count idx off : Usize) :
+    status.fill_slots_loop
+      SharedASliceU8.Insts.Up_wire_protobuf_coreStatusDetailSourceSharedASliceU8
+      bs slots count idx off =
+      (do let r ← status.fill_slots_loop.body
+            SharedASliceU8.Insts.Up_wire_protobuf_coreStatusDetailSourceSharedASliceU8
+            bs count slots idx off
+          match r with
+          | ControlFlow.cont (sl, i, o) =>
+            status.fill_slots_loop
+              SharedASliceU8.Insts.Up_wire_protobuf_coreStatusDetailSourceSharedASliceU8
+              bs sl count i o
+          | ControlFlow.done x => ok x) := by
+  rw [status.fill_slots_loop, loop.eq_1]
+  congr 1
+  funext r
+  rcases r with ⟨sl, i, o⟩ | x <;> rfl
+
+theorem fill_slots_loop_spec (bs : Slice U8) (s : UStatus) (count : Usize)
+    (hcnt : count.val = s.details.length) :
+    ∀ (t : Nat) (slots : Slice (Slice U8)) (idx off : Usize),
+      count.val - idx.val = t → idx.val ≤ count.val → count.val ≤ slots.length →
+      CursorRel bs s idx.val off.val →
+      (slots.val.take idx.val).map absBytes = s.details.take idx.val →
+      status.fill_slots_loop
+        SharedASliceU8.Insts.Up_wire_protobuf_coreStatusDetailSourceSharedASliceU8
+        bs slots count idx off ⦃ r =>
+          r.1 = true ∧ r.2.length = slots.length ∧
+          (r.2.val.take count.val).map absBytes = s.details ⦄ := by
+  intro t
+  induction t using Nat.strong_induction_on with
+  | _ t ih =>
+  intro slots idx off ht hle hsl hcur hpre
+  rw [fill_slots_loop_unfold]
+  unfold status.fill_slots_loop.body
+  by_cases hlt : idx < count
+  · have hltv : idx.val < count.val := by scalar_tac
+    simp only [hlt, ↓reduceIte,
+      SharedASliceU8.Insts.Up_wire_protobuf_coreStatusDetailSourceSharedASliceU8,
+      SharedASliceU8.Insts.Up_wire_protobuf_coreStatusDetailSourceSharedASliceU8.next_at]
+    step with next_detail_spec bs off s idx.val hcur as ⟨o, ho⟩
+    cases o with
+    | none => simp only at ho; omega
+    | some p =>
+      obtain ⟨item, stop⟩ := p
+      obtain ⟨hget, _, hcur'⟩ := ho
+      simp only [core.slice.Slice.get_mut, core.slice.index.Usize.get_mut, bind_ok,
+        Slice.getElem?_Usize_eq]
+      have hidx_lt : idx.val < slots.val.length := by simp only [Slice.length] at hsl; omega
+      rw [List.getElem?_eq_getElem hidx_lt]
+      simp only [lift, bind_ok, uncurry_apply_pair]
+      have hw : (core.num.Usize.wrapping_add idx 1#usize).val = idx.val + 1 :=
+        usize_wadd _ _ (by have := slice_len_le_max slots; simp; omega)
+      set slots1 := slots.set_opt idx (some item) with hslots1
+      have hsl1 : slots1.length = slots.length := by simp [hslots1, Slice.length]
+      have htake1 : (slots1.val.take (idx.val + 1)).map absBytes = s.details.take (idx.val + 1) := by
+        simp only [hslots1, Slice.set_opt_val_eq, set_opt_some]
+        have hli : idx.val < (slots.val.set idx.val item).length := by simpa using hidx_lt
+        rw [List.take_succ_eq_append_getElem hli, List.getElem_set_self,
+          List.take_set_of_le (le_refl _), List.map_append, hpre, List.take_add_one, hget]
+        simp
+      have hrec := ih (count.val - (idx.val + 1)) (by omega) slots1
+        (core.num.Usize.wrapping_add idx 1#usize) stop (by rw [hw]) (by rw [hw]; omega)
+        (by rw [hsl1]; exact hsl) (by rw [hw]; exact hcur') (by rw [hw]; exact htake1)
+      apply WP.spec_mono hrec
+      intro r hr
+      exact ⟨hr.1, by rw [hr.2.1, hsl1], hr.2.2⟩
+  · have heq : idx.val = count.val := by scalar_tac
+    simp only [hlt, ↓reduceIte, bind_ok, WP.spec_ok]
+    refine ⟨trivial, trivial, ?_⟩
+    rw [← heq, hpre, heq, hcnt, List.take_length]
+
+/-- `DecodedStatus::to_status` fills the front of `slots` with all details when enough slots
+are provided, or returns `none` leaving `slots` unchanged when `slots` is too short. -/
+theorem view_to_status_spec (v : status.DecodedStatus) (s : UStatus) (h : ViewRel v s)
+    (slots : Slice (Slice U8)) :
+    status.DecodedStatus.impl.to_status v slots ⦃ r =>
+      if s.details.length ≤ slots.length then
+        ∃ u, r.1 = some u ∧ absCode u.status_code = s.code ∧
+          u.developer_message.map absBytes = s.message.map (fun t => t.toUTF8.toList) ∧
+          u.detail_payloads.val.map absBytes = s.details ∧
+          r.2.length = slots.length
+      else r.1 = none ∧ r.2 = slots ⦄ := by
+  unfold status.DecodedStatus.impl.to_status
+  step with view_detail_count_spec v s h as ⟨count, hcnt⟩
+  simp only [core.slice.Slice.get_mut, core.slice.index.SliceIndexRangeToUsizeSlice.get_mut]
+  by_cases hfit : s.details.length ≤ slots.length
+  · have hle : count.val ≤ slots.val.length := by simp only [Slice.length] at hfit; omega
+    simp only [hfit, ↓reduceIte, hle]
+    set filled : Slice (Slice U8) :=
+      Slice.from (slots.val.slice 0 count.val) (by scalar_tac) with hfilled
+    have hflen : filled.length = count.val := by
+      simp [hfilled, Slice.length, List.slice]; omega
+    unfold status.fill_slots
+    have hfill := fill_slots_loop_spec v.input s count hcnt count.val filled 0#usize 0#usize
+      (by simp) (by simp) (by rw [hflen]) (by simpa using cursor_start h) (by simp)
+    step with hfill as ⟨b, filled1, hb, hlen1, htake1⟩
+    simp only [hb, ↓reduceIte]
+    step with view_code_spec v s h as ⟨uc, huc⟩
+    step with view_message_spec v s h as ⟨om, hom⟩
+    step with ustatus_with_details_spec uc om filled1 as ⟨u, huc', hom', hdet'⟩
+    refine ⟨u, rfl, by rw [huc', huc], by rw [hom', hom], ?_, ?_⟩
+    · rw [hdet']
+      have htake_all : filled1.val.take count.val = filled1.val := by
+        apply List.take_of_length_le
+        have : filled1.val.length = count.val := by simpa [Slice.length] using hlen1.trans hflen
+        omega
+      rwa [htake_all] at htake1
+    · have hfl : filled1.val.length = count.val := by simpa [Slice.length] using hlen1.trans hflen
+      simp only [hfl, ↓reduceDIte, Slice.length, Slice.from_val, List.length_setSlice!]
+  · have hgt : ¬ count.val ≤ slots.val.length := by simp only [Slice.length] at hfit; omega
+    simp [hfit, hgt]
+
+/-! ## Value equality (`DecodedStatus::eq`) -/
+
+theorem opt_bytes_eq_spec (a b : Option (Slice U8)) :
+    status.opt_bytes_eq a b ⦃ r => r = decide (a.map absBytes = b.map absBytes) ⦄ := by
+  unfold status.opt_bytes_eq
+  cases a with
+  | none =>
+    cases b <;> simp
+  | some x =>
+    cases b with
+    | none => simp
+    | some y => simpa using bytes_eq_spec x y
+
+theorem details_iter_eq_loop_unfold (left right : Slice U8) (rem lo ro : Usize) (eq : Bool) :
+    status.details_iter_eq_loop left right rem lo ro eq =
+      (do let r ← status.details_iter_eq_loop.body left right rem lo ro eq
+          match r with
+          | ControlFlow.cont (r', l', ro', e') =>
+            status.details_iter_eq_loop left right r' l' ro' e'
+          | ControlFlow.done b => ok b) := by
+  rw [status.details_iter_eq_loop, loop.eq_1]
+  congr 1
+  funext r
+  rcases r with ⟨r', l', ro', e'⟩ | b <;> rfl
+
+theorem details_iter_eq_loop_false (left right : Slice U8) (rem lo ro : Usize) :
+    status.details_iter_eq_loop left right rem lo ro false ⦃ b => b = false ⦄ := by
+  rw [details_iter_eq_loop_unfold]
+  unfold status.details_iter_eq_loop.body
+  by_cases h : rem > 0#usize <;> simp [h]
+
+theorem details_iter_eq_loop_spec (left right : Slice U8) (s1 s2 : UStatus)
+    (hlen : s1.details.length = s2.details.length) :
+    ∀ (n k : Nat) (rem lo ro : Usize),
+      rem.val = n → k + n = s1.details.length →
+      CursorRel left s1 k lo.val → CursorRel right s2 k ro.val →
+      status.details_iter_eq_loop left right rem lo ro true ⦃ b =>
+        b = decide (s1.details.drop k = s2.details.drop k) ⦄
+  | 0, k, rem, lo, ro, hrem, hkn, _, _ => by
+    rw [details_iter_eq_loop_unfold]
+    unfold status.details_iter_eq_loop.body
+    have hng : ¬ rem > 0#usize := by scalar_tac
+    have hd1 : s1.details.drop k = [] := List.drop_eq_nil_of_le (by omega)
+    have hd2 : s2.details.drop k = [] := List.drop_eq_nil_of_le (by omega)
+    simp [hng, hd1, hd2]
+  | n + 1, k, rem, lo, ro, hrem, hkn, hc1, hc2 => by
+    rw [details_iter_eq_loop_unfold]
+    unfold status.details_iter_eq_loop.body
+    have hgt : rem > 0#usize := by scalar_tac
+    simp only [hgt, ↓reduceIte]
+    step with next_detail_spec left lo s1 k hc1 as ⟨o1, ho1⟩
+    step with next_detail_spec right ro s2 k hc2 as ⟨o2, ho2⟩
+    cases o1 with
+    | none => simp only at ho1; omega
+    | some p1 =>
+      obtain ⟨a, nl⟩ := p1
+      obtain ⟨hg1, _, hc1'⟩ := ho1
+      cases o2 with
+      | none => simp only at ho2; omega
+      | some p2 =>
+        obtain ⟨b, nr⟩ := p2
+        obtain ⟨hg2, _, hc2'⟩ := ho2
+        obtain ⟨hk1, h1⟩ := List.getElem?_eq_some_iff.mp hg1
+        obtain ⟨hk2, h2⟩ := List.getElem?_eq_some_iff.mp hg2
+        rw [List.drop_eq_getElem_cons hk1, List.drop_eq_getElem_cons hk2, h1, h2]
+        step with bytes_eq_spec a b as ⟨beq, hbeq⟩
+        by_cases hab : absBytes a = absBytes b
+        · have hbt : beq = true := by rw [hbeq, hab]; simp
+          simp only [hbt, ↓reduceIte, lift, bind_ok, List.cons.injEq, hab, true_and]
+          have hw : (core.num.Usize.wrapping_sub rem 1#usize).val = n := by
+            have := wrapping_sub_usize_val rem 1#usize (by simp; omega)
+            have h1u : (1#usize).val = 1 := rfl
+            omega
+          exact details_iter_eq_loop_spec left right s1 s2 hlen n (k + 1)
+            (core.num.Usize.wrapping_sub rem 1#usize) nl nr hw (by omega) hc1' hc2'
+        · have hbf : beq = false := by rw [hbeq]; simp [hab]
+          simp only [hbf, Bool.false_eq_true, ↓reduceIte, bind_ok, List.cons.injEq, hab, false_and,
+            decide_false]
+          exact details_iter_eq_loop_false left right rem lo ro
+
+theorem details_iter_eq_spec (v1 v2 : status.DecodedStatus) (s1 s2 : UStatus)
+    (h1 : ViewRel v1 s1) (h2 : ViewRel v2 s2) (count : Usize)
+    (hc1 : count.val = s1.details.length) (hc2 : count.val = s2.details.length) :
+    status.details_iter_eq v1.input v2.input count ⦃ b => b = decide (s1.details = s2.details) ⦄ := by
+  unfold status.details_iter_eq
+  have h := details_iter_eq_loop_spec v1.input v2.input s1 s2 (by omega) count.val 0 count
+    0#usize 0#usize rfl (by omega) (by simpa using cursor_start h1) (by simpa using cursor_start h2)
+  simpa using h
+
+/-- `DecodedStatus::eq` decides semantic `UStatus` equality regardless of wire encoding. -/
+theorem view_eq_spec (v1 v2 : status.DecodedStatus) (s1 s2 : UStatus)
+    (h1 : ViewRel v1 s1) (h2 : ViewRel v2 s2) :
+    status.DecodedStatus.Insts.CoreCmpPartialEqDecodedStatus.eq v1 v2 ⦃ b =>
+      b = decide (s1 = s2) ⦄ := by
+  unfold status.DecodedStatus.Insts.CoreCmpPartialEqDecodedStatus.eq
+  step with view_code_spec v1 s1 h1 as ⟨c1, hc1⟩
+  step with view_code_spec v2 s2 h2 as ⟨c2, hc2⟩
+  step with ustatuscode_eq_spec c1 c2 as ⟨bceq, hbceq⟩
+  have hcode_iff : c1.raw = c2.raw ↔ s1.code = s2.code := by
+    rw [← hc1, ← hc2]
+    constructor
+    · intro h; simp [absCode, h]
+    · intro h
+      have hi := congrArg Int32.toInt h
+      have hi1 : (absCode c1).toInt = c1.raw.val := by
+        unfold absCode; apply Int32.toInt_ofInt_of_le <;> scalar_tac
+      have hi2 : (absCode c2).toInt = c2.raw.val := by
+        unfold absCode; apply Int32.toInt_ofInt_of_le <;> scalar_tac
+      rw [hi1, hi2] at hi
+      exact IScalar.eq_of_val_eq hi
+  by_cases hceq : s1.code = s2.code
+  · have hct : bceq = true := by rw [hbceq, decide_eq_true_eq]; exact hcode_iff.mpr hceq
+    simp only [hct, ↓reduceIte]
+    step with view_detail_count_spec v1 s1 h1 as ⟨n1, hn1⟩
+    step with view_detail_count_spec v2 s2 h2 as ⟨n2, hn2⟩
+    by_cases hneq : n1 = n2
+    · simp only [hneq, ↓reduceIte]
+      step with view_message_bytes_spec v1 s1 h1 as ⟨m1, hm1⟩
+      step with view_message_bytes_spec v2 s2 h2 as ⟨m2, hm2⟩
+      step with opt_bytes_eq_spec m1 m2 as ⟨bmeq, hbmeq⟩
+      have hmsg_iff : m1.map absBytes = m2.map absBytes ↔ s1.message = s2.message := by
+        rw [hm1, hm2]
+        cases s1.message <;> cases s2.message <;> simp
+        rename_i t1 t2
+        constructor
+        · intro heq
+          change t1.toUTF8.toList = t2.toUTF8.toList at heq
+          have h1' := fromUTF8?_toUTF8_toList t1
+          have h2' := fromUTF8?_toUTF8_toList t2
+          rw [heq] at h1'
+          rw [h1'] at h2'
+          exact Option.some.inj h2'
+        · intro heq; rw [heq]
+      by_cases hmeq : s1.message = s2.message
+      · have hmt : bmeq = true := by rw [hbmeq, decide_eq_true_eq]; exact hmsg_iff.mpr hmeq
+        simp only [hmt, ↓reduceIte]
+        have hlen1 : n2.val = s1.details.length := by rw [← hneq, hn1]
+        step with details_iter_eq_spec v1 v2 s1 s2 h1 h2 n2 hlen1 hn2 as ⟨b, hb⟩
+        rw [hb]
+        cases s1; cases s2
+        simp only at hceq hmeq
+        subst hceq; subst hmeq
+        simp
+      · have hmf : bmeq = false := by
+          rw [hbmeq, decide_eq_false_iff_not]; intro heq; exact hmeq (hmsg_iff.mp heq)
+        simp only [hmf, Bool.false_eq_true, ↓reduceIte, WP.spec_ok]
+        have hns : s1 ≠ s2 := fun h => hmeq (congrArg UStatus.message h)
+        simp [hns]
+    · simp only [hneq, ↓reduceIte, WP.spec_ok]
+      have hns : s1 ≠ s2 := by
+        intro h; apply hneq; apply UScalar.eq_of_val_eq
+        rw [hn1, hn2, h]
+      simp [hns]
+  · have hcf : bceq = false := by
+      rw [hbceq, decide_eq_false_iff_not]; intro heq; exact hceq (hcode_iff.mp heq)
+    simp only [hcf, Bool.false_eq_true, ↓reduceIte, WP.spec_ok]
+    have hns : s1 ≠ s2 := fun h => hceq (congrArg UStatus.code h)
+    simp [hns]
 
 end UpWireProtobufCore

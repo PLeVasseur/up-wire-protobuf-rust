@@ -14,23 +14,17 @@ the profile decoders in `Messages` take.
 -/
 
 open Aeneas Aeneas.Std Result
-open UPProtocol.Basics UPProtocol.Basics.Proto
+open UPProtocol.Basics UPProtocol.Wires.Protobuf
 open UpWireProtobufCore.Messages
 
 namespace UpWireProtobufCore
 
-set_option linter.unusedTactic false
-set_option linter.unnecessarySimpa false
-set_option linter.style.multiGoal false
-
-/-- The decoder errors are exactly the profile failures. -/
+/-- The status-decoder errors mapped to the profile failures. -/
 def absErr : message.DecodeError → Failure
   | .Malformed => .malformed
   | .OutOfRange => .outOfRange
   | .GroupDepthExceeded => .depthExceeded
-
-theorem absErr_injective : Function.Injective absErr := by
-  intro a b h; cases a <;> cases b <;> simp_all [absErr]
+  | .InvalidUuid => .malformed
 
 /-- A body range and the bytes after it. -/
 def blockOut (bs : Slice U8) :
@@ -134,19 +128,18 @@ theorem byte_span_spec (bs : Slice U8) (f t : Usize) :
     message.byte_span bs f t ⦃ o => o.map absBytes =
       (if f.val ≤ t.val ∧ t.val ≤ bs.length then some (absRange bs f.val t.val) else none) ⦄ := by
   unfold message.byte_span
-  by_cases ht : t.val ≤ bs.length
-  · have ht' : ¬ t > Slice.len bs := by scalar_tac
-    simp only [ht', ↓reduceIte]
-    step with core.slice.Slice.split_at.spec as ⟨head, _, hh1, _, hhv, _⟩
-    simp only [core.slice.Slice.get,
-      core.slice.index.SliceIndexRangeFromUsizeSlice.get]
-    by_cases hf : f.val ≤ t.val
-    · have hf' : f ≤ Slice.length head := by scalar_tac
-      simp only [hf', ↓reduceIte, WP.spec_ok, Option.map_some, hf, ht, and_self]
-      simp [absRange, absBytes, Slice.drop, hhv, List.map_take, List.map_drop, List.drop_take]
-    · have hf' : ¬ f ≤ Slice.length head := by scalar_tac
-      simp [hf', hf]
-  · have ht' : t > Slice.len bs := by scalar_tac
-    simp [ht', ht]
+  simp only [core.slice.Slice.get, core.slice.index.SliceIndexRangeUsizeSlice.get]
+  by_cases h : f.val ≤ t.val ∧ t.val ≤ bs.length
+  · have h1 : f ≤ t := by scalar_tac
+    have h2 : t.val ≤ bs.val.length := by simpa [Slice.length] using h.2
+    simp only [h1, h2, ↓reduceIte, WP.spec_ok, Option.map_some, h, and_self]
+    simp [absRange, absBytes, List.slice]
+  · simp only [h, ↓reduceIte]
+    by_cases h1 : f ≤ t
+    · have h2 : ¬ t.val ≤ bs.val.length := by
+        have : f.val ≤ t.val := by scalar_tac
+        simp only [Slice.length] at h; omega
+      simp [h1, h2]
+    · simp [h1]
 
 end UpWireProtobufCore

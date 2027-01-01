@@ -12,17 +12,92 @@ scanner proof in `Wire`, with the input length as fuel. Ported from the C3 statu
 -/
 
 open Aeneas Aeneas.Std Result
-open UPProtocol.Basics UPProtocol.Basics.Proto
+open UPProtocol.Basics UPProtocol.Wires.Protobuf
 open UpWireProtobufCore.Messages
 
 namespace UpWireProtobufCore
 
-set_option linter.unusedTactic false
-set_option linter.unnecessarySimpa false
-set_option linter.style.multiGoal false
-
 /-- A Rust `i32` as the spec's `Int32`. -/
 def absI32 (x : I32) : Int32 := Int32.ofInt x.val
+
+private theorem signed_code_lo (v : U64) (h : v.val < 2 ^ 31) :
+    (do let a ← lift (core.num.U64.to_le_bytes v)
+        let b0 ← Array.index_usize a 0#usize
+        let b1 ← Array.index_usize a 1#usize
+        let b2 ← Array.index_usize a 2#usize
+        let b3 ← Array.index_usize a 3#usize
+        let i ← lift (core.num.I32.from_le_bytes (Array.make 4#usize [b0, b1, b2, b3]))
+        ok (some i)) ⦃ r => r.map absI32 = some (Int32.ofNat v.val) ⦄ := by
+  have hlit := u64_to_le_bytes_little v
+  have hlen : (core.num.U64.to_le_bytes v).val.length = 8 := by simp
+  rcases hbytes : (core.num.U64.to_le_bytes v).val with
+    _ | ⟨b0, _ | ⟨b1, _ | ⟨b2, _ | ⟨b3, _ | ⟨b4, _ | ⟨b5, _ | ⟨b6, _ | ⟨b7, _ | ⟨b8, rest⟩⟩⟩⟩⟩⟩⟩⟩⟩ <;>
+    simp [hbytes] at hlen
+  rw [hbytes] at hlit
+  simp only [List.map_cons, UPProtocol.Wires.Protobuf.little, List.cons.injEq] at hlit
+  obtain ⟨e0, e1, e2, e3, _⟩ := hlit
+  have hbv : ∀ (b : U8) (n : Nat), UInt8.ofNat b.val = UInt8.ofNat n → b.val = n % 256 := by
+    intro b n he
+    have hb := b.hBounds
+    have ht := congrArg UInt8.toNat he
+    simp only [UInt8.toNat_ofNat'] at ht
+    rw [Nat.mod_eq_of_lt (by simpa [u8_size] using hb)] at ht
+    simpa using ht
+  have hb0 := hbv b0 v.val e0
+  have hb1 := hbv b1 (v.val / 256) e1
+  have hb2 := hbv b2 (v.val / 256 / 256) e2
+  have hb3 := hbv b3 (v.val / 256 / 256 / 256) e3
+  simp only [lift, bind_ok, Array.index_usize, Array.getElem?_Usize_eq, hbytes,
+    show (0#usize).val = 0 from rfl, show (1#usize).val = 1 from rfl,
+    show (2#usize).val = 2 from rfl, show (3#usize).val = 3 from rfl,
+    List.getElem?_cons_zero, List.getElem?_cons_succ, WP.spec_ok, Option.map_some, absI32]
+  rw [← Int32.ofInt_eq_ofNat]
+  refine congrArg (fun x => some (Int32.ofInt x)) ?_
+  have hnat : (core.num.I32.from_le_bytes (Array.make 4#usize [b0, b1, b2, b3])).bv.toNat = v.val := by
+    rw [i32_from_le_bytes_bv_toNat, hb0, hb1, hb2, hb3]; omega
+  simp only [IScalar.val, BitVec.toInt, show IScalarTy.I32.numBits = 32 from rfl, hnat]
+  have hlt : 2 * v.val < 2 ^ 32 := by omega
+  simp only [hlt, ↓reduceIte]
+
+private theorem signed_code_hi (v : U64) (h1 : 2 ^ 64 - 2 ^ 31 ≤ v.val) (h2 : v.val < 2 ^ 64) :
+    (do let a ← lift (core.num.U64.to_le_bytes v)
+        let b0 ← Array.index_usize a 0#usize
+        let b1 ← Array.index_usize a 1#usize
+        let b2 ← Array.index_usize a 2#usize
+        let b3 ← Array.index_usize a 3#usize
+        let i ← lift (core.num.I32.from_le_bytes (Array.make 4#usize [b0, b1, b2, b3]))
+        ok (some i)) ⦃ r => r.map absI32 = some (Int32.ofInt ((v.val : Int) - 2 ^ 64)) ⦄ := by
+  have hlit := u64_to_le_bytes_little v
+  have hlen : (core.num.U64.to_le_bytes v).val.length = 8 := by simp
+  rcases hbytes : (core.num.U64.to_le_bytes v).val with
+    _ | ⟨b0, _ | ⟨b1, _ | ⟨b2, _ | ⟨b3, _ | ⟨b4, _ | ⟨b5, _ | ⟨b6, _ | ⟨b7, _ | ⟨b8, rest⟩⟩⟩⟩⟩⟩⟩⟩⟩ <;>
+    simp [hbytes] at hlen
+  rw [hbytes] at hlit
+  simp only [List.map_cons, UPProtocol.Wires.Protobuf.little, List.cons.injEq] at hlit
+  obtain ⟨e0, e1, e2, e3, _⟩ := hlit
+  have hbv : ∀ (b : U8) (n : Nat), UInt8.ofNat b.val = UInt8.ofNat n → b.val = n % 256 := by
+    intro b n he
+    have hb := b.hBounds
+    have ht := congrArg UInt8.toNat he
+    simp only [UInt8.toNat_ofNat'] at ht
+    rw [Nat.mod_eq_of_lt (by simpa [u8_size] using hb)] at ht
+    simpa using ht
+  have hb0 := hbv b0 v.val e0
+  have hb1 := hbv b1 (v.val / 256) e1
+  have hb2 := hbv b2 (v.val / 256 / 256) e2
+  have hb3 := hbv b3 (v.val / 256 / 256 / 256) e3
+  simp only [lift, bind_ok, Array.index_usize, Array.getElem?_Usize_eq, hbytes,
+    show (0#usize).val = 0 from rfl, show (1#usize).val = 1 from rfl,
+    show (2#usize).val = 2 from rfl, show (3#usize).val = 3 from rfl,
+    List.getElem?_cons_zero, List.getElem?_cons_succ, WP.spec_ok, Option.map_some, absI32]
+  refine congrArg (fun x => some (Int32.ofInt x)) ?_
+  have hnat : (core.num.I32.from_le_bytes (Array.make 4#usize [b0, b1, b2, b3])).bv.toNat =
+      v.val % 2 ^ 32 := by
+    rw [i32_from_le_bytes_bv_toNat, hb0, hb1, hb2, hb3]; omega
+  simp only [IScalar.val, BitVec.toInt, show IScalarTy.I32.numBits = 32 from rfl, hnat]
+  have hge : ¬ 2 * (v.val % 2 ^ 32) < 2 ^ 32 := by omega
+  simp only [hge, ↓reduceIte]
+  omega
 
 theorem signed_code_spec (v : U64) :
     status.signed_code v ⦃ r => r.map absI32 = int32? v.val ⦄ := by
@@ -30,21 +105,14 @@ theorem signed_code_spec (v : U64) :
   have hv : v.val < 2^64 := by scalar_tac
   split
   · have h : v.val < 2^31 := by scalar_tac
-    simp only [lift, bind_ok, WP.spec_ok, Option.map_some, h, ↓reduceIte, absI32,
-      UScalar.hcast_val_eq]
-    rw [← Int32.ofInt_eq_ofNat]
-    refine congrArg (fun x => some (Int32.ofInt x)) ?_
-    simp only [IScalarTy.numBits]
-    rw [Int.bmod_eq_of_le] <;> omega
+    simp only [h, ↓reduceIte]
+    exact signed_code_lo v h
   · have h : ¬ v.val < 2^31 := by scalar_tac
+    simp only [h, ↓reduceIte]
     split
-    · have h2 : 2^64 - 2^31 ≤ v.val ∧ v.val < 2^64 := ⟨by scalar_tac, hv⟩
-      simp only [lift, bind_ok, WP.spec_ok, Option.map_some, ↓reduceIte, h2, absI32,
-        UScalar.hcast_val_eq, and_self]
-      refine congrArg (fun x => some (Int32.ofInt x)) ?_
-      simp only [IScalarTy.numBits]
-      rw [Int.bmod_def]
-      split <;> omega
+    · have h1 : 2^64 - 2^31 ≤ v.val := by scalar_tac
+      simp only [h1, hv, and_self, ↓reduceIte]
+      exact signed_code_hi v h1 hv
     · have h2 : ¬ (2^64 - 2^31 ≤ v.val ∧ v.val < 2^64) := by
         intro ⟨h3, _⟩; have : v < 18446744071562067968#u64 := by scalar_tac
         contradiction

@@ -47,6 +47,63 @@ fn overlong_or_unterminated() {
 }
 
 #[test]
+fn canonical_varint_rejects_overlong_and_overflowing() {
+    for value in [
+        0u64,
+        1,
+        127,
+        128,
+        150,
+        16_383,
+        16_384,
+        u64::from(u32::MAX),
+        (1u64 << 63) - 1,
+        1u64 << 63,
+        u64::MAX,
+    ] {
+        let (encoded, len) = write_varint(value);
+        assert_eq!(read_canonical_varint(&encoded), Some((value, len)));
+    }
+    // Non-minimal encodings are rejected.
+    for overlong in [
+        &[0x80, 0x00][..],
+        &[0x81, 0x00],
+        &[0x96, 0x81, 0x00],
+        &[0x80, 0x80, 0x80, 0x80, 0x00],
+        &[0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x00],
+    ] {
+        assert_eq!(read_canonical_varint(overlong), None, "{overlong:?}");
+    }
+    // Unterminated and 10th-byte overflow are rejected.
+    assert_eq!(read_canonical_varint(&[]), None);
+    assert_eq!(read_canonical_varint(&[0x80; 10]), None);
+    assert_eq!(
+        read_canonical_varint(&[0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x02]),
+        None
+    );
+
+    // Canonical uint32 checks both canonical minimality and 32-bit width.
+    assert_eq!(read_canonical_uint32(&[0x00]), Ok((0, 1)));
+    assert_eq!(
+        read_canonical_uint32(&[0xff, 0xff, 0xff, 0xff, 0x0f]),
+        Ok((u32::MAX, 5))
+    );
+    assert_eq!(
+        read_canonical_uint32(&[0x80, 0x00]),
+        Err(VarintError::Malformed)
+    );
+    assert_eq!(
+        read_canonical_uint32(&[0x80, 0x80, 0x80, 0x80, 0x00]),
+        Err(VarintError::Malformed)
+    );
+    assert_eq!(
+        read_canonical_uint32(&[0x80, 0x80, 0x80, 0x80, 0x10]),
+        Err(VarintError::OutOfRange)
+    );
+    assert_eq!(read_canonical_uint32(&[0x80]), Err(VarintError::Malformed));
+}
+
+#[test]
 fn five_groups_are_not_a_width_check() {
     assert_eq!(
         read_varint_at_most_five_bytes(&[255, 255, 255, 255, 127]),

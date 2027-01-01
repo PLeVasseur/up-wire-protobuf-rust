@@ -11,14 +11,10 @@ loops. Ported from the C3 status/uri candidate, status part only.
 -/
 
 open Aeneas Aeneas.Std Result
-open UPProtocol.Basics UPProtocol.Basics.Proto
+open UPProtocol.Basics UPProtocol.Wires.Protobuf
 open UpWireProtobufCore.Messages
 
 namespace UpWireProtobufCore
-
-set_option linter.unusedTactic false
-set_option linter.unnecessarySimpa false
-set_option linter.style.multiGoal false
 
 /-- Read a valid key, then continue with its number and the remaining bytes. -/
 def keyStep {β : Type} (L : Bytes) (g : Nat → Bytes → Decoded β) : Decoded β :=

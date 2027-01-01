@@ -10,11 +10,9 @@ import UpWireProtobufCore.Writer
 -/
 
 open Aeneas Aeneas.Std Result
-open UPProtocol.Basics
+open UPProtocol.Basics UPProtocol.Wires
 
 namespace UpWireProtobufCore
-
-set_option linter.unnecessarySimpa false
 
 /-- An atomic encoder outcome for the bytes `chunk`: written at the start of `out` with every other
 byte kept, or `OutputTooSmall` with `out` unchanged exactly when they do not fit. -/
@@ -25,7 +23,7 @@ def UuidOut (chunk : List UInt8) (out : Slice U8) :
   | (.Err e, out') => e = .OutputTooSmall ∧ out' = out ∧ out.length < chunk.length
 
 theorem encode_uuid_spec (id : up_core.uuid.UUID) (out : Slice U8) :
-    uuid.encode_uuid id out ⦃ r => UuidOut (Proto.uuid (absUuid id)) out r ⦄ := by
+    uuid.encode_uuid id out ⦃ r => UuidOut (Protobuf.uuid (absUuid id)) out r ⦄ := by
   unfold uuid.encode_uuid
   obtain ⟨⟨buf, len⟩, hr, h1, _, h3, h4⟩ := ok_of_spec (uuid_message_spec id)
   simp only at h1 h3 h4
@@ -41,7 +39,7 @@ theorem encode_uuid_spec (id : up_core.uuid.UUID) (out : Slice U8) :
     have hw := put_bytes_spec out 0#usize
       (Slice.from ((Array.to_slice buf).val.slice 0 len.val) (by scalar_tac)) (by simp)
     have habs : absBytes (Slice.from ((Array.to_slice buf).val.slice 0 len.val) (by scalar_tac)) =
-        Proto.uuid (absUuid id) := by
+        Protobuf.uuid (absUuid id) := by
       rw [← h1]
       simp [absBytes, Array.to_slice, List.slice, List.map_take]
     rw [habs] at hw

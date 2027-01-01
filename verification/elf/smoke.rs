@@ -1,26 +1,32 @@
 // SPDX-License-Identifier: Apache-2.0
-//! QEMU smoke for up-wire-protobuf-core C2 + C3: the slice's tests/wire.rs, tests/uuid.rs,
-//! tests/status.rs and doctest vectors plus small-domain sweeps of varint, tag, skip and the
-//! `UUID` / `UStatus` codecs, ported to a no_std check callback (`check(name, ok)`). Executed only
-//! under emulation (QEMU_EMULATED_ONLY).
+//! QEMU smoke for `up-wire-protobuf-core` (`QEMU_EMULATED_ONLY`): wire
+//! primitive sweeps, `UUID` / `UStatus` codec checks, canonical varint checks,
+//! uProtocol UUIDv7 validation, and `up_core::WireCodec` framed round-trips
+//! ported to a `no_std` check callback (`check(name, ok)`).
+
 use core::hint::black_box;
-use up_core::{UStatus, UStatusCode, UUID};
-use up_wire_protobuf_core::{
-    decode_status, decode_uuid, encode_status, encode_uuid, DecodeError, EncodeError,
-};
+use up_core::wire::{decode_framed, encode_framed};
+use up_core::{NoEnvelope, UStatus, UStatusCode, WireCodec, UUID};
 use up_wire_protobuf_core::skip::{skip_field, skip_group, GroupStackLimit, MAX_GROUP_DEPTH};
 use up_wire_protobuf_core::tag::{is_valid_field_key, read_tag, WireTag, WireType};
 use up_wire_protobuf_core::varint::{
-    read_length_delimited, read_uint32, read_varint, read_varint_at_most_five_bytes, write_varint,
-    VarintError,
+    read_canonical_uint32, read_canonical_varint, read_length_delimited, read_uint32, read_varint,
+    read_varint_at_most_five_bytes, write_varint, VarintError,
+};
+use up_wire_protobuf_core::{
+    decode_status, decode_uprotocol_uuid, decode_uuid, encode_status, encode_uuid, DecodeError,
+    EncodeError, OwnedStatus, ProtobufStatusCodec, ProtobufUuidCodec, MAX_UUID_LEN,
+    PROTOBUF_WIRE_FORMAT_ID,
 };
 
 fn ok(r: Result<usize, GroupStackLimit>, n: usize) -> bool {
     matches!(r, Ok(m) if m == n)
 }
+
 fn malformed(r: Result<usize, GroupStackLimit>) -> bool {
     matches!(r, Err(GroupStackLimit::Malformed))
 }
+
 fn too_deep(r: Result<usize, GroupStackLimit>) -> bool {
     matches!(r, Err(GroupStackLimit::GroupDepthExceeded))
 }
@@ -39,8 +45,8 @@ fn nest(buf: &mut [u8; 160], d: usize, ends: usize) -> usize {
     n
 }
 
-pub fn uvh_smoke(check: &mut dyn FnMut(&'static str, bool)) {
-    // varint: shortest encoding, zero padding and round trip (tests/wire.rs + sweeps)
+pub fn up_smoke(check: &mut dyn FnMut(&'static str, bool)) {
+    // varint: shortest encoding, zero padding, wire read, and canonical read
     for (value, size) in [
         (0u64, 1usize),
         (127, 1),
@@ -54,33 +60,121 @@ pub fn uvh_smoke(check: &mut dyn FnMut(&'static str, bool)) {
     ] {
         let (encoded, count) = write_varint(black_box(value));
         check("write_varint size", count == size);
-        check("write_varint zero tail", encoded.iter().skip(size).all(|b| *b == 0));
-        check("read_varint round trip", read_varint(&encoded) == Some((value, size)));
+        check(
+            "write_varint zero tail",
+            encoded.iter().skip(size).all(|b| *b == 0),
+        );
+        check(
+            "read_varint round trip",
+            read_varint(&encoded) == Some((value, size)),
+        );
+        check(
+            "read_canonical_varint round trip",
+            read_canonical_varint(&encoded) == Some((value, size)),
+        );
     }
-    check("write_varint 300", write_varint(300) == ([172, 2, 0, 0, 0, 0, 0, 0, 0, 0], 2));
+    check(
+        "write_varint 300",
+        write_varint(300) == ([172, 2, 0, 0, 0, 0, 0, 0, 0, 0], 2),
+    );
     for shift in 0..64u32 {
         for delta in [0u64, 1, 2] {
             let value = (1u64 << shift).wrapping_sub(delta);
             let (encoded, count) = write_varint(black_box(value));
             let bits = 64 - value.leading_zeros() as usize;
             check("varint length", count == bits.max(1).div_ceil(7));
-            check("varint sweep", read_varint(&encoded[..count]) == Some((value, count)));
+            check(
+                "varint sweep",
+                read_varint(&encoded[..count]) == Some((value, count)),
+            );
+            check(
+                "canonical varint sweep",
+                read_canonical_varint(&encoded[..count]) == Some((value, count)),
+            );
         }
     }
     for value in 0..2048u64 {
         let (encoded, count) = write_varint(black_box(value));
-        check("varint small", read_varint(&encoded) == Some((value, count)));
+        check(
+            "varint small",
+            read_varint(&encoded) == Some((value, count)),
+        );
+        check(
+            "canonical varint small",
+            read_canonical_varint(&encoded) == Some((value, count)),
+        );
     }
     check("varint empty", read_varint(&[]).is_none());
-    check("varint non-minimal", read_varint(&[128, 0, 7]) == Some((0, 2)));
+    check(
+        "varint non-minimal wire",
+        read_varint(&[128, 0, 7]) == Some((0, 2)),
+    );
+    check(
+        "canonical varint rejects overlong zero",
+        read_canonical_varint(&[128, 0, 7]).is_none(),
+    );
+    check(
+        "canonical varint rejects overlong one",
+        read_canonical_varint(&[129, 0]).is_none(),
+    );
+    check(
+        "canonical varint rejects ten zero",
+        read_canonical_varint(&[128, 128, 128, 128, 128, 128, 128, 128, 128, 0]).is_none(),
+    );
     check("varint unterminated", read_varint(&[128; 10]).is_none());
-    check("varint tenth overflow", read_varint(&[255, 255, 255, 255, 255, 255, 255, 255, 255, 2]).is_none());
-    check("varint ten zero", read_varint(&[128, 128, 128, 128, 128, 128, 128, 128, 128, 0]) == Some((0, 10)));
-    check("varint5 six", read_varint_at_most_five_bytes(&[128, 128, 128, 128, 128, 1]).is_none());
-    check("varint5 wide", read_varint_at_most_five_bytes(&[255, 255, 255, 255, 127]) == Some(((1 << 35) - 1, 5)));
-    check("uint32 max", matches!(read_uint32(&[255, 255, 255, 255, 15]), Ok((u32::MAX, 5))));
-    check("uint32 range", matches!(read_uint32(&[128, 128, 128, 128, 16]), Err(VarintError::OutOfRange)));
-    check("uint32 malformed", matches!(read_uint32(&[128, 128]), Err(VarintError::Malformed)));
+    check(
+        "varint tenth overflow",
+        read_varint(&[255, 255, 255, 255, 255, 255, 255, 255, 255, 2]).is_none(),
+    );
+    check(
+        "varint ten zero",
+        read_varint(&[128, 128, 128, 128, 128, 128, 128, 128, 128, 0]) == Some((0, 10)),
+    );
+    check(
+        "varint5 six",
+        read_varint_at_most_five_bytes(&[128, 128, 128, 128, 128, 1]).is_none(),
+    );
+    check(
+        "varint5 wide",
+        read_varint_at_most_five_bytes(&[255, 255, 255, 255, 127]) == Some(((1 << 35) - 1, 5)),
+    );
+    check(
+        "uint32 max",
+        matches!(read_uint32(&[255, 255, 255, 255, 15]), Ok((u32::MAX, 5))),
+    );
+    check(
+        "uint32 range",
+        matches!(
+            read_uint32(&[128, 128, 128, 128, 16]),
+            Err(VarintError::OutOfRange)
+        ),
+    );
+    check(
+        "uint32 malformed",
+        matches!(read_uint32(&[128, 128]), Err(VarintError::Malformed)),
+    );
+    check(
+        "canonical uint32 max",
+        matches!(
+            read_canonical_uint32(&[255, 255, 255, 255, 15]),
+            Ok((u32::MAX, 5))
+        ),
+    );
+    check(
+        "canonical uint32 overlong",
+        matches!(
+            read_canonical_uint32(&[128, 0]),
+            Err(VarintError::Malformed)
+        ),
+    );
+    check(
+        "canonical uint32 range",
+        matches!(
+            read_canonical_uint32(&[128, 128, 128, 128, 16]),
+            Err(VarintError::OutOfRange)
+        ),
+    );
+
     // tag: field validation and wire codes
     check("key 7", !is_valid_field_key(7));
     check("key 8", is_valid_field_key(8));
@@ -88,19 +182,34 @@ pub fn uvh_smoke(check: &mut dyn FnMut(&'static str, bool)) {
     check("key over", !is_valid_field_key(0x1_0000_0000));
     for key in 0..=127u8 {
         let expect = (key >= 8).then_some((u32::from(key >> 3), key & 7, u64::from(key), 1usize));
-        let got = read_tag(&[key, 0]).map(|(t, n)| (t.field_number(), t.wire_type(), t.raw_key(), n));
+        let got =
+            read_tag(&[key, 0]).map(|(t, n)| (t.field_number(), t.wire_type(), t.raw_key(), n));
         check("read_tag one byte", got == expect);
     }
-    check("read_tag wide", read_tag(&[128, 128, 128, 128, 16]).is_none());
+    check(
+        "read_tag wide",
+        read_tag(&[128, 128, 128, 128, 16]).is_none(),
+    );
     for raw in 0..=255u8 {
-        check("wire type", WireType::from_raw(raw).map(WireType::as_raw) == (raw < 6).then_some(raw));
+        check(
+            "wire type",
+            WireType::from_raw(raw).map(WireType::as_raw) == (raw < 6).then_some(raw),
+        );
     }
     for field in [1u32, 63, (1 << 29) - 1] {
         for code in 0..=7u8 {
             let raw = 8 * u64::from(field) + u64::from(code);
             let (bytes, _) = write_varint(raw);
-            for key in [WireTag::new(field, code), WireTag::from_raw_key(raw), read_tag(&bytes).map(|(k, _)| k)] {
-                check("tag triple", key.map(|k| (k.field_number(), k.wire_type(), k.raw_key())) == Some((field, code, raw)));
+            for key in [
+                WireTag::new(field, code),
+                WireTag::from_raw_key(raw),
+                read_tag(&bytes).map(|(k, _)| k),
+            ] {
+                check(
+                    "tag triple",
+                    key.map(|k| (k.field_number(), k.wire_type(), k.raw_key()))
+                        == Some((field, code, raw)),
+                );
             }
         }
     }
@@ -113,12 +222,23 @@ pub fn uvh_smoke(check: &mut dyn FnMut(&'static str, bool)) {
     for raw in [0, 7, 1 << 32, u64::MAX] {
         check("raw key range", WireTag::from_raw_key(raw).is_none());
     }
+
     // length-delimited bodies
-    check("block empty", read_length_delimited(&[128, 0, 9]) == Some((2, 0)));
-    check("block two", read_length_delimited(&[2, 44, 44]) == Some((1, 2)));
+    check(
+        "block empty",
+        read_length_delimited(&[128, 0, 9]) == Some((2, 0)),
+    );
+    check(
+        "block two",
+        read_length_delimited(&[2, 44, 44]) == Some((1, 2)),
+    );
     check("block short", read_length_delimited(&[2, 44]).is_none());
-    check("block int32", read_length_delimited(&[128, 128, 128, 128, 8]).is_none());
-    // skip_field / skip_group (skip_value and skip_fixed are reached through both)
+    check(
+        "block int32",
+        read_length_delimited(&[128, 128, 128, 128, 8]).is_none(),
+    );
+
+    // skip_field / skip_group
     check("skip varint", ok(skip_field(1, 0, &[128, 1, 7]), 2));
     check("skip fixed64", ok(skip_field(1, 1, &[0; 9]), 8));
     check("skip fixed64 short", malformed(skip_field(1, 1, &[0; 7])));
@@ -128,38 +248,75 @@ pub fn uvh_smoke(check: &mut dyn FnMut(&'static str, bool)) {
     for code in [4u8, 6, 7, 8, 255] {
         check("skip reserved", malformed(skip_field(1, code, &[0; 9])));
     }
-    let body = [8, 128, 1, 9, 0, 0, 0, 0, 0, 0, 0, 0, 10, 1, 44, 13, 0, 0, 0, 0, 11, 12, 19, 20, 44, 0];
+    let body = [
+        8, 128, 1, 9, 0, 0, 0, 0, 0, 0, 0, 0, 10, 1, 44, 13, 0, 0, 0, 0, 11, 12, 19, 20, 44, 0,
+    ];
     check("group mixed", ok(skip_group(5, &body), 25));
-    for input in [&[11, 44, 12][..], &[12], &[9, 1], &[8, 128], &[10, 2, 1], &[13, 0], &[14], &[15], &[4], &[]] {
+    for input in [
+        &[11, 44, 12][..],
+        &[12],
+        &[9, 1],
+        &[8, 128],
+        &[10, 2, 1],
+        &[13, 0],
+        &[14],
+        &[15],
+        &[4],
+        &[],
+    ] {
         check("group malformed", malformed(skip_group(5, input)));
     }
     let mut buf = [0u8; 160];
     for d in 0..=70usize {
         let n = nest(&mut buf, d, d + 1);
         let r = skip_field(5, 3, &buf[..n]);
-        let expect = if d < MAX_GROUP_DEPTH { ok(r, n) } else { too_deep(r) };
+        let expect = if d < MAX_GROUP_DEPTH {
+            ok(r, n)
+        } else {
+            too_deep(r)
+        };
         check("depth nested", expect);
         let n = nest(&mut buf, d, d);
         let r = skip_group(5, &buf[..n]);
-        check("depth unclosed", if d < MAX_GROUP_DEPTH { malformed(r) } else { too_deep(r) });
+        check(
+            "depth unclosed",
+            if d < MAX_GROUP_DEPTH {
+                malformed(r)
+            } else {
+                too_deep(r)
+            },
+        );
     }
     let mut siblings = [0u8; 261];
     for (i, slot) in siblings.iter_mut().enumerate() {
-        *slot = if i == 260 { 44 } else if i % 2 == 0 { 11 } else { 12 };
+        *slot = if i == 260 {
+            44
+        } else if i % 2 == 0 {
+            11
+        } else {
+            12
+        };
     }
     check("group siblings", ok(skip_group(5, &siblings), 261));
+
     // crate-level example: walk a two-field message
     let message = [0x08, 0x96, 0x01, 0x12, 0x02, b'h', b'i'];
     let (mut offset, mut fields) = (0usize, 0u32);
     while let Some(rest) = message.get(offset..).filter(|r| !r.is_empty()) {
-        let Some((key, key_len)) = read_tag(rest) else { break };
-        let Ok(len) = skip_field(key.field_number(), key.wire_type(), &rest[key_len..]) else { break };
+        let Some((key, key_len)) = read_tag(rest) else {
+            break;
+        };
+        let Ok(len) = skip_field(key.field_number(), key.wire_type(), &rest[key_len..]) else {
+            break;
+        };
         offset += key_len + len;
         fields += 1;
     }
     check("message walk", offset == message.len() && fields == 2);
+
     smoke_uuid(check);
     smoke_status(check);
+    smoke_wire_codecs(check);
 }
 
 fn malformed_err<T>(r: Result<T, DecodeError>) -> bool {
@@ -180,30 +337,62 @@ fn uuid_wire(msb: u64, lsb: u64) -> [u8; 18] {
 }
 
 fn smoke_uuid(check: &mut dyn FnMut(&'static str, bool)) {
-    // uuid_protobuf_serialization.feature
     let rows: [(u64, u64, [u8; 18]); 2] = [
         (
             0x0000_0000_0001_7000,
             0x8010_1010_1010_1a1a,
-            [0x09, 0x00, 0x70, 0x01, 0, 0, 0, 0, 0, 0x11, 0x1a, 0x1a, 0x10, 0x10, 0x10, 0x10, 0x10, 0x80],
+            [
+                0x09, 0x00, 0x70, 0x01, 0, 0, 0, 0, 0, 0x11, 0x1a, 0x1a, 0x10, 0x10, 0x10, 0x10,
+                0x10, 0x80,
+            ],
         ),
         (
             0xFFFF_FFFF_FFFF_7000,
             0x8010_FFAA_BB99_7700,
-            [0x09, 0x00, 0x70, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x11, 0x00, 0x77, 0x99, 0xbb, 0xaa, 0xff, 0x10, 0x80],
+            [
+                0x09, 0x00, 0x70, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x11, 0x00, 0x77, 0x99, 0xbb,
+                0xaa, 0xff, 0x10, 0x80,
+            ],
         ),
     ];
     for (msb, lsb, wire) in rows {
         let id = decode_uuid(black_box(&wire));
-        check("uuid gherkin decode", matches!(id, Ok(u) if u.msb() == msb && u.lsb() == lsb));
+        check(
+            "uuid gherkin decode",
+            matches!(id, Ok(u) if u.msb() == msb && u.lsb() == lsb),
+        );
+        check(
+            "uuid gherkin uprotocol decode",
+            decode_uprotocol_uuid(black_box(&wire)) == Ok(UUID::from_words(msb, lsb)),
+        );
         if let Ok(u) = id {
             let mut buf = [0u8; 18];
-            check("uuid gherkin encode", encode_uuid(&u, &mut buf) == Ok(18) && buf == wire);
+            check(
+                "uuid gherkin encode",
+                encode_uuid(&u, &mut buf) == Ok(18) && buf == wire,
+            );
         }
     }
-    // zero words are omitted; the tail is zero; every single-bit word round-trips
+    check(
+        "uprotocol uuid rejects empty/nil",
+        decode_uprotocol_uuid(&[]) == Err(DecodeError::InvalidUuid),
+    );
+    let v4_wire = uuid_wire(0x0190_e4c3_1a2b_4c3d, 0x8e4f_5a6b_7c8d_9e0f);
+    check(
+        "uprotocol uuid rejects v4",
+        decode_uprotocol_uuid(&v4_wire) == Err(DecodeError::InvalidUuid),
+    );
+    let bad_var_wire = uuid_wire(0x0190_e4c3_1a2b_7c3d, 0xce4f_5a6b_7c8d_9e0f);
+    check(
+        "uprotocol uuid rejects bad variant",
+        decode_uprotocol_uuid(&bad_var_wire) == Err(DecodeError::InvalidUuid),
+    );
     for shift in 0..64u32 {
-        for (msb, lsb, len) in [(1u64 << shift, 0u64, 9usize), (0, 1u64 << shift, 9), (1u64 << shift, u64::MAX, 18)] {
+        for (msb, lsb, len) in [
+            (1u64 << shift, 0u64, 9usize),
+            (0, 1u64 << shift, 9),
+            (1u64 << shift, u64::MAX, 18),
+        ] {
             let Ok(u) = decode_uuid(&uuid_wire(msb, lsb)) else {
                 check("uuid sweep decode", false);
                 continue;
@@ -211,29 +400,49 @@ fn smoke_uuid(check: &mut dyn FnMut(&'static str, bool)) {
             check("uuid sweep words", u == UUID::from_words(msb, lsb));
             let mut buf = [0xA5u8; 20];
             check("uuid sweep length", encode_uuid(&u, &mut buf) == Ok(len));
-            check("uuid sweep tail kept", buf[len..].iter().all(|b| *b == 0xA5));
+            check(
+                "uuid sweep tail kept",
+                buf[len..].iter().all(|b| *b == 0xA5),
+            );
             check("uuid sweep round trip", decode_uuid(&buf[..len]) == Ok(u));
             let mut short = [0xA5u8; 18];
-            let refused = encode_uuid(&u, &mut short[..len - 1]) == Err(EncodeError::OutputTooSmall);
+            let refused =
+                encode_uuid(&u, &mut short[..len - 1]) == Err(EncodeError::OutputTooSmall);
             check("uuid too short, untouched", refused && short == [0xA5; 18]);
         }
     }
     let empty = decode_uuid(&[]);
-    check("uuid empty", matches!(empty, Ok(u) if u.msb() == 0 && u.lsb() == 0));
+    check(
+        "uuid empty",
+        matches!(empty, Ok(u) if u.msb() == 0 && u.lsb() == 0),
+    );
     if let Ok(u) = empty {
         check("uuid zero encodes empty", encode_uuid(&u, &mut []) == Ok(0));
     }
     let wire: [u8; 43] = [
-        0x18, 0x96, 0x01, 0x22, 0x02, 0xaa, 0xbb, 0x2d, 1, 2, 3, 4, 0x33, 0x3b, 0x3c, 0x34, 0x09, 1, 0, 0, 0, 0,
-        0, 0, 0, 0x11, 2, 0, 0, 0, 0, 0, 0, 0, 0x09, 9, 0, 0, 0, 0, 0, 0, 0,
+        0x18, 0x96, 0x01, 0x22, 0x02, 0xaa, 0xbb, 0x2d, 1, 2, 3, 4, 0x33, 0x3b, 0x3c, 0x34, 0x09,
+        1, 0, 0, 0, 0, 0, 0, 0, 0x11, 2, 0, 0, 0, 0, 0, 0, 0, 0x09, 9, 0, 0, 0, 0, 0, 0, 0,
     ];
-    check("uuid unknown fields", matches!(decode_uuid(&wire[..34]), Ok(u) if u.msb() == 1 && u.lsb() == 2));
-    check("uuid last wins", matches!(decode_uuid(&wire), Ok(u) if u.msb() == 9));
+    check(
+        "uuid unknown fields",
+        matches!(decode_uuid(&wire[..34]), Ok(u) if u.msb() == 1 && u.lsb() == 2),
+    );
+    check(
+        "uuid last wins",
+        matches!(decode_uuid(&wire), Ok(u) if u.msb() == 9),
+    );
     let mut buf = [0u8; 160];
     for d in 0..=70usize {
         let n = nest(&mut buf, d, d);
         let r = decode_uuid(&buf[..n]);
-        check("uuid depth", if d <= MAX_GROUP_DEPTH { r.is_ok() } else { matches!(r, Err(DecodeError::GroupDepthExceeded)) });
+        check(
+            "uuid depth",
+            if d <= MAX_GROUP_DEPTH {
+                r.is_ok()
+            } else {
+                matches!(r, Err(DecodeError::GroupDepthExceeded))
+            },
+        );
     }
     let bad: [&[u8]; 10] = [
         &[0x08, 0x01],
@@ -244,11 +453,16 @@ fn smoke_uuid(check: &mut dyn FnMut(&'static str, bool)) {
         &[0x2b],
         &[0x1e],
         &[0x22, 0x05, 1],
-        &[0x18, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x02],
+        &[
+            0x18, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x02,
+        ],
         &[0x12, 0x00],
     ];
     for wire in bad {
-        check("uuid malformed", malformed_err(decode_uuid(black_box(wire))));
+        check(
+            "uuid malformed",
+            malformed_err(decode_uuid(black_box(wire))),
+        );
     }
 }
 
@@ -266,7 +480,21 @@ fn status_wire(code: i32, out: &mut [u8; 16]) -> usize {
 }
 
 fn smoke_status(check: &mut dyn FnMut(&'static str, bool)) {
-    for code in [0i32, 1, 5, 13, 16, 17, 127, 128, 1000, -1, -16, i32::MIN, i32::MAX] {
+    for code in [
+        0i32,
+        1,
+        5,
+        13,
+        16,
+        17,
+        127,
+        128,
+        1000,
+        -1,
+        -16,
+        i32::MIN,
+        i32::MAX,
+    ] {
         let mut wire = [0u8; 16];
         let n = status_wire(black_box(code), &mut wire);
         let Ok(view) = decode_status(&wire[..n]) else {
@@ -275,36 +503,70 @@ fn smoke_status(check: &mut dyn FnMut(&'static str, bool)) {
         };
         check("status code", view.code().raw_code() == code);
         check("status message", view.message() == Some("m"));
-        check("status no details", view.detail_count() == 0 && view.details().next().is_none());
+        check(
+            "status no details",
+            view.detail_count() == 0 && view.details().next().is_none(),
+        );
         let status = UStatus::from_raw(code, Some("m"));
         check("status value", view.to_status(&mut []) == Some(status));
         let mut out = [0xA5u8; 16];
         let short = encode_status(&status, &mut out[..n - 1]);
-        check("status too short, untouched", short == Err(EncodeError::OutputTooSmall) && out == [0xA5; 16]);
+        check(
+            "status too short, untouched",
+            short == Err(EncodeError::OutputTooSmall) && out == [0xA5; 16],
+        );
         let enc = encode_status(&status, &mut out);
-        check("status encode round trip", enc == Ok(n) && out[..n] == wire[..n]);
+        check(
+            "status encode round trip",
+            enc == Ok(n) && out[..n] == wire[..n],
+        );
         check("status tail kept", out[n..].iter().all(|b| *b == 0xA5));
     }
-    // two details, read in one pass
-    let wire = [0x08, 0x0a, 0x1a, 0x03, 0x0a, 0x01, b'x', 0x1a, 0x02, 0x12, 0x00];
+    let wire = [
+        0x08, 0x0a, 0x1a, 0x03, 0x0a, 0x01, b'x', 0x1a, 0x02, 0x12, 0x00,
+    ];
     let details = [&wire[4..7], &wire[9..11]];
     if let Ok(view) = decode_status(black_box(&wire)) {
-        check("status details", view.detail_count() == 2 && view.message().is_none());
+        check(
+            "status details",
+            view.detail_count() == 2 && view.message().is_none(),
+        );
         check("status detail order", view.details().eq(details));
         let mut slots: [&[u8]; 3] = [&[]; 3];
         let status = UStatus::with_details(UStatusCode::from_raw(10), None, &details);
-        check("status to_status", view.to_status(&mut slots) == Some(status));
-        check("status to_status too few", view.to_status(&mut slots[..1]).is_none());
+        check(
+            "status to_status",
+            view.to_status(&mut slots) == Some(status),
+        );
+        check(
+            "status to_status too few",
+            view.to_status(&mut slots[..1]).is_none(),
+        );
         let mut out = [0u8; 11];
-        check("status encode details", encode_status(&status, &mut out) == Ok(11) && out == wire);
+        check(
+            "status encode details",
+            encode_status(&status, &mut out) == Ok(11) && out == wire,
+        );
     } else {
         check("status details decode", false);
     }
-    for (index, bad) in [(0usize, [&[0x0a, 0x01, 0xff][..], details[0]]), (1, [details[0], &[0x0a, 0x01, 0xff]])] {
+    for (index, bad) in [
+        (0usize, [&[0x0a, 0x01, 0xff][..], details[0]]),
+        (1, [details[0], &[0x0a, 0x01, 0xff]]),
+    ] {
         let mut out = [0xA5u8; 32];
-        let r = encode_status(&UStatus::with_details(UStatusCode::from_raw(1), Some("m"), &bad), &mut out);
-        let expect = EncodeError::InvalidDetail { index, reason: DecodeError::Malformed };
-        check("status invalid any refused, untouched", r == Err(expect) && out == [0xA5; 32]);
+        let r = encode_status(
+            &UStatus::with_details(UStatusCode::from_raw(1), Some("m"), &bad),
+            &mut out,
+        );
+        let expect = EncodeError::InvalidDetail {
+            index,
+            reason: DecodeError::Malformed,
+        };
+        check(
+            "status invalid any refused, untouched",
+            r == Err(expect) && out == [0xA5; 32],
+        );
     }
     let malformed: [&[u8]; 8] = [
         &[0x08],
@@ -317,11 +579,17 @@ fn smoke_status(check: &mut dyn FnMut(&'static str, bool)) {
         &[0x1a, 0x00, 0x0c],
     ];
     for wire in malformed {
-        check("status malformed", malformed_err(decode_status(black_box(wire))));
+        check(
+            "status malformed",
+            malformed_err(decode_status(black_box(wire))),
+        );
     }
     check(
         "status out of range",
-        matches!(decode_status(&[0x08, 0x80, 0x80, 0x80, 0x80, 0x10]), Err(DecodeError::OutOfRange)),
+        matches!(
+            decode_status(&[0x08, 0x80, 0x80, 0x80, 0x80, 0x10]),
+            Err(DecodeError::OutOfRange)
+        ),
     );
     let mut deep = [0u8; 160];
     for (d, depth_err) in [(64usize, false), (65, true)] {
@@ -330,9 +598,15 @@ fn smoke_status(check: &mut dyn FnMut(&'static str, bool)) {
         deep[2] = 1;
         let n = 3 + nest_into(&mut deep[3..], d);
         let r = decode_status(&deep[..n]);
-        check("status detail depth", if depth_err { matches!(r, Err(DecodeError::GroupDepthExceeded)) } else { r.is_ok() });
+        check(
+            "status detail depth",
+            if depth_err {
+                matches!(r, Err(DecodeError::GroupDepthExceeded))
+            } else {
+                r.is_ok()
+            },
+        );
     }
-    // every strict UTF-8 shape of one code point is accepted, every broken one refused
     let utf8: [(&[u8], bool); 10] = [
         (b"a", true),
         (&[0xc3, 0xa9], true),
@@ -353,8 +627,74 @@ fn smoke_status(check: &mut dyn FnMut(&'static str, bool)) {
         let r = decode_status(&wire[..2 + text.len()]);
         check("status utf8", r.is_ok() == valid);
         if let Ok(view) = r {
-            check("status utf8 text", view.message().map(str::as_bytes) == Some(text));
+            check(
+                "status utf8 text",
+                view.message().map(str::as_bytes) == Some(text),
+            );
         }
+    }
+}
+
+fn smoke_wire_codecs(check: &mut dyn FnMut(&'static str, bool)) {
+    check(
+        "uuid codec format id",
+        ProtobufUuidCodec.wire_format() == PROTOBUF_WIRE_FORMAT_ID,
+    );
+    let v7 = UUID::from_words(0x0190_e4c3_1a2b_7c3d, 0x8e4f_5a6b_7c8d_9e0f);
+    let mut wire = [0xA5u8; 32];
+    let enc = encode_framed(&ProtobufUuidCodec, &NoEnvelope, &v7, &mut wire);
+    check("framed uuid encode", enc == Ok(MAX_UUID_LEN));
+    if let Ok(len) = enc {
+        let mut out = UUID::NIL;
+        check(
+            "framed uuid decode",
+            decode_framed(&ProtobufUuidCodec, &NoEnvelope, &wire[..len], &mut out) == Ok(())
+                && out == v7,
+        );
+    }
+    check(
+        "framed uuid rejects nil encode",
+        encode_framed(&ProtobufUuidCodec, &NoEnvelope, &UUID::NIL, &mut wire)
+            == Err(UStatusCode::INVALID_ARGUMENT),
+    );
+    let mut keep = v7;
+    check(
+        "framed uuid rejects nil decode atomically",
+        decode_framed(&ProtobufUuidCodec, &NoEnvelope, &[], &mut keep)
+            == Err(UStatusCode::INVALID_ARGUMENT)
+            && keep == v7,
+    );
+
+    let sc = ProtobufStatusCodec::<32>;
+    check(
+        "status codec format id",
+        sc.wire_format() == PROTOBUF_WIRE_FORMAT_ID,
+    );
+    if let Ok(owned) = OwnedStatus::<32>::with_message(UStatusCode::NOT_FOUND, Some("gone")) {
+        let mut sbuf = [0xA5u8; 64];
+        let senc = encode_framed(&sc, &NoEnvelope, &owned, &mut sbuf);
+        check("framed status encode", senc.is_ok());
+        if let Ok(len) = senc {
+            let mut decoded = OwnedStatus::<32>::EMPTY;
+            check(
+                "framed status decode",
+                decode_framed(&sc, &NoEnvelope, &sbuf[..len], &mut decoded) == Ok(())
+                    && decoded == owned,
+            );
+        }
+        let mut keep_status = owned;
+        check(
+            "framed status rejects details atomically",
+            decode_framed(
+                &sc,
+                &NoEnvelope,
+                b"\x08\x05\x1a\x03\x0a\x01x",
+                &mut keep_status,
+            ) == Err(UStatusCode::RESOURCE_EXHAUSTED)
+                && keep_status == owned,
+        );
+    } else {
+        check("owned status construct", false);
     }
 }
 
