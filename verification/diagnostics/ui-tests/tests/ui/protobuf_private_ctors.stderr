@@ -1,0 +1,125 @@
+error[E0451]: fields `field_num`, `kind` and `raw` of struct `WireTag` are private
+  --> tests/ui/protobuf_private_ctors.rs:14:9
+   |
+13 |     let _bad_tag = WireTag {
+   |                    ------- in this type
+14 |         field_num: 0,
+   |         ^^^^^^^^^ private field
+15 |         kind: 255,
+   |         ^^^^ private field
+16 |         raw: 0,
+   |         ^^^ private field
+
+error[E0451]: fields `input` and `fields` of struct `DecodedStatus` are private
+  --> tests/ui/protobuf_private_ctors.rs:19:9
+   |
+18 |     let _bad_status = DecodedStatus {
+   |                       ------------- in this type
+19 |         input: &[0xff],
+   |         ^^^^^^^^^^^^^^ private field
+20 |         ..status
+   |           ^^^^^^ field `fields` is private
+
+error[E0451]: fields `input`, `offset` and `remaining` of struct `StatusDetails` are private
+  --> tests/ui/protobuf_private_ctors.rs:23:9
+   |
+22 |     let _bad_details = StatusDetails {
+   |                        ------------- in this type
+23 |         input: &[],
+   |         ^^^^^ private field
+24 |         offset: 0,
+   |         ^^^^^^ private field
+25 |         remaining: 1,
+   |         ^^^^^^^^^ private field
+
+error[E0451]: fields `id`, `kind_raw`, `source`, `sink`, `priority`, `ttl`, `permission_level`, `commstatus`, `request_id`, `token`, `traceparent` and `encoding` of struct `DecodedAttributes` are private
+  --> tests/ui/protobuf_private_ctors.rs:28:9
+   |
+27 |     let _bad_attrs = DecodedAttributes {
+   |                      ----------------- in this type
+28 |         id: None,
+   |         ^^ private field
+29 |         kind_raw: 99,
+   |         ^^^^^^^^ private field
+30 |         source: None,
+   |         ^^^^^^ private field
+31 |         sink: None,
+   |         ^^^^ private field
+32 |         priority: 0,
+   |         ^^^^^^^^ private field
+33 |         ttl: 0,
+   |         ^^^ private field
+34 |         permission_level: None,
+   |         ^^^^^^^^^^^^^^^^ private field
+35 |         commstatus: None,
+   |         ^^^^^^^^^^ private field
+36 |         request_id: None,
+   |         ^^^^^^^^^^ private field
+37 |         token: Some(&[0xff]),
+   |         ^^^^^ private field
+38 |         traceparent: None,
+   |         ^^^^^^^^^^^ private field
+39 |         encoding: None,
+   |         ^^^^^^^^ private field
+
+error[E0451]: fields `attributes` and `payload` of struct `DecodedMessage` are private
+  --> tests/ui/protobuf_private_ctors.rs:42:9
+   |
+41 |     let _bad_msg = DecodedMessage {
+   |                    -------------- in this type
+42 |         attributes: attrs,
+   |         ^^^^^^^^^^ private field
+43 |         payload: Some(&[1, 2, 3]),
+   |         ^^^^^^^ private field
+
+error[E0451]: fields `code`, `message_buf`, `message_len` and `has_message` of struct `OwnedStatus` are private
+  --> tests/ui/protobuf_private_ctors.rs:46:9
+   |
+45 |     let _bad_owned_status = OwnedStatus::<16> {
+   |                             ----------------- in this type
+46 |         code: UStatusCode::OK,
+   |         ^^^^ private field
+47 |         message_buf: [0; 16],
+   |         ^^^^^^^^^^^ private field
+48 |         message_len: 17,
+   |         ^^^^^^^^^^^ private field
+49 |         has_message: true,
+   |         ^^^^^^^^^^^ private field
+
+error[E0451]: fields `attributes`, `payload_buf`, `payload_len` and `has_payload` of struct `OwnedMessage` are private
+  --> tests/ui/protobuf_private_ctors.rs:52:9
+   |
+51 |     let _bad_owned_msg = OwnedMessage::<8, 8, 16> {
+   |                          ------------------------ in this type
+52 |         attributes: UAttributes::EMPTY,
+   |         ^^^^^^^^^^ private field
+53 |         payload_buf: [0; 16],
+   |         ^^^^^^^^^^^ private field
+54 |         payload_len: 17,
+   |         ^^^^^^^^^^^ private field
+55 |         has_payload: true,
+   |         ^^^^^^^^^^^ private field
+
+error[E0451]: field `descriptor` of struct `ProtobufUUriCodec` is private
+  --> tests/ui/protobuf_private_ctors.rs:58:9
+   |
+57 |     let _bad_uuri_codec = ProtobufUUriCodec {
+   |                           ----------------- in this type
+58 |         descriptor: UriDescriptor::Current,
+   |         ^^^^^^^^^^ private field
+
+error[E0451]: field `descriptor` of struct `ProtobufAttributesCodec` is private
+  --> tests/ui/protobuf_private_ctors.rs:61:9
+   |
+60 |     let _bad_attrs_codec = ProtobufAttributesCodec::<8, 8> {
+   |                            ------------------------------- in this type
+61 |         descriptor: UriDescriptor::Current,
+   |         ^^^^^^^^^^ private field
+
+error[E0451]: field `descriptor` of struct `ProtobufMessageCodec` is private
+  --> tests/ui/protobuf_private_ctors.rs:64:9
+   |
+63 |     let _bad_msg_codec = ProtobufMessageCodec::<8, 8, 16> {
+   |                          -------------------------------- in this type
+64 |         descriptor: UriDescriptor::Current,
+   |         ^^^^^^^^^^ private field

@@ -1,0 +1,95 @@
+error[E0616]: field `field_num` of struct `WireTag` is private
+ --> tests/ui/protobuf_private_field_mutation.rs:9:9
+  |
+9 |     tag.field_num = 0;
+  |         ^^^^^^^^^ private field
+
+error[E0616]: field `kind` of struct `WireTag` is private
+  --> tests/ui/protobuf_private_field_mutation.rs:10:9
+   |
+10 |     tag.kind = 7;
+   |         ^^^^ private field
+
+error[E0616]: field `raw` of struct `WireTag` is private
+  --> tests/ui/protobuf_private_field_mutation.rs:11:9
+   |
+11 |     tag.raw = 0;
+   |         ^^^ private field
+
+error[E0616]: field `input` of struct `DecodedStatus` is private
+  --> tests/ui/protobuf_private_field_mutation.rs:14:12
+   |
+14 |     status.input = &[0xff];
+   |            ^^^^^ private field
+
+error[E0616]: field `offset` of struct `StatusDetails` is private
+  --> tests/ui/protobuf_private_field_mutation.rs:17:13
+   |
+17 |     details.offset = 1;
+   |             ^^^^^^ private field
+
+error[E0616]: field `remaining` of struct `StatusDetails` is private
+  --> tests/ui/protobuf_private_field_mutation.rs:18:13
+   |
+18 |     details.remaining = 99;
+   |             ^^^^^^^^^ private field
+
+error[E0616]: field `kind_raw` of struct `DecodedAttributes` is private
+  --> tests/ui/protobuf_private_field_mutation.rs:21:11
+   |
+21 |     attrs.kind_raw = 99;
+   |           ^^^^^^^^ private field
+
+error[E0616]: field `token` of struct `DecodedAttributes` is private
+  --> tests/ui/protobuf_private_field_mutation.rs:22:11
+   |
+22 |     attrs.token = Some(&[0xff]);
+   |           ^^^^^ private field
+
+error[E0616]: field `payload` of struct `DecodedMessage` is private
+  --> tests/ui/protobuf_private_field_mutation.rs:25:9
+   |
+25 |     msg.payload = Some(&[1, 2, 3]);
+   |         ^^^^^^^ private field
+
+error[E0616]: field `message_len` of struct `OwnedStatus` is private
+  --> tests/ui/protobuf_private_field_mutation.rs:28:18
+   |
+28 |     owned_status.message_len = 17;
+   |                  ^^^^^^^^^^^ private field
+
+error[E0616]: field `has_message` of struct `OwnedStatus` is private
+  --> tests/ui/protobuf_private_field_mutation.rs:29:18
+   |
+29 |     owned_status.has_message = true;
+   |                  ^^^^^^^^^^^ private field
+
+error[E0616]: field `payload_len` of struct `OwnedMessage` is private
+  --> tests/ui/protobuf_private_field_mutation.rs:32:15
+   |
+32 |     owned_msg.payload_len = 17;
+   |               ^^^^^^^^^^^ private field
+
+error[E0616]: field `has_payload` of struct `OwnedMessage` is private
+  --> tests/ui/protobuf_private_field_mutation.rs:33:15
+   |
+33 |     owned_msg.has_payload = true;
+   |               ^^^^^^^^^^^ private field
+
+error[E0616]: field `descriptor` of struct `ProtobufUUriCodec` is private
+  --> tests/ui/protobuf_private_field_mutation.rs:36:16
+   |
+36 |     uuri_codec.descriptor = UriDescriptor::PackedAdapter;
+   |                ^^^^^^^^^^ private field
+
+error[E0616]: field `descriptor` of struct `ProtobufAttributesCodec` is private
+  --> tests/ui/protobuf_private_field_mutation.rs:39:17
+   |
+39 |     attrs_codec.descriptor = UriDescriptor::PackedAdapter;
+   |                 ^^^^^^^^^^ private field
+
+error[E0616]: field `descriptor` of struct `ProtobufMessageCodec` is private
+  --> tests/ui/protobuf_private_field_mutation.rs:42:15
+   |
+42 |     msg_codec.descriptor = UriDescriptor::PackedAdapter;
+   |               ^^^^^^^^^^ private field

@@ -1,0 +1,56 @@
+error[E0597]: `input` does not live long enough
+ --> tests/ui/protobuf_decoded_status_lifetime_escape.rs:7:23
+  |
+5 |     let escaped = {
+  |         ------- borrow later stored here
+6 |         let input = [0x08, 0x05];
+  |             ----- binding `input` declared here
+7 |         decode_status(&input).unwrap()
+  |                       ^^^^^^ borrowed value does not live long enough
+8 |     };
+  |     - `input` dropped here while still borrowed
+
+error[E0597]: `input` does not live long enough
+  --> tests/ui/protobuf_decoded_status_lifetime_escape.rs:15:23
+   |
+13 |     let mut escaped = {
+   |         ----------- borrow later stored here
+14 |         let input = *b"\x08\x05\x1a\x03\x0a\x01x";
+   |             ----- binding `input` declared here
+15 |         decode_status(&input).unwrap().details()
+   |                       ^^^^^^ borrowed value does not live long enough
+16 |     };
+   |     - `input` dropped here while still borrowed
+
+error[E0506]: cannot assign to `input[_]` because it is borrowed
+  --> tests/ui/protobuf_decoded_status_lifetime_escape.rs:23:5
+   |
+22 |     let text = decode_status(&input).unwrap().message();
+   |                              ------ `input[_]` is borrowed here
+23 |     input[2] = 0xff;
+   |     ^^^^^^^^^^^^^^^ `input[_]` is assigned to here but it was already borrowed
+24 |     let _ = (text, input);
+   |              ---- borrow later used here
+
+error[E0506]: cannot assign to `input[_]` because it is borrowed
+  --> tests/ui/protobuf_decoded_status_lifetime_escape.rs:31:5
+   |
+29 |     let mut details = decode_status(&input).unwrap().details();
+   |                                     ------ `input[_]` is borrowed here
+30 |     let item = details.next_item();
+31 |     input[4] = b'y';
+   |     ^^^^^^^^^^^^^^^ `input[_]` is assigned to here but it was already borrowed
+32 |     let _ = (item, input);
+   |              ---- borrow later used here
+
+error[E0597]: `slots` does not live long enough
+  --> tests/ui/protobuf_decoded_status_lifetime_escape.rs:39:24
+   |
+37 |     let escaped = {
+   |         ------- borrow later stored here
+38 |         let mut slots = [&[][..]; 2];
+   |             --------- binding `slots` declared here
+39 |         view.to_status(&mut slots).unwrap()
+   |                        ^^^^^^^^^^ borrowed value does not live long enough
+40 |     };
+   |     - `slots` dropped here while still borrowed

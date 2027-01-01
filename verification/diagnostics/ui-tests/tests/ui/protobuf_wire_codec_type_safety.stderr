@@ -1,0 +1,245 @@
+error[E0308]: mismatched types
+  --> tests/ui/protobuf_wire_codec_type_safety.rs:24:40
+   |
+24 |     encode_with_codec(&status_codec16, &status32, &mut frame);
+   |     -----------------                  ^^^^^^^^^ expected `16`, found `32`
+   |     |
+   |     arguments to this function are incorrect
+   |
+   = note: expected reference `&OwnedStatus<16>`
+              found reference `&OwnedStatus<32>`
+note: function defined here
+  --> tests/ui/protobuf_wire_codec_type_safety.rs:10:4
+   |
+10 | fn encode_with_codec<C: WireCodec>(codec: &C, msg: &C::Message, out: &mut [u8]) {
+   |    ^^^^^^^^^^^^^^^^^                          ----------------
+
+error[E0308]: mismatched types
+  --> tests/ui/protobuf_wire_codec_type_safety.rs:25:48
+   |
+25 |     decode_with_codec(&status_codec16, &frame, &mut status32);
+   |     -----------------                          ^^^^^^^^^^^^^ expected `16`, found `32`
+   |     |
+   |     arguments to this function are incorrect
+   |
+   = note: expected mutable reference `&mut OwnedStatus<16>`
+              found mutable reference `&mut OwnedStatus<32>`
+note: function defined here
+  --> tests/ui/protobuf_wire_codec_type_safety.rs:14:4
+   |
+14 | fn decode_with_codec<C: WireCodec>(codec: &C, frame: &[u8], out: &mut C::Message) {
+   |    ^^^^^^^^^^^^^^^^^                                        --------------------
+
+error[E0308]: mismatched types
+  --> tests/ui/protobuf_wire_codec_type_safety.rs:30:37
+   |
+30 |     encode_with_codec(&attrs_codec, &attrs_wide_tok, &mut frame);
+   |     -----------------               ^^^^^^^^^^^^^^^ expected `8`, found `16`
+   |     |
+   |     arguments to this function are incorrect
+   |
+   = note: expected reference `&UAttributes<8, 16>`
+              found reference `&UAttributes<16, 16>`
+note: function defined here
+  --> tests/ui/protobuf_wire_codec_type_safety.rs:10:4
+   |
+10 | fn encode_with_codec<C: WireCodec>(codec: &C, msg: &C::Message, out: &mut [u8]) {
+   |    ^^^^^^^^^^^^^^^^^                          ----------------
+
+error[E0308]: mismatched types
+  --> tests/ui/protobuf_wire_codec_type_safety.rs:31:45
+   |
+31 |     decode_with_codec(&attrs_codec, &frame, &mut attrs_wide_trace);
+   |     -----------------                       ^^^^^^^^^^^^^^^^^^^^^ expected `16`, found `32`
+   |     |
+   |     arguments to this function are incorrect
+   |
+   = note: expected mutable reference `&mut UAttributes<8, 16>`
+              found mutable reference `&mut UAttributes<8, 32>`
+note: function defined here
+  --> tests/ui/protobuf_wire_codec_type_safety.rs:14:4
+   |
+14 | fn decode_with_codec<C: WireCodec>(codec: &C, frame: &[u8], out: &mut C::Message) {
+   |    ^^^^^^^^^^^^^^^^^                                        --------------------
+
+error[E0308]: mismatched types
+  --> tests/ui/protobuf_wire_codec_type_safety.rs:35:35
+   |
+35 |     encode_with_codec(&msg_codec, &msg_wide_payload, &mut frame);
+   |     -----------------             ^^^^^^^^^^^^^^^^^ expected `32`, found `64`
+   |     |
+   |     arguments to this function are incorrect
+   |
+   = note: expected reference `&OwnedMessage<8, 16, 32>`
+              found reference `&OwnedMessage<8, 16, 64>`
+note: function defined here
+  --> tests/ui/protobuf_wire_codec_type_safety.rs:10:4
+   |
+10 | fn encode_with_codec<C: WireCodec>(codec: &C, msg: &C::Message, out: &mut [u8]) {
+   |    ^^^^^^^^^^^^^^^^^                          ----------------
+
+error[E0308]: mismatched types
+  --> tests/ui/protobuf_wire_codec_type_safety.rs:36:43
+   |
+36 |     decode_with_codec(&msg_codec, &frame, &mut msg_wide_payload);
+   |     -----------------                     ^^^^^^^^^^^^^^^^^^^^^ expected `32`, found `64`
+   |     |
+   |     arguments to this function are incorrect
+   |
+   = note: expected mutable reference `&mut OwnedMessage<8, 16, 32>`
+              found mutable reference `&mut OwnedMessage<8, 16, 64>`
+note: function defined here
+  --> tests/ui/protobuf_wire_codec_type_safety.rs:14:4
+   |
+14 | fn decode_with_codec<C: WireCodec>(codec: &C, frame: &[u8], out: &mut C::Message) {
+   |    ^^^^^^^^^^^^^^^^^                                        --------------------
+
+error[E0308]: mismatched types
+  --> tests/ui/protobuf_wire_codec_type_safety.rs:44:43
+   |
+44 |     encode_with_codec(&ProtobufUuidCodec, &uuri, &mut frame);
+   |     -----------------                     ^^^^^ expected `&UUID`, found `&UUri`
+   |     |
+   |     arguments to this function are incorrect
+   |
+   = note: expected reference `&UUID`
+              found reference `&UUri`
+note: function defined here
+  --> tests/ui/protobuf_wire_codec_type_safety.rs:10:4
+   |
+10 | fn encode_with_codec<C: WireCodec>(codec: &C, msg: &C::Message, out: &mut [u8]) {
+   |    ^^^^^^^^^^^^^^^^^                          ----------------
+
+error[E0308]: mismatched types
+  --> tests/ui/protobuf_wire_codec_type_safety.rs:45:52
+   |
+45 |     encode_with_codec(&ProtobufUUriCodec::CURRENT, &uuid, &mut frame);
+   |     -----------------                              ^^^^^ expected `&UUri`, found `&UUID`
+   |     |
+   |     arguments to this function are incorrect
+   |
+   = note: expected reference `&UUri`
+              found reference `&UUID`
+note: function defined here
+  --> tests/ui/protobuf_wire_codec_type_safety.rs:10:4
+   |
+10 | fn encode_with_codec<C: WireCodec>(codec: &C, msg: &C::Message, out: &mut [u8]) {
+   |    ^^^^^^^^^^^^^^^^^                          ----------------
+
+error[E0308]: mismatched types
+  --> tests/ui/protobuf_wire_codec_type_safety.rs:46:40
+   |
+46 |     encode_with_codec(&status_codec16, &borrowed_status, &mut frame);
+   |     -----------------                  ^^^^^^^^^^^^^^^^ expected `&OwnedStatus<16>`, found `&UStatus<'_>`
+   |     |
+   |     arguments to this function are incorrect
+   |
+   = note: expected reference `&OwnedStatus<16>`
+              found reference `&UStatus<'_>`
+note: function defined here
+  --> tests/ui/protobuf_wire_codec_type_safety.rs:10:4
+   |
+10 | fn encode_with_codec<C: WireCodec>(codec: &C, msg: &C::Message, out: &mut [u8]) {
+   |    ^^^^^^^^^^^^^^^^^                          ----------------
+
+error[E0308]: mismatched types
+  --> tests/ui/protobuf_wire_codec_type_safety.rs:47:37
+   |
+47 |     encode_with_codec(&attrs_codec, &decoded_attrs, &mut frame);
+   |     -----------------               ^^^^^^^^^^^^^^ expected `&UAttributes<8, 16>`, found `&DecodedAttributes<'_>`
+   |     |
+   |     arguments to this function are incorrect
+   |
+   = note: expected reference `&UAttributes<8, 16>`
+              found reference `&DecodedAttributes<'_>`
+note: function defined here
+  --> tests/ui/protobuf_wire_codec_type_safety.rs:10:4
+   |
+10 | fn encode_with_codec<C: WireCodec>(codec: &C, msg: &C::Message, out: &mut [u8]) {
+   |    ^^^^^^^^^^^^^^^^^                          ----------------
+
+error[E0308]: mismatched types
+  --> tests/ui/protobuf_wire_codec_type_safety.rs:48:35
+   |
+48 |     encode_with_codec(&msg_codec, &decoded_msg, &mut frame);
+   |     -----------------             ^^^^^^^^^^^^ expected `&OwnedMessage<8, 16, 32>`, found `&DecodedMessage<'_>`
+   |     |
+   |     arguments to this function are incorrect
+   |
+   = note: expected reference `&OwnedMessage<8, 16, 32>`
+              found reference `&DecodedMessage<'_>`
+note: function defined here
+  --> tests/ui/protobuf_wire_codec_type_safety.rs:10:4
+   |
+10 | fn encode_with_codec<C: WireCodec>(codec: &C, msg: &C::Message, out: &mut [u8]) {
+   |    ^^^^^^^^^^^^^^^^^                          ----------------
+
+error[E0277]: `UriDescriptor` does not implement `up_core::WireCodec`
+  --> tests/ui/protobuf_wire_codec_type_safety.rs:52:23
+   |
+52 |     encode_with_codec(&UriDescriptor::Current, &uuri, &mut frame);
+   |     ----------------- ^^^^^^^^^^^^^^^^^^^^^^^ the trait `WireCodec` is not implemented for `UriDescriptor`
+   |     |
+   |     required by a bound introduced by this call
+   |
+   = note: implement `WireCodec` in a downstream wire crate to bind a concrete serialization format
+   = help: the following other types implement trait `WireCodec`:
+             ProtobufAttributesCodec<TOKEN_CAP, TRACE_CAP>
+             ProtobufMessageCodec<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>
+             ProtobufStatusCodec<MSG_CAP>
+             ProtobufUUriCodec
+             ProtobufUuidCodec
+note: required by a bound in `encode_with_codec`
+  --> tests/ui/protobuf_wire_codec_type_safety.rs:10:25
+   |
+10 | fn encode_with_codec<C: WireCodec>(codec: &C, msg: &C::Message, out: &mut [u8]) {
+   |                         ^^^^^^^^^ required by this bound in `encode_with_codec`
+
+error[E0277]: `WireTag` does not implement `up_core::WireCodec`
+  --> tests/ui/protobuf_wire_codec_type_safety.rs:53:23
+   |
+53 |     encode_with_codec(&tag, &uuid, &mut frame);
+   |     ----------------- ^^^^ the trait `WireCodec` is not implemented for `WireTag`
+   |     |
+   |     required by a bound introduced by this call
+   |
+   = note: implement `WireCodec` in a downstream wire crate to bind a concrete serialization format
+   = help: the following other types implement trait `WireCodec`:
+             ProtobufAttributesCodec<TOKEN_CAP, TRACE_CAP>
+             ProtobufMessageCodec<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>
+             ProtobufStatusCodec<MSG_CAP>
+             ProtobufUUriCodec
+             ProtobufUuidCodec
+note: required by a bound in `encode_with_codec`
+  --> tests/ui/protobuf_wire_codec_type_safety.rs:10:25
+   |
+10 | fn encode_with_codec<C: WireCodec>(codec: &C, msg: &C::Message, out: &mut [u8]) {
+   |                         ^^^^^^^^^ required by this bound in `encode_with_codec`
+
+error[E0277]: `UriDescriptor` does not implement `up_core::WireCodec`
+  --> tests/ui/protobuf_wire_codec_type_safety.rs:52:48
+   |
+52 |     encode_with_codec(&UriDescriptor::Current, &uuri, &mut frame);
+   |                                                ^^^^^ the trait `WireCodec` is not implemented for `UriDescriptor`
+   |
+   = note: implement `WireCodec` in a downstream wire crate to bind a concrete serialization format
+   = help: the following other types implement trait `WireCodec`:
+             ProtobufAttributesCodec<TOKEN_CAP, TRACE_CAP>
+             ProtobufMessageCodec<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>
+             ProtobufStatusCodec<MSG_CAP>
+             ProtobufUUriCodec
+             ProtobufUuidCodec
+
+error[E0277]: `WireTag` does not implement `up_core::WireCodec`
+  --> tests/ui/protobuf_wire_codec_type_safety.rs:53:29
+   |
+53 |     encode_with_codec(&tag, &uuid, &mut frame);
+   |                             ^^^^^ the trait `WireCodec` is not implemented for `WireTag`
+   |
+   = note: implement `WireCodec` in a downstream wire crate to bind a concrete serialization format
+   = help: the following other types implement trait `WireCodec`:
+             ProtobufAttributesCodec<TOKEN_CAP, TRACE_CAP>
+             ProtobufMessageCodec<TOKEN_CAP, TRACE_CAP, PAYLOAD_CAP>
+             ProtobufStatusCodec<MSG_CAP>
+             ProtobufUUriCodec
+             ProtobufUuidCodec

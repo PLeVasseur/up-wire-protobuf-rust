@@ -1,0 +1,73 @@
+error[E0603]: module `attributes` is private
+ --> tests/ui/protobuf_internals_private.rs:2:28
+  |
+2 | use up_wire_protobuf_core::attributes::AttrFields;
+  |                            ^^^^^^^^^^ private module
+  |
+note: the module `attributes` is defined here
+ --> $UP_WIRE_PROTOBUF_CORE/src/lib.rs
+  |
+  | mod attributes;
+  | ^^^^^^^^^^^^^^
+
+error[E0603]: module `codec` is private
+ --> tests/ui/protobuf_internals_private.rs:3:28
+  |
+3 | use up_wire_protobuf_core::codec::PROTOBUF_WIRE_FORMAT_ID;
+  |                            ^^^^^  ----------------------- constant `PROTOBUF_WIRE_FORMAT_ID` is not publicly re-exported
+  |                            |
+  |                            private module
+  |
+note: the module `codec` is defined here
+ --> $UP_WIRE_PROTOBUF_CORE/src/lib.rs
+  |
+  | mod codec;
+  | ^^^^^^^^^
+
+error[E0603]: module `message` is private
+ --> tests/ui/protobuf_internals_private.rs:4:28
+  |
+4 | use up_wire_protobuf_core::message::put_bytes;
+  |                            ^^^^^^^ private module
+  |
+note: the module `message` is defined here
+ --> $UP_WIRE_PROTOBUF_CORE/src/lib.rs
+  |
+  | mod message;
+  | ^^^^^^^^^^^
+
+error[E0603]: module `status` is private
+ --> tests/ui/protobuf_internals_private.rs:5:28
+  |
+5 | use up_wire_protobuf_core::status::read_code;
+  |                            ^^^^^^ private module
+  |
+note: the module `status` is defined here
+ --> $UP_WIRE_PROTOBUF_CORE/src/lib.rs
+  |
+  | mod status;
+  | ^^^^^^^^^^
+
+error[E0603]: module `uri` is private
+ --> tests/ui/protobuf_internals_private.rs:6:28
+  |
+6 | use up_wire_protobuf_core::uri::UriFields;
+  |                            ^^^ private module
+  |
+note: the module `uri` is defined here
+ --> $UP_WIRE_PROTOBUF_CORE/src/lib.rs
+  |
+  | mod uri;
+  | ^^^^^^^
+
+error[E0603]: module `uuid` is private
+ --> tests/ui/protobuf_internals_private.rs:7:28
+  |
+7 | use up_wire_protobuf_core::uuid::read_uuid_into;
+  |                            ^^^^ private module
+  |
+note: the module `uuid` is defined here
+ --> $UP_WIRE_PROTOBUF_CORE/src/lib.rs
+  |
+  | mod uuid;
+  | ^^^^^^^^

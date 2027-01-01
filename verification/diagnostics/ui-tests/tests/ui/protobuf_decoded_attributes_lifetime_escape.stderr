@@ -1,0 +1,58 @@
+error[E0597]: `input` does not live long enough
+ --> tests/ui/protobuf_decoded_attributes_lifetime_escape.rs:7:52
+  |
+5 |     let escaped = {
+  |         ------- borrow later stored here
+6 |         let input = *b"\x52\x03tok";
+  |             ----- binding `input` declared here
+7 |         decode_uattributes(UriDescriptor::Current, &input).unwrap()
+  |                                                    ^^^^^^ borrowed value does not live long enough
+8 |     };
+  |     - `input` dropped here while still borrowed
+
+error[E0597]: `input` does not live long enough
+  --> tests/ui/protobuf_decoded_attributes_lifetime_escape.rs:15:52
+   |
+13 |     let escaped = {
+   |         ------- borrow later stored here
+14 |         let input = *b"\x52\x03tok";
+   |             ----- binding `input` declared here
+15 |         decode_uattributes(UriDescriptor::Current, &input)
+   |                                                    ^^^^^^ borrowed value does not live long enough
+...
+18 |     };
+   |     - `input` dropped here while still borrowed
+
+error[E0506]: cannot assign to `input[_]` because it is borrowed
+  --> tests/ui/protobuf_decoded_attributes_lifetime_escape.rs:26:5
+   |
+24 |     let view = decode_uattributes(UriDescriptor::Current, &input).unwrap();
+   |                                                           ------ `input[_]` is borrowed here
+25 |     let token = view.token();
+26 |     input[2] = b'X';
+   |     ^^^^^^^^^^^^^^^ `input[_]` is assigned to here but it was already borrowed
+27 |     let _ = (token, input);
+   |              ----- borrow later used here
+
+error[E0506]: cannot assign to `input[_]` because it is borrowed
+  --> tests/ui/protobuf_decoded_attributes_lifetime_escape.rs:34:5
+   |
+32 |     let view = decode_uattributes(UriDescriptor::Current, &input).unwrap();
+   |                                                           ------ `input[_]` is borrowed here
+33 |     let traceparent = view.traceparent();
+34 |     input[2] = b'X';
+   |     ^^^^^^^^^^^^^^^ `input[_]` is assigned to here but it was already borrowed
+35 |     let _ = (traceparent, input);
+   |              ----------- borrow later used here
+
+error[E0597]: `view` does not live long enough
+  --> tests/ui/protobuf_decoded_attributes_lifetime_escape.rs:42:9
+   |
+40 |     let escaped = {
+   |         ------- borrow later stored here
+41 |         let view = decode_uattributes(UriDescriptor::Current, &input).unwrap();
+   |             ---- binding `view` declared here
+42 |         view.as_attributes_ref().unwrap()
+   |         ^^^^ borrowed value does not live long enough
+43 |     };
+   |     - `view` dropped here while still borrowed

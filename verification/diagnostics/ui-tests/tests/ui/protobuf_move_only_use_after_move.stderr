@@ -1,0 +1,53 @@
+error[E0382]: borrow of moved value: `attrs`
+ --> tests/ui/protobuf_move_only_use_after_move.rs:9:13
+  |
+7 |     let attrs = decode_uattributes(UriDescriptor::Current, &[]).unwrap();
+  |         ----- move occurs because `attrs` has type `DecodedAttributes<'_>`, which does not implement the `Copy` trait
+8 |     consume(attrs);
+  |             ----- value moved here
+9 |     let _ = attrs.ttl();
+  |             ^^^^^ value borrowed here after move
+  |
+note: consider changing this parameter type in function `consume` to borrow instead if owning the value isn't necessary
+ --> tests/ui/protobuf_move_only_use_after_move.rs:4:23
+  |
+4 | fn consume<T>(_value: T) {}
+  |    -------            ^ this parameter takes ownership of the value
+  |    |
+  |    in this function
+
+error[E0382]: borrow of moved value: `msg`
+  --> tests/ui/protobuf_move_only_use_after_move.rs:13:13
+   |
+11 |     let msg = decode_umessage(UriDescriptor::Current, &[]).unwrap();
+   |         --- move occurs because `msg` has type `DecodedMessage<'_>`, which does not implement the `Copy` trait
+12 |     consume(msg);
+   |             --- value moved here
+13 |     let _ = msg.payload();
+   |             ^^^ value borrowed here after move
+   |
+note: consider changing this parameter type in function `consume` to borrow instead if owning the value isn't necessary
+  --> tests/ui/protobuf_move_only_use_after_move.rs:4:23
+   |
+ 4 | fn consume<T>(_value: T) {}
+   |    -------            ^ this parameter takes ownership of the value
+   |    |
+   |    in this function
+
+error[E0382]: borrow of moved value: `owned`
+  --> tests/ui/protobuf_move_only_use_after_move.rs:17:13
+   |
+15 |     let owned = OwnedMessage::<8, 8, 16>::EMPTY;
+   |         ----- move occurs because `owned` has type `OwnedMessage<8, 8, 16>`, which does not implement the `Copy` trait
+16 |     consume(owned);
+   |             ----- value moved here
+17 |     let _ = owned.payload();
+   |             ^^^^^ value borrowed here after move
+   |
+note: consider changing this parameter type in function `consume` to borrow instead if owning the value isn't necessary
+  --> tests/ui/protobuf_move_only_use_after_move.rs:4:23
+   |
+ 4 | fn consume<T>(_value: T) {}
+   |    -------            ^ this parameter takes ownership of the value
+   |    |
+   |    in this function

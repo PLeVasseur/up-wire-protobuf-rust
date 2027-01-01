@@ -1,0 +1,71 @@
+error[E0277]: the trait bound `DecodedAttributes<'_>: Clone` is not satisfied
+ --> tests/ui/protobuf_move_only_not_clone.rs:8:20
+  |
+8 |     assert_clone::<DecodedAttributes<'_>>();
+  |                    ^^^^^^^^^^^^^^^^^^^^^ the trait `Clone` is not implemented for `DecodedAttributes<'_>`
+  |
+note: required by a bound in `assert_clone`
+ --> tests/ui/protobuf_move_only_not_clone.rs:4:20
+  |
+4 | fn assert_clone<T: Clone>() {}
+  |                    ^^^^^ required by this bound in `assert_clone`
+
+error[E0277]: the trait bound `DecodedAttributes<'_>: Copy` is not satisfied
+ --> tests/ui/protobuf_move_only_not_clone.rs:9:19
+  |
+9 |     assert_copy::<DecodedAttributes<'_>>();
+  |                   ^^^^^^^^^^^^^^^^^^^^^ the trait `Copy` is not implemented for `DecodedAttributes<'_>`
+  |
+note: required by a bound in `assert_copy`
+ --> tests/ui/protobuf_move_only_not_clone.rs:5:19
+  |
+5 | fn assert_copy<T: Copy>() {}
+  |                   ^^^^ required by this bound in `assert_copy`
+
+error[E0277]: the trait bound `DecodedMessage<'_>: Clone` is not satisfied
+  --> tests/ui/protobuf_move_only_not_clone.rs:10:20
+   |
+10 |     assert_clone::<DecodedMessage<'_>>();
+   |                    ^^^^^^^^^^^^^^^^^^ the trait `Clone` is not implemented for `DecodedMessage<'_>`
+   |
+note: required by a bound in `assert_clone`
+  --> tests/ui/protobuf_move_only_not_clone.rs:4:20
+   |
+ 4 | fn assert_clone<T: Clone>() {}
+   |                    ^^^^^ required by this bound in `assert_clone`
+
+error[E0277]: the trait bound `DecodedMessage<'_>: Copy` is not satisfied
+  --> tests/ui/protobuf_move_only_not_clone.rs:11:19
+   |
+11 |     assert_copy::<DecodedMessage<'_>>();
+   |                   ^^^^^^^^^^^^^^^^^^ the trait `Copy` is not implemented for `DecodedMessage<'_>`
+   |
+note: required by a bound in `assert_copy`
+  --> tests/ui/protobuf_move_only_not_clone.rs:5:19
+   |
+ 5 | fn assert_copy<T: Copy>() {}
+   |                   ^^^^ required by this bound in `assert_copy`
+
+error[E0277]: the trait bound `OwnedMessage<8, 8, 16>: Clone` is not satisfied
+  --> tests/ui/protobuf_move_only_not_clone.rs:12:20
+   |
+12 |     assert_clone::<OwnedMessage<8, 8, 16>>();
+   |                    ^^^^^^^^^^^^^^^^^^^^^^ the trait `Clone` is not implemented for `OwnedMessage<8, 8, 16>`
+   |
+note: required by a bound in `assert_clone`
+  --> tests/ui/protobuf_move_only_not_clone.rs:4:20
+   |
+ 4 | fn assert_clone<T: Clone>() {}
+   |                    ^^^^^ required by this bound in `assert_clone`
+
+error[E0277]: the trait bound `OwnedMessage<8, 8, 16>: Copy` is not satisfied
+  --> tests/ui/protobuf_move_only_not_clone.rs:13:19
+   |
+13 |     assert_copy::<OwnedMessage<8, 8, 16>>();
+   |                   ^^^^^^^^^^^^^^^^^^^^^^ the trait `Copy` is not implemented for `OwnedMessage<8, 8, 16>`
+   |
+note: required by a bound in `assert_copy`
+  --> tests/ui/protobuf_move_only_not_clone.rs:5:19
+   |
+ 5 | fn assert_copy<T: Copy>() {}
+   |                   ^^^^ required by this bound in `assert_copy`

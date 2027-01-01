@@ -1,0 +1,47 @@
+error[E0597]: `input` does not live long enough
+ --> tests/ui/protobuf_decoded_message_lifetime_escape.rs:7:49
+  |
+5 |     let escaped = {
+  |         ------- borrow later stored here
+6 |         let input = *b"\x12\x02hi";
+  |             ----- binding `input` declared here
+7 |         decode_umessage(UriDescriptor::Current, &input).unwrap()
+  |                                                 ^^^^^^ borrowed value does not live long enough
+8 |     };
+  |     - `input` dropped here while still borrowed
+
+error[E0597]: `input` does not live long enough
+  --> tests/ui/protobuf_decoded_message_lifetime_escape.rs:15:49
+   |
+13 |     let escaped = {
+   |         ------- borrow later stored here
+14 |         let input = *b"\x12\x02hi";
+   |             ----- binding `input` declared here
+15 |         decode_umessage(UriDescriptor::Current, &input)
+   |                                                 ^^^^^^ borrowed value does not live long enough
+...
+18 |     };
+   |     - `input` dropped here while still borrowed
+
+error[E0506]: cannot assign to `input[_]` because it is borrowed
+  --> tests/ui/protobuf_decoded_message_lifetime_escape.rs:26:5
+   |
+24 |     let msg = decode_umessage(UriDescriptor::Current, &input).unwrap();
+   |                                                       ------ `input[_]` is borrowed here
+25 |     let payload = msg.payload();
+26 |     input[2] = b'X';
+   |     ^^^^^^^^^^^^^^^ `input[_]` is assigned to here but it was already borrowed
+27 |     let _ = (payload, input);
+   |              ------- borrow later used here
+
+error[E0597]: `msg` does not live long enough
+  --> tests/ui/protobuf_decoded_message_lifetime_escape.rs:34:9
+   |
+32 |     let escaped = {
+   |         ------- borrow later stored here
+33 |         let msg = decode_umessage(UriDescriptor::Current, &input).unwrap();
+   |             --- binding `msg` declared here
+34 |         msg.as_umessage().unwrap()
+   |         ^^^ borrowed value does not live long enough
+35 |     };
+   |     - `msg` dropped here while still borrowed
