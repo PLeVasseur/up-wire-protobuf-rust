@@ -25,6 +25,7 @@ def absErr : message.DecodeError → Failure
   | .OutOfRange => .outOfRange
   | .GroupDepthExceeded => .depthExceeded
   | .InvalidUuid => .malformed
+  | .AuthorityTooLong => .malformed
 
 /-- A body range and the bytes after it. -/
 def blockOut (bs : Slice U8) :

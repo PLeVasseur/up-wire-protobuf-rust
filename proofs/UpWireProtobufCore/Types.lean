@@ -71,6 +71,48 @@ structure up_core.status.UStatus where
   developer_message : Option Str
   detail_payloads : Slice (Slice Std.U8)
 
+/-- [up_core::uri::AuthorityName]
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/f6e85c3/safety-core/crates/up-core/src/uri/mod.rs', lines 112:0-112:24
+    Name pattern: [up_core::uri::AuthorityName]
+    Visibility: public -/
+@[rust_type "up_core::uri::AuthorityName"]
+structure up_core.uri.AuthorityName where
+  octets : Array Std.U8 128#usize
+  byte_len : Std.U8
+
+/-- [up_core::uri::UUriError]
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/f6e85c3/safety-core/crates/up-core/src/uri/mod.rs', lines 76:0-76:18
+    Name pattern: [up_core::uri::UUriError]
+    Visibility: public -/
+@[discriminant isize, rust_type "up_core::uri::UUriError"]
+inductive up_core.uri.UUriError where
+| InvalidUtf8 : up_core.uri.UUriError
+| AuthorityTooLong : up_core.uri.UUriError
+| InvalidAuthority : up_core.uri.UUriError
+| FieldOutOfRange : up_core.uri.UUriError
+| ZeroInstanceId : up_core.uri.UUriError
+| InvalidSyntax : up_core.uri.UUriError
+| TextTooLong : up_core.uri.UUriError
+
+/-- [up_core::uri::EntityId]
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/f6e85c3/safety-core/crates/up-core/src/uri/mod.rs', lines 122:0-122:19
+    Name pattern: [up_core::uri::EntityId]
+    Visibility: public -/
+@[rust_type "up_core::uri::EntityId"]
+structure up_core.uri.EntityId where
+  packed : Std.U32
+
+/-- [up_core::uri::UUri]
+    Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/f6e85c3/safety-core/crates/up-core/src/uri/mod.rs', lines 145:0-145:15
+    Name pattern: [up_core::uri::UUri]
+    Visibility: public -/
+@[rust_type "up_core::uri::UUri"]
+structure up_core.uri.UUri where
+  authority_field : up_core.uri.AuthorityName
+  entity_field : up_core.uri.EntityId
+  major_field : Std.U8
+  resource_field : Std.U16
+
 /-- [up_core::uuid::UUID]
     Source: '/cargo/git/checkouts/up-rust-b8c7e7bac977c57e/f6e85c3/safety-core/crates/up-core/src/uuid/mod.rs', lines 66:0-66:15
     Name pattern: [up_core::uuid::UUID]
@@ -93,7 +135,7 @@ structure up_core.wire.WireCodec (Self : Type _) (Self_Message : Type _) where
     ((core.result.Result Unit up_core.status.UStatusCode) × Self_Message)
 
 /-- [up_wire_protobuf_core::codec::ProtobufUuidCodec]
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 43:0-43:29
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 45:0-45:29
     Visibility: public -/
 @[reducible]
 def codec.ProtobufUuidCodec := Unit
@@ -115,7 +157,7 @@ inductive skip.GroupStackLimit where
 | GroupDepthExceeded : skip.GroupStackLimit
 
 /-- [up_wire_protobuf_core::message::DecodeError]
-    Source: 'crates/up-wire-protobuf-core/src/message.rs', lines 30:0-44:1
+    Source: 'crates/up-wire-protobuf-core/src/message.rs', lines 30:0-48:1
     Visibility: public -/
 @[discriminant isize]
 inductive message.DecodeError where
@@ -123,9 +165,10 @@ inductive message.DecodeError where
 | OutOfRange : message.DecodeError
 | GroupDepthExceeded : message.DecodeError
 | InvalidUuid : message.DecodeError
+| AuthorityTooLong : message.DecodeError
 
 /-- [up_wire_protobuf_core::message::EncodeError]
-    Source: 'crates/up-wire-protobuf-core/src/message.rs', lines 107:0-126:1
+    Source: 'crates/up-wire-protobuf-core/src/message.rs', lines 114:0-133:1
     Visibility: public -/
 @[discriminant isize]
 inductive message.EncodeError where
@@ -135,7 +178,7 @@ inductive message.EncodeError where
 | InvalidDetail : Std.Usize → message.DecodeError → message.EncodeError
 
 /-- [up_wire_protobuf_core::codec::OwnedStatus]
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 94:0-99:1
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 96:0-101:1
     Visibility: public -/
 structure codec.OwnedStatus (MSG_CAP : Std.Usize) where
   code : up_core.status.UStatusCode
@@ -144,7 +187,7 @@ structure codec.OwnedStatus (MSG_CAP : Std.Usize) where
   has_message : Bool
 
 /-- [up_wire_protobuf_core::codec::ProtobufStatusCodec]
-    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 222:0-222:53
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 224:0-224:53
     Visibility: public -/
 @[reducible]
 def codec.ProtobufStatusCodec (MSG_CAP : Std.Usize) := Unit
@@ -170,6 +213,29 @@ structure status.DetailSlice (Self : Type _) where
     (core.result.Result Std.Usize message.EncodeError)
   write_detail_at : Self → Std.Usize → Slice Std.U8 → Std.Usize →
     Result ((Option Std.Usize) × (Slice Std.U8))
+
+/-- [up_wire_protobuf_core::uri::UriDescriptor]
+    Source: 'crates/up-wire-protobuf-core/src/uri.rs', lines 46:0-62:1
+    Visibility: public -/
+@[discriminant isize]
+inductive uri.UriDescriptor where
+| Current : uri.UriDescriptor
+| PackedAdapter : uri.UriDescriptor
+
+/-- [up_wire_protobuf_core::codec::ProtobufUUriCodec]
+    Source: 'crates/up-wire-protobuf-core/src/codec.rs', lines 317:0-319:1
+    Visibility: public -/
+structure codec.ProtobufUUriCodec where
+  descriptor : uri.UriDescriptor
+
+/-- [up_wire_protobuf_core::uri::UriFields]
+    Source: 'crates/up-wire-protobuf-core/src/uri.rs', lines 270:0-276:1 -/
+structure uri.UriFields where
+  host_span : Option (Std.Usize × Std.Usize)
+  entity : Option Std.U32
+  third : Option Std.U32
+  fourth : Option Std.U32
+  fifth : Option Std.U32
 
 /-- [up_wire_protobuf_core::varint::VarintError]
     Source: 'crates/up-wire-protobuf-core/src/varint.rs', lines 22:0-28:1

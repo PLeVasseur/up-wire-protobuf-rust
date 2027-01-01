@@ -24,6 +24,7 @@ def errScan : message.DecodeError → Option GD1.Scan
   | .OutOfRange => none
   | .GroupDepthExceeded => some .GroupDepthExceeded
   | .InvalidUuid => none
+  | .AuthorityTooLong => none
 
 /-- An absolute end offset over the whole input `L` as a GD-1 outcome. -/
 def offScan (L : List UInt8) : core.result.Result Usize message.DecodeError → Option GD1.Scan
@@ -55,6 +56,7 @@ def decodeErrorStatusRaw : message.DecodeError → Int32
   | .OutOfRange => 11
   | .GroupDepthExceeded => 8
   | .InvalidUuid => 3
+  | .AuthorityTooLong => 3
 
 theorem decodeerror_to_status_code_spec (e : message.DecodeError) :
     message.DecodeError.impl.to_status_code e ⦃ c => absCode c = decodeErrorStatusRaw e ⦄ := by
@@ -62,6 +64,7 @@ theorem decodeerror_to_status_code_spec (e : message.DecodeError) :
   · exact WP.spec_mono ustatuscode_invalid_argument_spec (fun _ h => h.2)
   · exact WP.spec_mono ustatuscode_out_of_range_spec (fun _ h => h.2)
   · exact WP.spec_mono ustatuscode_resource_exhausted_spec (fun _ h => h.2)
+  · exact WP.spec_mono ustatuscode_invalid_argument_spec (fun _ h => h.2)
   · exact WP.spec_mono ustatuscode_invalid_argument_spec (fun _ h => h.2)
 
 /-- Canonical `UStatusCode` raw discriminant for each `EncodeError`. -/
@@ -92,7 +95,7 @@ theorem skip_unknown_spec (field : U32) (wt : U8) (bs : Slice U8) (start : Usize
     (hs : start.val ≤ bs.length) :
     message.skip_unknown field wt bs start ⦃ r =>
       offScan (absBytes bs) r = GD1.skipFieldValue field.val wt.val ((absBytes bs).drop start.val) ∧
-      r ≠ .Err .OutOfRange ∧ r ≠ .Err .InvalidUuid ∧
+      r ≠ .Err .OutOfRange ∧ r ≠ .Err .InvalidUuid ∧ r ≠ .Err .AuthorityTooLong ∧
       ∀ p, r = .Ok p → start.val ≤ p.val ∧ p.val ≤ bs.length ⦄ := by
   unfold message.skip_unknown
   rw [get_from bs start hs]
@@ -109,7 +112,7 @@ theorem skip_unknown_spec (field : U32) (wt : U8) (bs : Slice U8) (start : Usize
     have hw : (core.num.Usize.wrapping_add start n).val = start.val + n.val :=
       usize_wadd _ _ (by have := slice_len_le_max bs; omega)
     simp only [lift, bind_ok, WP.spec_ok, offScan, scanResult, hw, List.drop_drop]
-    refine ⟨by simp, by simp, by simp, fun p hp => ?_⟩
+    refine ⟨by simp, by simp, by simp, by simp, fun p hp => ?_⟩
     simp only [core.result.Result.Ok.injEq] at hp
     subst hp; rw [hw]; omega
   | Err e =>

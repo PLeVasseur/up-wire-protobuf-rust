@@ -218,6 +218,12 @@ theorem ustatuscode_out_of_range_spec :
     up_core.status.UCode.impl.to_i32
   simp [absCode]
 
+theorem ustatuscode_unimplemented_spec :
+    up_core.status.UStatusCode.impl.UNIMPLEMENTED ⦃ c => c.raw = 12#i32 ∧ absCode c = 12 ⦄ := by
+  unfold up_core.status.UStatusCode.impl.UNIMPLEMENTED up_core.status.UStatusCode.impl.from_code
+    up_core.status.UCode.impl.to_i32
+  simp [absCode]
+
 theorem ustatuscode_eq_spec (a b : up_core.status.UStatusCode) :
     up_core.status.UStatusCode.Insts.CoreCmpPartialEqUStatusCode.eq a b ⦃ r =>
       r = decide (a.raw = b.raw) ⦄ := by

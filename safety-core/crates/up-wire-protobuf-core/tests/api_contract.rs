@@ -7,11 +7,12 @@ use core::fmt::{Debug, Display};
 use core::hash::Hash;
 use core::iter::FusedIterator;
 use core::mem::size_of;
-use up_core::{UCode, UStatus, UStatusCode, WireCodec, UUID};
+use up_core::{UCode, UStatus, UStatusCode, UUri, WireCodec, UUID};
 use up_wire_protobuf_core::{
-    decode_status, decode_uprotocol_uuid, decode_uuid, encode_status, encode_uuid, DecodeError,
-    DecodedStatus, EncodeError, GroupStackLimit, OwnedStatus, ProtobufStatusCodec,
-    ProtobufUuidCodec, StatusDetails, VarintError, WireTag, WireType, PROTOBUF_WIRE_FORMAT_ID,
+    decode_status, decode_uprotocol_uuid, decode_uuid, decode_uuri, encode_status, encode_uuid,
+    encode_uuri, DecodeError, DecodedStatus, EncodeError, GroupStackLimit, OwnedStatus,
+    ProtobufStatusCodec, ProtobufUUriCodec, ProtobufUuidCodec, StatusDetails, UriDescriptor,
+    VarintError, WireTag, WireType, MAX_UURI_LEN, PROTOBUF_WIRE_FORMAT_ID,
 };
 
 /// Fails to compile unless each type meets every listed bound.
@@ -55,14 +56,16 @@ macro_rules! assert_small_copy {
 // Every public type is listed here. Rust cannot enumerate them.
 assert_impl!(
     WireTag, WireType, VarintError, GroupStackLimit, DecodeError, EncodeError,
-    DecodedStatus<'static>, ProtobufUuidCodec, ProtobufStatusCodec<32>, OwnedStatus<32>
+    DecodedStatus<'static>, UriDescriptor, ProtobufUuidCodec, ProtobufUUriCodec,
+    ProtobufStatusCodec<32>, OwnedStatus<32>
     => Send + Sync + Debug + PartialEq + Eq
 );
 assert_impl!(
     WireTag, WireType, VarintError, GroupStackLimit, DecodeError, EncodeError,
-    ProtobufUuidCodec, ProtobufStatusCodec<32> => Hash
+    UriDescriptor, ProtobufUuidCodec, ProtobufUUriCodec, ProtobufStatusCodec<32> => Hash
 );
 assert_impl!(ProtobufUuidCodec => WireCodec<Message = UUID>);
+assert_impl!(ProtobufUUriCodec => WireCodec<Message = UUri>);
 assert_impl!(ProtobufStatusCodec<32> => WireCodec<Message = OwnedStatus<32>>);
 assert_impl!(
     VarintError, GroupStackLimit, DecodeError, EncodeError => Display + Error
@@ -75,7 +78,7 @@ assert_impl!(DecodeError => From<VarintError> + From<GroupStackLimit>);
 
 assert_small_copy!(
     WireTag, WireType, VarintError, GroupStackLimit, DecodeError, EncodeError,
-    DecodedStatus<'static> => 64
+    DecodedStatus<'static>, UriDescriptor, ProtobufUUriCodec => 64
 );
 // An iterator is a cursor. A silent copy would repeat details.
 assert_not_impl!(StatusDetails<'static>: Copy);
@@ -85,16 +88,21 @@ assert_not_impl!(StatusDetails<'static>: Copy);
 const _: for<'a> fn(&'a [u8]) -> Result<DecodedStatus<'a>, DecodeError> = decode_status;
 const _: fn(&[u8]) -> Result<UUID, DecodeError> = decode_uuid;
 const _: fn(&[u8]) -> Result<UUID, DecodeError> = decode_uprotocol_uuid;
+const _: fn(UriDescriptor, &[u8]) -> Result<UUri, DecodeError> = decode_uuri;
 const _: () = {
     assert!(PROTOBUF_WIRE_FORMAT_ID.0 == 2);
+    assert!(MAX_UURI_LEN == 146);
 };
 const _: for<'a, 'b, 'c> fn(&'a UStatus<'b>, &'c mut [u8]) -> Result<usize, EncodeError> =
     encode_status;
 const _: for<'a, 'b> fn(&'a UUID, &'b mut [u8]) -> Result<usize, EncodeError> = encode_uuid;
+const _: for<'a, 'b> fn(&'a UUri, &'b mut [u8]) -> Result<usize, EncodeError> = encode_uuri;
 const _: for<'a, 'b, 'c> fn(&'a UStatus<'b>, &'c mut [u8]) -> Result<usize, EncodeError> =
     up_wire_protobuf_core::encode_status_into;
 const _: for<'a, 'b> fn(&'a UUID, &'b mut [u8]) -> Result<usize, EncodeError> =
     up_wire_protobuf_core::encode_uuid_into;
+const _: for<'a, 'b> fn(&'a UUri, &'b mut [u8]) -> Result<usize, EncodeError> =
+    up_wire_protobuf_core::encode_uuri_into;
 const _: () = {
     assert!(WireTag::new(1, 2).is_some());
     assert!(WireTag::new(0, 2).is_none());
@@ -255,6 +263,7 @@ fn errors_display_text_and_name_their_source() {
     check(DecodeError::OutOfRange);
     check(DecodeError::GroupDepthExceeded);
     check(DecodeError::InvalidUuid);
+    check(DecodeError::AuthorityTooLong);
     check(EncodeError::OutputTooSmall);
     check(EncodeError::MessageTooLong);
     check(EncodeError::DetailTooLong { index: 3 });
@@ -282,6 +291,10 @@ fn errors_display_text_and_name_their_source() {
     );
     assert_eq!(
         DecodeError::InvalidUuid.to_status_code(),
+        UStatusCode::INVALID_ARGUMENT
+    );
+    assert_eq!(
+        DecodeError::AuthorityTooLong.to_status_code(),
         UStatusCode::INVALID_ARGUMENT
     );
     assert_eq!(

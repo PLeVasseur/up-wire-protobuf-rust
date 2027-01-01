@@ -77,6 +77,54 @@ def view5 : status.DecodedStatus :=
 /-- The concrete detail cursor at the start of `view5`. -/
 def cursor5 : status.StatusDetails :=
   { input := statusMsg, offset := 0#usize, remaining := 1#usize }
+/-- A concrete empty `AuthorityName`. -/
+def emptyAuth : up_core.uri.AuthorityName :=
+  { octets := Array.repeat 128#usize 0#u8, byte_len := 0#u8 }
+/-- A concrete packed `EntityId` (`type_id = 1`, `instance_id = 0`). -/
+def entity1 : up_core.uri.EntityId := { packed := 1#u32 }
+/-- A concrete `up_core::UUri` (`""`, `type_id = 1`, `instance_id = 0`, `major = 1`, `resource_id = 2`). -/
+def uuri1 : up_core.uri.UUri :=
+  { authority_field := emptyAuth, entity_field := entity1, major_field := 1#u8, resource_field := 2#u16 }
+/-- The spec `UPProtocol.Basics.UUri` represented by `uuri1`. -/
+def specUUri1 : UUri :=
+  { authorityName := "", typeId := ⟨1, by decide⟩, instanceId := ⟨0, by decide⟩,
+    major := ⟨1, by decide⟩, resourceId := ⟨2, by decide⟩ }
+/-- A concrete canonical protobuf `UUri` message (`authority = "m"`, `type_id = 1`, `major = 1`, `resource_id = 2`). -/
+def uuriMsg : Slice U8 :=
+  Slice.from [10#u8, 1#u8, 109#u8, 16#u8, 1#u8, 32#u8, 1#u8, 40#u8, 2#u8] (by scalar_tac)
+/-- A concrete Stage-5 packed `UUri` message (`authority = "m"`, `packed = 1`, `major = 1`, `resource_id = 2`). -/
+def uuriStage5Msg : Slice U8 :=
+  Slice.from [10#u8, 1#u8, 109#u8, 16#u8, 1#u8, 24#u8, 1#u8, 32#u8, 2#u8] (by scalar_tac)
+/-- Freshly initialized `UriFields` accumulator. -/
+def uriFields0 : uri.UriFields :=
+  { host_span := none, entity := none, third := none, fourth := none, fifth := none }
+/-- Concrete `ProtobufUUriCodec` for canonical current descriptor. -/
+def uuriCodecCurrent : codec.ProtobufUUriCodec := { descriptor := .Current }
+/-- Concrete `ProtobufUUriCodec` for Stage-5 `PackedAdapter`. -/
+def uuriCodecPacked : codec.ProtobufUUriCodec := { descriptor := .PackedAdapter }
+
+theorem emptyAuth_bytes :
+    (absArr emptyAuth.octets).take emptyAuth.byte_len.val = "".toUTF8.toList := by
+  simp only [emptyAuth, byteArray_toList_eq_data]
+  decide
+
+theorem uuri1_rel : UUriRel uuri1 specUUri1 where
+  auth_bounds := by decide
+  auth_bytes := emptyAuth_bytes
+  type_id := by decide
+  instance_id := by decide
+  major := by decide
+  resource_id := by decide
+
+theorem uriFields0_rel (d : UPProtocol.Wires.Protobuf.Descriptor) (bs : Slice U8) :
+    UriFieldsRel d bs uriFields0 {} :=
+  ⟨rfl, (fun _ h => by cases h), rfl, rfl, rfl, rfl,
+    (fun _ h => by cases h), (fun _ h => by cases h),
+    (fun _ h => by cases h), (fun _ h => by cases h)⟩
+
+theorem uuriMsg_host_bytes : absRange uuriMsg 2 3 = "m".toUTF8.toList := by
+  simp only [byteArray_toList_eq_data]
+  decide
 
 theorem fields0_rel (bs : Slice U8) : StatusRel bs fields0 { code := 0 } :=
   ⟨by simp [fields0, absI32], by simp [fields0], by simp [fields0], by simp [fields0]⟩
@@ -226,6 +274,9 @@ theorem ustatuscode_resource_exhausted_w : type_of% ustatuscode_resource_exhaust
 
 theorem ustatuscode_out_of_range_w : type_of% ustatuscode_out_of_range_refines :=
   ustatuscode_out_of_range_refines
+
+theorem ustatuscode_unimplemented_w : type_of% ustatuscode_unimplemented_refines :=
+  ustatuscode_unimplemented_refines
 
 theorem ustatuscode_from_raw_w : type_of% (ustatuscode_from_raw_refines (-1)#i32) :=
   ustatuscode_from_raw_refines (-1)#i32
@@ -586,5 +637,197 @@ theorem protobuf_status_codec_decode_into_w :
       (() : codec.ProtobufStatusCodec 16#usize) statusMsg owned5) :=
   protobuf_status_codec_decode_into_refines (CAP := 16#usize)
     (() : codec.ProtobufStatusCodec 16#usize) statusMsg owned5
+
+/-! ## `up-core::uri` witnesses -/
+
+theorem max_authority_len_w : type_of% max_authority_len_refines :=
+  max_authority_len_refines
+
+theorem byte_or_w : type_of% (byte_or_refines uuriMsg 0#usize 0#u8) :=
+  byte_or_refines uuriMsg 0#usize 0#u8
+
+theorem write_byte_w : type_of% (write_byte_refines (N := 10#usize) zeros10 0#usize 109#u8) :=
+  write_byte_refines (N := 10#usize) zeros10 0#usize 109#u8
+
+theorem up_core_is_utf8_cont_w : type_of% (up_core_is_utf8_cont_refines 128#u8) :=
+  up_core_is_utf8_cont_refines 128#u8
+
+theorem up_core_is_valid_utf8_range_w : type_of% (up_core_is_valid_utf8_range_refines uuriMsg 2#usize 3#usize) :=
+  up_core_is_valid_utf8_range_refines uuriMsg 2#usize 3#usize
+
+theorem up_core_is_valid_utf8_w : type_of% (up_core_is_valid_utf8_refines strM) :=
+  up_core_is_valid_utf8_refines strM
+
+theorem copy_authority_range_w : type_of% (copy_authority_range_refines uuriMsg 2#usize 3#usize) :=
+  copy_authority_range_refines uuriMsg 2#usize 3#usize
+
+theorem authority_empty_w : type_of% authority_empty_refines :=
+  authority_empty_refines
+
+theorem authority_from_utf8_bytes_w : type_of% (authority_from_utf8_bytes_refines strM) :=
+  authority_from_utf8_bytes_refines strM
+
+theorem authority_as_bytes_w : type_of% (authority_as_bytes_refines emptyAuth) :=
+  authority_as_bytes_refines emptyAuth
+
+theorem entity_id_from_packed_w : type_of% (entity_id_from_packed_refines 1#u32) :=
+  entity_id_from_packed_refines 1#u32
+
+theorem entity_id_from_parts_w : type_of% (entity_id_from_parts_refines 1#u16 0#u16) :=
+  entity_id_from_parts_refines 1#u16 0#u16
+
+theorem entity_id_type_id_w : type_of% (entity_id_type_id_refines entity1) :=
+  entity_id_type_id_refines entity1
+
+theorem entity_id_instance_id_w : type_of% (entity_id_instance_id_refines entity1) :=
+  entity_id_instance_id_refines entity1
+
+theorem uuri_from_packed_fields_w :
+    type_of% (uuri_from_packed_fields_refines emptyAuth entity1 1#u8 2#u16 "" (by decide) emptyAuth_bytes) :=
+  uuri_from_packed_fields_refines emptyAuth entity1 1#u8 2#u16 "" (by decide) emptyAuth_bytes
+
+theorem uuri_authority_bytes_w : type_of% (uuri_authority_bytes_refines uuri1 specUUri1 uuri1_rel) :=
+  uuri_authority_bytes_refines uuri1 specUUri1 uuri1_rel
+
+theorem uuri_type_id_w : type_of% (uuri_type_id_refines uuri1 specUUri1 uuri1_rel) :=
+  uuri_type_id_refines uuri1 specUUri1 uuri1_rel
+
+theorem uuri_instance_id_w : type_of% (uuri_instance_id_refines uuri1 specUUri1 uuri1_rel) :=
+  uuri_instance_id_refines uuri1 specUUri1 uuri1_rel
+
+theorem uuri_major_version_w : type_of% (uuri_major_version_refines uuri1 specUUri1 uuri1_rel) :=
+  uuri_major_version_refines uuri1 specUUri1 uuri1_rel
+
+theorem uuri_resource_id_w : type_of% (uuri_resource_id_refines uuri1 specUUri1 uuri1_rel) :=
+  uuri_resource_id_refines uuri1 specUUri1 uuri1_rel
+
+/-! ## `uri.rs` witnesses -/
+
+theorem max_uuri_len_w : type_of% max_uuri_len_refines :=
+  max_uuri_len_refines
+
+theorem authority_key_w : type_of% authority_key_refines :=
+  authority_key_refines
+
+theorem type_id_key_w : type_of% type_id_key_refines :=
+  type_id_key_refines
+
+theorem instance_id_key_w : type_of% instance_id_key_refines :=
+  instance_id_key_refines
+
+theorem major_version_key_w : type_of% major_version_key_refines :=
+  major_version_key_refines
+
+theorem resource_id_key_w : type_of% resource_id_key_refines :=
+  resource_id_key_refines
+
+theorem uri_descriptor_clone_w : type_of% (uri_descriptor_clone_refines .PackedAdapter) :=
+  uri_descriptor_clone_refines .PackedAdapter
+
+theorem uri_descriptor_eq_w : type_of% (uri_descriptor_eq_refines .Current .PackedAdapter) :=
+  uri_descriptor_eq_refines .Current .PackedAdapter
+
+theorem is_known_numeric_field_w : type_of% (is_known_numeric_field_refines .PackedAdapter 2#u32) :=
+  is_known_numeric_field_refines .PackedAdapter 2#u32
+
+theorem numeric_limit_w : type_of% (numeric_limit_refines .PackedAdapter 2#u32) :=
+  numeric_limit_refines .PackedAdapter 2#u32
+
+theorem uri_fields_clone_w : type_of% (uri_fields_clone_refines uriFields0) :=
+  uri_fields_clone_refines uriFields0
+
+theorem low_u16_w : type_of% (low_u16_refines 100#u32) :=
+  low_u16_refines 100#u32
+
+theorem low_u8_of_u32_w : type_of% (low_u8_of_u32_refines 1#u32) :=
+  low_u8_of_u32_refines 1#u32
+
+theorem scalar_len_w : type_of% (scalar_len_refines 1#u64 (by decide)) :=
+  scalar_len_refines 1#u64 (by decide)
+
+theorem put_scalar_w : type_of% (put_scalar_refines out32 0#usize 16#u8 1#u64 (by simp) (by decide)) :=
+  put_scalar_refines out32 0#usize 16#u8 1#u64 (by simp) (by decide)
+
+theorem encoded_uuri_len_w : type_of% (encoded_uuri_len_refines uuri1 specUUri1 uuri1_rel) :=
+  encoded_uuri_len_refines uuri1 specUUri1 uuri1_rel
+
+theorem write_uuri_w : type_of% (write_uuri_refines uuri1 specUUri1 uuri1_rel out32) :=
+  write_uuri_refines uuri1 specUUri1 uuri1_rel out32
+
+theorem encode_uuri_w : type_of% (encode_uuri_refines uuri1 specUUri1 uuri1_rel out32) :=
+  encode_uuri_refines uuri1 specUUri1 uuri1_rel out32
+
+theorem read_uri_scalar_w :
+    type_of% (read_uri_scalar_refines .Current 2#u32 0#u8 uuriMsg 4#usize (by simp [uuriMsg])) :=
+  read_uri_scalar_refines .Current 2#u32 0#u8 uuriMsg 4#usize (by simp [uuriMsg])
+
+theorem read_uri_field_w :
+    type_of% (read_uri_field_refines .Current uriFields0 1#u32 2#u8 uuriMsg 1#usize {}
+      (by simp [uuriMsg]) (uriFields0_rel .current uuriMsg)) :=
+  read_uri_field_refines .Current uriFields0 1#u32 2#u8 uuriMsg 1#usize {}
+    (by simp [uuriMsg]) (uriFields0_rel .current uuriMsg)
+
+theorem read_uri_fields_w : type_of% (read_uri_fields_refines .Current uuriMsg) :=
+  read_uri_fields_refines .Current uuriMsg
+
+theorem build_authority_w :
+    type_of% (build_authority_refines uuriMsg (2#usize, 3#usize) "m"
+      ⟨by decide, by simp [uuriMsg]⟩ uuriMsg_host_bytes) :=
+  build_authority_refines uuriMsg (2#usize, 3#usize) "m"
+    ⟨by decide, by simp [uuriMsg]⟩ uuriMsg_host_bytes
+
+theorem convert_uri_fields_w :
+    type_of% (convert_uri_fields_refines .Current uuriMsg uriFields0 {} (uriFields0_rel .current uuriMsg)) :=
+  convert_uri_fields_refines .Current uuriMsg uriFields0 {} (uriFields0_rel .current uuriMsg)
+
+theorem decode_uuri_w : type_of% (decode_uuri_refines .Current uuriMsg) :=
+  decode_uuri_refines .Current uuriMsg
+
+theorem decode_uuri_packed_w : type_of% (decode_uuri_refines .PackedAdapter uuriStage5Msg) :=
+  decode_uuri_refines .PackedAdapter uuriStage5Msg
+
+/-! ## `codec.rs` (`ProtobufUUriCodec`) witnesses -/
+
+theorem protobuf_uuri_codec_clone_w :
+    type_of% (protobuf_uuri_codec_clone_refines uuriCodecCurrent) :=
+  protobuf_uuri_codec_clone_refines uuriCodecCurrent
+
+theorem protobuf_uuri_codec_new_w :
+    type_of% (protobuf_uuri_codec_new_refines .PackedAdapter) :=
+  protobuf_uuri_codec_new_refines .PackedAdapter
+
+theorem protobuf_uuri_codec_current_w : type_of% protobuf_uuri_codec_current_refines :=
+  protobuf_uuri_codec_current_refines
+
+theorem protobuf_uuri_codec_packed_adapter_w : type_of% protobuf_uuri_codec_packed_adapter_refines :=
+  protobuf_uuri_codec_packed_adapter_refines
+
+theorem protobuf_uuri_codec_descriptor_w :
+    type_of% (protobuf_uuri_codec_descriptor_refines uuriCodecPacked) :=
+  protobuf_uuri_codec_descriptor_refines uuriCodecPacked
+
+theorem protobuf_uuri_codec_eq_w :
+    type_of% (protobuf_uuri_codec_eq_refines uuriCodecCurrent uuriCodecPacked) :=
+  protobuf_uuri_codec_eq_refines uuriCodecCurrent uuriCodecPacked
+
+theorem protobuf_uuri_codec_wire_format_w :
+    type_of% (protobuf_uuri_codec_wire_format_refines uuriCodecCurrent) :=
+  protobuf_uuri_codec_wire_format_refines uuriCodecCurrent
+
+theorem protobuf_uuri_codec_encode_w :
+    type_of% (protobuf_uuri_codec_encode_refines uuriCodecCurrent uuri1 specUUri1 uuri1_rel out32) :=
+  protobuf_uuri_codec_encode_refines uuriCodecCurrent uuri1 specUUri1 uuri1_rel out32
+
+theorem protobuf_uuri_codec_encode_packed_w :
+    type_of% (protobuf_uuri_codec_encode_refines uuriCodecPacked uuri1 specUUri1 uuri1_rel out32) :=
+  protobuf_uuri_codec_encode_refines uuriCodecPacked uuri1 specUUri1 uuri1_rel out32
+
+theorem protobuf_uuri_codec_decode_into_w :
+    type_of% (protobuf_uuri_codec_decode_into_refines uuriCodecCurrent uuriMsg uuri1) :=
+  protobuf_uuri_codec_decode_into_refines uuriCodecCurrent uuriMsg uuri1
+
+theorem protobuf_uuri_codec_decode_into_packed_w :
+    type_of% (protobuf_uuri_codec_decode_into_refines uuriCodecPacked uuriStage5Msg uuri1) :=
+  protobuf_uuri_codec_decode_into_refines uuriCodecPacked uuriStage5Msg uuri1
 
 end UpWireProtobufCore.Witness

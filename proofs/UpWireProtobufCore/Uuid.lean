@@ -183,6 +183,7 @@ def uuidRes : core.result.Result up_core.uuid.UUID message.DecodeError → Optio
   | .Err .OutOfRange => none
   | .Err .GroupDepthExceeded => some none
   | .Err .InvalidUuid => none
+  | .Err .AuthorityTooLong => none
 
 theorem decode_uuid_loop_unfold (bs : Slice U8) (msb lsb : U64) (off : Usize) :
     uuid.decode_uuid_loop bs msb lsb off =
@@ -209,7 +210,7 @@ theorem decode_uuid_loop_spec (bs : Slice U8) :
       bs.length - off.val = t → off.val ≤ bs.length → bs.length - off.val ≤ F →
       uuid.decode_uuid_loop bs msb lsb off ⦃ r =>
         uuidRes r = GD1.readWords F (wordsUuid msb lsb) ((absBytes bs).drop off.val) ∧
-        r ≠ .Err .OutOfRange ∧ r ≠ .Err .InvalidUuid ⦄ := by
+        r ≠ .Err .OutOfRange ∧ r ≠ .Err .InvalidUuid ∧ r ≠ .Err .AuthorityTooLong ⦄ := by
   intro t
   induction t using Nat.strong_induction_on with
   | _ t ih =>
@@ -226,7 +227,7 @@ theorem decode_uuid_loop_spec (bs : Slice U8) :
     obtain ⟨u, hu, hm, hl⟩ := ok_of_spec (from_words_spec msb lsb)
     rw [hu]
     simp only [bind_ok, WP.spec_ok, uuidRes]
-    cases F <;> refine ⟨?_, by simp, by simp⟩ <;> simp only [GD1.readWords] <;>
+    cases F <;> refine ⟨?_, by simp, by simp, by simp⟩ <;> simp only [GD1.readWords] <;>
       (congr 2; exact uuid_eq_of _ _ (by simp [wordsUuid, hm]) (by simp [wordsUuid, hl]))
   · simp only [he, decide_false, Bool.false_eq_true, ↓reduceIte]
     obtain ⟨x, xs, hxs⟩ : ∃ x xs, L.drop off.val = x :: xs := by
@@ -265,7 +266,7 @@ theorem decode_uuid_loop_spec (bs : Slice U8) :
       have hcont : ∀ (m l : U64) (o : Usize), off.val < o.val → o.val ≤ bs.length →
           uuid.decode_uuid_loop bs m l o ⦃ r =>
             uuidRes r = GD1.readWords F' (wordsUuid m l) (L.drop o.val) ∧
-            r ≠ .Err .OutOfRange ∧ r ≠ .Err .InvalidUuid ⦄ :=
+            r ≠ .Err .OutOfRange ∧ r ≠ .Err .InvalidUuid ∧ r ≠ .Err .AuthorityTooLong ⦄ :=
         fun m l o h1 h2 => ih (bs.length - o.val) (by omega) m l o F' rfl h2 (by omega)
       have h8w : ∀ w : U64, start.val + 8 ≤ bs.length →
           (core.num.Usize.wrapping_add start 8#usize).val = start.val + 8 := fun w h =>
@@ -281,7 +282,7 @@ theorem decode_uuid_loop_spec (bs : Slice U8) :
         cases o2 with
         | none =>
           simp only [bind_ok, WP.spec_ok, uuidRes]
-          refine ⟨?_, by simp, by simp⟩
+          refine ⟨?_, by simp, by simp, by simp⟩
           split
           · rename_i hk; rw [ite_eq_left hk] at hm2; rw [← hm2]; rfl
           · rfl
@@ -313,7 +314,7 @@ theorem decode_uuid_loop_spec (bs : Slice U8) :
           cases o2 with
           | none =>
             simp only [bind_ok, WP.spec_ok, uuidRes]
-            refine ⟨?_, by simp, by simp⟩
+            refine ⟨?_, by simp, by simp, by simp⟩
             split
             · rename_i hk; rw [ite_eq_left hk] at hm2; rw [← hm2]; rfl
             · rfl
@@ -336,7 +337,7 @@ theorem decode_uuid_loop_spec (bs : Slice U8) :
         · have h2v : kt.field_num.val ≠ 2 := fun h => h2 (UScalar.eq_of_val_eq (by simp [h]))
           simp only [h2v, ↓reduceIte]
           simp only [h2, ↓reduceIte]
-          obtain ⟨r2, hr2, hs2, hne2, hniu2, hb2⟩ :=
+          obtain ⟨r2, hr2, hs2, hne2, hniu2, hnal2, hb2⟩ :=
             ok_of_spec (skip_unknown_spec kt.field_num kt.kind bs start hsl)
           rw [hr2, ← hs2]
           simp only [bind_ok]
@@ -351,10 +352,11 @@ theorem decode_uuid_loop_spec (bs : Slice U8) :
             | OutOfRange => exact absurd rfl hne2
             | GroupDepthExceeded => simp [uuidRes, offScan, errScan]
             | InvalidUuid => exact absurd rfl hniu2
-/-- `decode_uuid` is `GD1.uuid?` and never reports `OutOfRange` or `InvalidUuid`. -/
+            | AuthorityTooLong => exact absurd rfl hnal2
+/-- `decode_uuid` is `GD1.uuid?` and never reports `OutOfRange`, `InvalidUuid`, or `AuthorityTooLong`. -/
 theorem decode_uuid_spec (bs : Slice U8) :
     uuid.decode_uuid bs ⦃ r => uuidRes r = GD1.uuid? (absBytes bs) ∧
-      r ≠ .Err .OutOfRange ∧ r ≠ .Err .InvalidUuid ⦄ := by
+      r ≠ .Err .OutOfRange ∧ r ≠ .Err .InvalidUuid ∧ r ≠ .Err .AuthorityTooLong ⦄ := by
   unfold uuid.decode_uuid GD1.uuid?
   have h := decode_uuid_loop_spec bs bs.length 0#u64 0#u64 0#usize bs.length
     (by simp) (by simp) (by simp)
@@ -370,9 +372,9 @@ theorem decode_uprotocol_uuid_spec (bs : Slice U8) :
         ∃ u, Protobuf.uuid? (absBytes bs) = some u ∧ u.isV7 = false) ∧
       (r = .Err .Malformed → Protobuf.uuid? (absBytes bs) = none) ∧
       (r = .Err .GroupDepthExceeded → GD1.uuid? (absBytes bs) = some none) ∧
-      r ≠ .Err .OutOfRange ⦄ := by
+      r ≠ .Err .OutOfRange ∧ r ≠ .Err .AuthorityTooLong ⦄ := by
   unfold uuid.decode_uprotocol_uuid
-  step with decode_uuid_spec as ⟨r0, hr0, hne, hniu⟩
+  step with decode_uuid_spec as ⟨r0, hr0, hne, hniu, hnal⟩
   have hfrz := GD1.readWords_sound (absBytes bs).length ⟨0, 0⟩ (absBytes bs)
   cases r0 with
   | Ok id =>
@@ -389,7 +391,7 @@ theorem decode_uprotocol_uuid_spec (bs : Slice U8) :
       have hv7 : (absUuid id).isV7 = false := by
         cases h : (absUuid id).isV7 <;> simp_all
       simp only [WP.spec_ok]
-      refine ⟨by simp, fun _ => ⟨absUuid id, hproto, hv7⟩, by simp, by simp, by simp⟩
+      refine ⟨by simp, fun _ => ⟨absUuid id, hproto, hv7⟩, by simp, by simp, by simp, by simp⟩
   | Err e =>
     cases e with
     | Malformed =>
@@ -402,6 +404,7 @@ theorem decode_uprotocol_uuid_spec (bs : Slice U8) :
       have hgd : GD1.uuid? (absBytes bs) = some none := by rw [← hr0]; rfl
       simp [hgd]
     | InvalidUuid => exact absurd rfl hniu
+    | AuthorityTooLong => exact absurd rfl hnal
 
 /-- The GD-1 outcome of `decode_uuid` anchored to the frozen `Protobuf.uuid?`: a decoded `UUID` is
 the frozen value and a malformed refusal is a frozen refusal. -/

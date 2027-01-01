@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-//! Error types and field helpers shared by the `uuid`, `status`, and `codec` modules.
+//! Error types and field helpers shared by the `uuid`, `uri`, `status`, and `codec` modules.
 //!
 //! Decoders read a message from a borrowed byte slice with absolute offsets:
 //! a field key is read with [`crate::tag::read_tag`], and the field body
@@ -29,10 +29,11 @@ use up_core::status::UStatusCode;
 #[cfg_attr(not(charon), derive(Debug, PartialEq, Eq, Hash))]
 pub enum DecodeError {
     /// An invalid key, a truncated body, a wrong wire type on a known field,
-    /// invalid UTF-8 or an invalid embedded `Any` envelope. The pinned
-    /// specification rejects the same input.
+    /// invalid UTF-8, missing required `PackedAdapter` fields, or an invalid
+    /// embedded `Any` envelope. The pinned specification rejects the same input.
     Malformed,
-    /// A complete varint does not fit the signed 32-bit field it encodes.
+    /// A complete varint does not fit its field width (signed 32-bit for
+    /// `UStatus.code`, or the descriptor-specific numeric bound for `UUri`).
     /// The pinned specification rejects the same input.
     OutOfRange,
     /// A skipped unknown field would open a 65th nested group (GD-1). This is
@@ -41,13 +42,18 @@ pub enum DecodeError {
     /// A decoded 128-bit UUID failed uProtocol RFC 9562 UUIDv7 validation
     /// (version 7 and variant `0b10`).
     InvalidUuid,
+    /// A decoded `UUri` authority is valid UTF-8 and accepted by the wire
+    /// decoder, but exceeds [`up_core::uri::MAX_AUTHORITY_LEN`] (128 bytes).
+    AuthorityTooLong,
 }
 
 impl DecodeError {
     /// Map this decode failure to a non-success [`UStatusCode`].
     pub const fn to_status_code(self) -> UStatusCode {
         match self {
-            Self::Malformed | Self::InvalidUuid => UStatusCode::INVALID_ARGUMENT,
+            Self::Malformed | Self::InvalidUuid | Self::AuthorityTooLong => {
+                UStatusCode::INVALID_ARGUMENT
+            }
             Self::OutOfRange => UStatusCode::OUT_OF_RANGE,
             Self::GroupDepthExceeded => UStatusCode::RESOURCE_EXHAUSTED,
         }
@@ -60,9 +66,10 @@ impl core::fmt::Display for DecodeError {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         f.write_str(match self {
             Self::Malformed => "protobuf message is malformed",
-            Self::OutOfRange => "protobuf varint does not fit its 32-bit field",
+            Self::OutOfRange => "protobuf varint does not fit its field width",
             Self::GroupDepthExceeded => "protobuf message nests more than 64 unknown groups",
             Self::InvalidUuid => "decoded UUID is not a valid uProtocol RFC 9562 UUIDv7",
+            Self::AuthorityTooLong => "decoded UUri authority exceeds 128 UTF-8 bytes",
         })
     }
 }

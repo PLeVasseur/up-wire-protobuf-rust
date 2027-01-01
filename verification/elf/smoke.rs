@@ -6,7 +6,7 @@
 
 use core::hint::black_box;
 use up_core::wire::{decode_framed, encode_framed};
-use up_core::{NoEnvelope, UStatus, UStatusCode, WireCodec, UUID};
+use up_core::{AuthorityName, EntityId, NoEnvelope, UStatus, UStatusCode, UUri, WireCodec, UUID};
 use up_wire_protobuf_core::skip::{skip_field, skip_group, GroupStackLimit, MAX_GROUP_DEPTH};
 use up_wire_protobuf_core::tag::{is_valid_field_key, read_tag, WireTag, WireType};
 use up_wire_protobuf_core::varint::{
@@ -14,9 +14,9 @@ use up_wire_protobuf_core::varint::{
     read_varint_at_most_five_bytes, write_varint, VarintError,
 };
 use up_wire_protobuf_core::{
-    decode_status, decode_uprotocol_uuid, decode_uuid, encode_status, encode_uuid, DecodeError,
-    EncodeError, OwnedStatus, ProtobufStatusCodec, ProtobufUuidCodec, MAX_UUID_LEN,
-    PROTOBUF_WIRE_FORMAT_ID,
+    decode_status, decode_uprotocol_uuid, decode_uuid, decode_uuri, encode_status, encode_uuid,
+    encode_uuri, DecodeError, EncodeError, OwnedStatus, ProtobufStatusCodec, ProtobufUUriCodec,
+    ProtobufUuidCodec, UriDescriptor, MAX_UUID_LEN, MAX_UURI_LEN, PROTOBUF_WIRE_FORMAT_ID,
 };
 
 fn ok(r: Result<usize, GroupStackLimit>, n: usize) -> bool {
@@ -315,6 +315,7 @@ pub fn up_smoke(check: &mut dyn FnMut(&'static str, bool)) {
     check("message walk", offset == message.len() && fields == 2);
 
     smoke_uuid(check);
+    smoke_uuri(check);
     smoke_status(check);
     smoke_wire_codecs(check);
 }
@@ -635,6 +636,93 @@ fn smoke_status(check: &mut dyn FnMut(&'static str, bool)) {
     }
 }
 
+#[inline(never)]
+fn smoke_uuri(check: &mut dyn FnMut(&'static str, bool)) {
+    check(
+        "uuri current limits",
+        UriDescriptor::Current.numeric_limit(2) == 65_536
+            && UriDescriptor::Current.numeric_limit(3) == 65_536
+            && UriDescriptor::Current.numeric_limit(4) == 256
+            && UriDescriptor::Current.numeric_limit(5) == 65_536,
+    );
+    check(
+        "uuri packed limits",
+        UriDescriptor::PackedAdapter.numeric_limit(2) == (1u64 << 32)
+            && UriDescriptor::PackedAdapter.numeric_limit(3) == 256
+            && UriDescriptor::PackedAdapter.numeric_limit(4) == 65_536
+            && !UriDescriptor::PackedAdapter.is_known_numeric_field(5),
+    );
+    let empty_zero =
+        UUri::from_packed_fields(AuthorityName::empty(), EntityId::from_packed(0), 0, 0);
+    check(
+        "uuri empty encode",
+        encode_uuri(&empty_zero, &mut []) == Ok(0),
+    );
+    check(
+        "uuri empty decode",
+        decode_uuri(UriDescriptor::Current, &[]) == Ok(empty_zero),
+    );
+    if let Ok(auth) = AuthorityName::from_utf8_bytes(b"vcu-1") {
+        let uri = UUri::from_packed_fields(auth, EntityId::from_parts(0x10A, 2), 1, 0x8001);
+        let mut buf = [0xA5u8; MAX_UURI_LEN];
+        let enc = encode_uuri(black_box(&uri), &mut buf);
+        check("uuri canonical encode", enc == Ok(18));
+        if let Ok(len) = enc {
+            check(
+                "uuri canonical decode",
+                decode_uuri(UriDescriptor::Current, &buf[..len]).as_ref() == Ok(&uri),
+            );
+            check("uuri tail kept", buf[len..].iter().all(|b| *b == 0xA5));
+        }
+        let mut short = [0xA5u8; 4];
+        check(
+            "uuri short buffer atomic",
+            encode_uuri(&uri, &mut short) == Err(EncodeError::OutputTooSmall)
+                && short == [0xA5u8; 4],
+        );
+    } else {
+        check("uuri auth construct", false);
+    }
+    let stage5 = [0x0A, 0x00, 0x10, 0x81, 0x80, 0x04, 0x18, 0x01, 0x20, 0x00];
+    if let Ok(decoded) = decode_uuri(UriDescriptor::PackedAdapter, black_box(&stage5)) {
+        check(
+            "uuri stage5 packed fields",
+            decoded.authority_bytes().is_empty()
+                && decoded.uentity_type_id() == 1
+                && decoded.uentity_instance_id() == 1
+                && decoded.uentity_major_version() == 1
+                && decoded.resource_id() == 0,
+        );
+    } else {
+        check("uuri stage5 packed decode", false);
+    }
+    check(
+        "uuri stage5 missing auth refused",
+        decode_uuri(UriDescriptor::PackedAdapter, &stage5[2..]) == Err(DecodeError::Malformed),
+    );
+    check(
+        "uuri current overwidth refused",
+        decode_uuri(
+            UriDescriptor::Current,
+            &[0x10, 0x80, 0x80, 0x04, 0x10, 0x01],
+        ) == Err(DecodeError::OutOfRange),
+    );
+    check(
+        "uuri packed overwidth field2 refused",
+        decode_uuri(
+            UriDescriptor::PackedAdapter,
+            &[
+                0x0A, 0x00, 0x10, 0x80, 0x80, 0x80, 0x80, 0x10, 0x18, 0x01, 0x20, 0x01,
+            ],
+        ) == Err(DecodeError::OutOfRange),
+    );
+    check(
+        "uuri overlong utf8 refused",
+        decode_uuri(UriDescriptor::Current, &[0x0A, 0x02, 0xC0, 0x80])
+            == Err(DecodeError::Malformed),
+    );
+}
+
 fn smoke_wire_codecs(check: &mut dyn FnMut(&'static str, bool)) {
     check(
         "uuid codec format id",
@@ -695,6 +783,46 @@ fn smoke_wire_codecs(check: &mut dyn FnMut(&'static str, bool)) {
         );
     } else {
         check("owned status construct", false);
+    }
+
+    smoke_uuri_codec(check);
+}
+
+#[inline(never)]
+fn smoke_uuri_codec(check: &mut dyn FnMut(&'static str, bool)) {
+    let cur = ProtobufUUriCodec::CURRENT;
+    let packed = ProtobufUUriCodec::PACKED_ADAPTER;
+    check(
+        "uuri codec format id",
+        cur.wire_format() == PROTOBUF_WIRE_FORMAT_ID
+            && packed.wire_format() == PROTOBUF_WIRE_FORMAT_ID,
+    );
+    if let Ok(uri) = UUri::local(0x10A, 2, 1, 0x8001) {
+        let mut buf = [0xA5u8; MAX_UURI_LEN];
+        let enc = encode_framed(&cur, &NoEnvelope, &uri, &mut buf);
+        check("framed uuri encode", enc.is_ok());
+        if let Ok(len) = enc {
+            let mut decoded = UUri::any();
+            check(
+                "framed uuri decode",
+                decode_framed(&cur, &NoEnvelope, &buf[..len], &mut decoded) == Ok(())
+                    && decoded == uri,
+            );
+        }
+        check(
+            "framed packed uuri refuses encode",
+            encode_framed(&packed, &NoEnvelope, &uri, &mut buf) == Err(UStatusCode::UNIMPLEMENTED),
+        );
+        let stage5 = [0x0A, 0x00, 0x10, 0x81, 0x80, 0x04, 0x18, 0x01, 0x20, 0x00];
+        let mut out = UUri::any();
+        check(
+            "framed packed uuri decode",
+            decode_framed(&packed, &NoEnvelope, &stage5, &mut out) == Ok(())
+                && out.uentity_type_id() == 1
+                && out.uentity_instance_id() == 1,
+        );
+    } else {
+        check("uuri local construct", false);
     }
 }
 

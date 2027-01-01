@@ -87,7 +87,7 @@ theorem protobuf_uuid_codec_decode_into_spec (c : codec.ProtobufUuidCodec)
           (∀ u, Protobuf.uuid? (absBytes bytes) = some u → u.isV7 = false ∨
             GD1.uuid? (absBytes bytes) = some none) ⦄ := by
   unfold codec.ProtobufUuidCodec.Insts.Up_coreWireWireCodecUUID.decode_into
-  step with decode_uprotocol_uuid_spec bytes as ⟨r0, hok, hinv, hmal, hdep, hne⟩
+  step with decode_uprotocol_uuid_spec bytes as ⟨r0, hok, hinv, hmal, hdep, hne, hnal⟩
   cases r0 with
   | Ok id =>
     simp only [WP.spec_ok]
@@ -108,6 +108,7 @@ theorem protobuf_uuid_codec_decode_into_spec (c : codec.ProtobufUuidCodec)
       rw [hu'] at hu
       cases Option.some.inj hu
       exact Or.inl hfv
+    | AuthorityTooLong => exact absurd rfl hnal
 
 /-! ## `OwnedStatus<MSG_CAP>` -/
 
@@ -427,6 +428,8 @@ theorem protobuf_status_codec_encode_spec {CAP : Usize} (c : codec.ProtobufStatu
         rw [huc] at hc8; cases hc8
       · refine ⟨Or.inr (Or.inl huc), fun _ bs hbs => ?_, fun hne => absurd huc hne⟩
         rw [hnone] at hbs; cases hbs
+      · refine ⟨Or.inl huc, fun hc8 => ?_, fun _ => hnone⟩
+        rw [huc] at hc8; cases hc8
       · refine ⟨Or.inl huc, fun hc8 => ?_, fun _ => hnone⟩
         rw [huc] at hc8; cases hc8
 

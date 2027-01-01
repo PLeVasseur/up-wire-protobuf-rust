@@ -2,10 +2,13 @@
 //! `up_core::WireCodec` composition tests with `encode_framed`, `decode_framed`, and `NoEnvelope`.
 
 use up_core::wire::{decode_framed, encode_framed};
-use up_core::{NoEnvelope, UCode, UStatus, UStatusCode, WireCodec, UUID};
+use up_core::{
+    AuthorityName, EntityId, NoEnvelope, UCode, UStatus, UStatusCode, UUri, WireCodec,
+    WireEnvelope, UUID,
+};
 use up_wire_protobuf_core::{
-    encode_status, OwnedStatus, ProtobufStatusCodec, ProtobufUuidCodec, MAX_UUID_LEN,
-    PROTOBUF_WIRE_FORMAT_ID,
+    encode_status, OwnedStatus, ProtobufStatusCodec, ProtobufUUriCodec, ProtobufUuidCodec,
+    UriDescriptor, MAX_UUID_LEN, MAX_UURI_LEN, PROTOBUF_WIRE_FORMAT_ID,
 };
 
 #[test]
@@ -150,4 +153,174 @@ fn status_codec_refuses_overflow_details_and_malformed_atomically() {
         Err(UStatusCode::INVALID_ARGUMENT)
     );
     assert_eq!(out, initial);
+}
+
+/// Minimal test `WireEnvelope` (2-byte header magic + 1-byte XOR trailer) verifying
+/// zero-copy composition of `ProtobufUUriCodec` with outer integrity envelopes
+/// (such as `up-wire-e2e`).
+struct TestXorEnvelope;
+
+impl WireEnvelope for TestXorEnvelope {
+    fn header_len(&self) -> usize {
+        2
+    }
+
+    fn trailer_len(&self) -> usize {
+        1
+    }
+
+    fn seal(
+        &self,
+        header: &mut [u8],
+        payload: &[u8],
+        trailer: &mut [u8],
+    ) -> Result<(), UStatusCode> {
+        let [h0, h1] = header else {
+            return Err(UStatusCode::INVALID_ARGUMENT);
+        };
+        let [t0] = trailer else {
+            return Err(UStatusCode::INVALID_ARGUMENT);
+        };
+        *h0 = 0xE2;
+        *h1 = 0xE1;
+        let mut acc = 0x5Au8;
+        for &b in payload {
+            acc ^= b;
+        }
+        *t0 = acc;
+        Ok(())
+    }
+
+    fn verify<'a>(&self, frame: &'a [u8]) -> Result<&'a [u8], UStatusCode> {
+        let [0xE2, 0xE1, body @ .., checksum] = frame else {
+            return Err(UStatusCode::DATA_LOSS);
+        };
+        let mut acc = 0x5Au8;
+        for &b in body {
+            acc ^= b;
+        }
+        if *checksum != acc {
+            return Err(UStatusCode::DATA_LOSS);
+        }
+        Ok(body)
+    }
+}
+
+#[test]
+fn uuri_codec_round_trips_via_no_envelope_and_outer_envelope() {
+    let codec = ProtobufUUriCodec::CURRENT;
+    assert_eq!(codec.wire_format(), PROTOBUF_WIRE_FORMAT_ID);
+    assert_eq!(codec.descriptor(), UriDescriptor::Current);
+    assert_eq!(codec, ProtobufUUriCodec::new(UriDescriptor::Current));
+    assert_ne!(codec, ProtobufUUriCodec::PACKED_ADAPTER);
+
+    let host: AuthorityName = "vehicle-1".parse().expect("valid host");
+    let cases = [
+        UUri::new(host, EntityId::from_parts(0x10A, 2), 1, 0x8001).expect("valid UUri"),
+        UUri::local(0x0001, 1, 1, 0).expect("valid local UUri"),
+        UUri::any(),
+        UUri::from_packed_fields(AuthorityName::empty(), EntityId::from_packed(0), 0, 0),
+    ];
+
+    for expected in &cases {
+        let mut wire = [0xA5u8; MAX_UURI_LEN + 8];
+        let written = encode_framed(&codec, &NoEnvelope, expected, &mut wire)
+            .expect("UUri encodes under NoEnvelope");
+        assert!(wire[written..].iter().all(|b| *b == 0));
+        let mut decoded = UUri::local(9, 9, 9, 9).expect("valid");
+        assert_eq!(
+            decode_framed(&codec, &NoEnvelope, &wire[..written], &mut decoded),
+            Ok(())
+        );
+        assert_eq!(&decoded, expected);
+
+        let mut e2e_wire = [0xA5u8; MAX_UURI_LEN + 8];
+        let e2e_written = encode_framed(&codec, &TestXorEnvelope, expected, &mut e2e_wire)
+            .expect("UUri encodes under outer envelope");
+        assert_eq!(e2e_written, written + 3);
+        let mut e2e_decoded = UUri::local(9, 9, 9, 9).expect("valid");
+        assert_eq!(
+            decode_framed(
+                &codec,
+                &TestXorEnvelope,
+                &e2e_wire[..e2e_written],
+                &mut e2e_decoded
+            ),
+            Ok(())
+        );
+        assert_eq!(&e2e_decoded, expected);
+
+        // Corrupting outer envelope fails before decoding and leaves destination untouched.
+        e2e_wire[e2e_written - 1] ^= 0xFF;
+        let sentinel = UUri::local(7, 7, 7, 7).expect("valid");
+        let mut kept = sentinel.clone();
+        assert_eq!(
+            decode_framed(
+                &codec,
+                &TestXorEnvelope,
+                &e2e_wire[..e2e_written],
+                &mut kept
+            ),
+            Err(UStatusCode::DATA_LOSS)
+        );
+        assert_eq!(kept, sentinel);
+    }
+}
+
+#[test]
+fn uuri_codec_packed_adapter_and_refusal_atomicity() {
+    let packed = ProtobufUUriCodec::PACKED_ADAPTER;
+    assert_eq!(packed.wire_format(), PROTOBUF_WIRE_FORMAT_ID);
+    assert_eq!(packed.descriptor(), UriDescriptor::PackedAdapter);
+
+    // PackedAdapter refuses encoding fail-closed with UNIMPLEMENTED and wipes buffer.
+    let uri = UUri::local(1, 1, 1, 0).expect("valid");
+    let mut wire = [0xA5u8; MAX_UURI_LEN];
+    assert_eq!(
+        encode_framed(&packed, &NoEnvelope, &uri, &mut wire),
+        Err(UStatusCode::UNIMPLEMENTED)
+    );
+    assert!(wire.iter().all(|b| *b == 0));
+
+    // PackedAdapter decodes Stage-5 wire bytes under NoEnvelope and outer envelope.
+    let stage5 = [0x0A, 0x00, 0x10, 0x81, 0x80, 0x04, 0x18, 0x01, 0x20, 0x00];
+    let mut decoded = UUri::any();
+    assert_eq!(
+        decode_framed(&packed, &NoEnvelope, &stage5, &mut decoded),
+        Ok(())
+    );
+    assert_eq!(decoded, uri);
+
+    // Refusals leave `out` untouched and map to canonical status codes.
+    let sentinel = UUri::local(0x123, 4, 2, 0x8002).expect("valid");
+    let mut out = sentinel.clone();
+    assert_eq!(
+        decode_framed(&packed, &NoEnvelope, &stage5[2..], &mut out),
+        Err(UStatusCode::INVALID_ARGUMENT)
+    );
+    assert_eq!(out, sentinel);
+
+    assert_eq!(
+        decode_framed(
+            &ProtobufUUriCodec::CURRENT,
+            &NoEnvelope,
+            &[0x10, 0x80, 0x80, 0x04],
+            &mut out
+        ),
+        Err(UStatusCode::OUT_OF_RANGE)
+    );
+    assert_eq!(out, sentinel);
+
+    // Short encode buffer wipes output and returns RESOURCE_EXHAUSTED.
+    let mut short = [0xA5u8; 2];
+    assert_eq!(
+        encode_framed(
+            &ProtobufUUriCodec::CURRENT,
+            &NoEnvelope,
+            &sentinel,
+            &mut short
+        ),
+        Err(UStatusCode::RESOURCE_EXHAUSTED)
+    );
+    assert!(short.iter().all(|b| *b == 0));
 }

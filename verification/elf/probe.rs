@@ -6,10 +6,11 @@
 
 use core::hint::black_box;
 use up_core::wire::{decode_framed, encode_framed};
-use up_core::{NoEnvelope, UStatus, UStatusCode, WireCodec, UUID};
+use up_core::{NoEnvelope, UStatus, UStatusCode, UUri, WireCodec, UUID};
 use up_wire_protobuf_core::{
-    decode_status, decode_uprotocol_uuid, decode_uuid, encode_status, encode_uuid, skip, tag,
-    varint, DecodedStatus, OwnedStatus, ProtobufStatusCodec, ProtobufUuidCodec,
+    decode_status, decode_uprotocol_uuid, decode_uuid, decode_uuri, encode_status, encode_uuid,
+    encode_uuri, skip, tag, varint, DecodedStatus, OwnedStatus, ProtobufStatusCodec,
+    ProtobufUUriCodec, ProtobufUuidCodec, UriDescriptor, MAX_UURI_LEN,
 };
 
 #[no_mangle]
@@ -140,6 +141,36 @@ pub fn audit_status_encode(raw: i32, text: Option<&str>, details: &[&[u8]], out:
 }
 
 #[no_mangle]
+#[inline(never)]
+pub fn audit_uuri(descriptor: UriDescriptor, s: &[u8], out: &mut [u8]) {
+    let _ = black_box(descriptor.is_known_numeric_field(black_box(2)));
+    let _ = black_box(descriptor.numeric_limit(black_box(2)));
+    match black_box(decode_uuri(descriptor, s)) {
+        Ok(uri) => {
+            if let Err(e) = black_box(encode_uuri(&uri, out)) {
+                let _ = black_box(e.to_status_code());
+            }
+        }
+        Err(e) => {
+            let _ = black_box(e.to_status_code());
+        }
+    }
+}
+
+#[no_mangle]
+#[inline(never)]
+pub fn audit_uuri_codec(descriptor: UriDescriptor, s: &[u8], buf: &mut [u8]) {
+    let codec = ProtobufUUriCodec::new(descriptor);
+    let _ = black_box(codec.wire_format());
+    let _ = black_box(codec.descriptor());
+    let _ = black_box(codec == ProtobufUUriCodec::CURRENT);
+    let mut uri = UUri::any();
+    if black_box(decode_framed(&codec, &NoEnvelope, s, &mut uri)).is_ok() {
+        let _ = black_box(encode_framed(&codec, &NoEnvelope, &uri, buf));
+    }
+}
+
+#[no_mangle]
 pub fn audit_wire_codecs(id: UUID, code: UStatusCode, msg: Option<&str>, buf: &mut [u8]) {
     let _ = black_box(ProtobufUuidCodec.wire_format());
     if let Ok(written) = black_box(encode_framed(&ProtobufUuidCodec, &NoEnvelope, &id, buf)) {
@@ -179,8 +210,25 @@ pub fn up_audit_entry() {
     audit_varint(black_box(150), s);
     audit_tag(black_box(8), black_box(1), black_box(2), s);
     audit_skip(black_box(1), black_box(2), s);
-    let mut out = [0u8; 64];
+    let mut out = [0u8; MAX_UURI_LEN];
     audit_uuid(s, black_box(&mut out));
+    audit_uuri(black_box(UriDescriptor::Current), s, black_box(&mut out));
+    let packed = black_box([0x0A, 0x00, 0x10, 0x81, 0x80, 0x04, 0x18, 0x01, 0x20, 0x00]);
+    audit_uuri(
+        black_box(UriDescriptor::PackedAdapter),
+        black_box(&packed),
+        black_box(&mut out),
+    );
+    audit_uuri_codec(
+        black_box(UriDescriptor::Current),
+        black_box(&packed),
+        black_box(&mut out),
+    );
+    audit_uuri_codec(
+        black_box(UriDescriptor::PackedAdapter),
+        black_box(&packed),
+        black_box(&mut out),
+    );
     audit_status_decode(s);
     let present = black_box([0x12, 0x01, 0x78, 0x1a, 0x00]);
     audit_status_decode(black_box(&present));

@@ -1,12 +1,12 @@
 -- SPDX-License-Identifier: Apache-2.0
-import UpWireProtobufCore.Codec
+import UpWireProtobufCore.Uri
 
 /-!
 # Headline Refinement Theorems — `UpWireProtobufCore.Headline`
 
 Every extracted function in `UpWireProtobufCore.Funs` (and `FunsExternal`) returns successfully
 in Aeneas and meets its stated postcondition anchored directly against the live pinned
-`up-spec-lean4` `v0.12.1` (`UPProtocol.Spec.Basics.{UUID,UStatus}` and
+`up-spec-lean4` `v0.12.1` (`UPProtocol.Spec.Basics.{UUID,UStatus,UUri}` and
 `UPProtocol.Spec.Wires.Protobuf`). `UpWireProtobufCore.Witness` instantiates every headline
 theorem on concrete extracted arguments.
 -/
@@ -354,6 +354,13 @@ theorem ustatuscode_out_of_range_refines :
   obtain ⟨c, h, h1, h2⟩ := ok_of_spec ustatuscode_out_of_range_spec
   exact ⟨c, h, h2, h1⟩
 
+/-- `up_core::status::UStatusCode::UNIMPLEMENTED` -/
+theorem ustatuscode_unimplemented_refines :
+    ∃ c, up_core.status.UStatusCode.impl.UNIMPLEMENTED = ok c ∧
+      (({ code := absCode c } : UStatus).code = 12 ∧ c.raw = 12#i32) := by
+  obtain ⟨c, h, h1, h2⟩ := ok_of_spec ustatuscode_unimplemented_spec
+  exact ⟨c, h, h2, h1⟩
+
 /-- `up_core::status::UStatusCode::from_raw` -/
 theorem ustatuscode_from_raw_refines (raw : I32) :
     ∃ c, up_core.status.UStatusCode.impl.from_raw raw = ok c ∧
@@ -471,7 +478,7 @@ theorem decodeerror_from_group_stack_limit_refines (e : skip.GroupStackLimit) :
 /-- `message::DecodeError::from(VarintError)` -/
 theorem decodeerror_from_varint_error_refines (e : varint.VarintError) :
     ∃ r, message.DecodeError.Insts.CoreConvertFromVarintError.from e = ok r ∧
-      (absCode { raw := match r with | .Malformed => 3#i32 | .OutOfRange => 11#i32 | .GroupDepthExceeded => 8#i32 | .InvalidUuid => 3#i32 } =
+      (absCode { raw := match r with | .Malformed => 3#i32 | .OutOfRange => 11#i32 | .GroupDepthExceeded => 8#i32 | .InvalidUuid => 3#i32 | .AuthorityTooLong => 3#i32 } =
         decodeErrorStatusRaw r ∧
       match e with
       | .Malformed => r = .Malformed ∧ (({ code := decodeErrorStatusRaw r } : UStatus).code = 3)
@@ -518,10 +525,10 @@ theorem skip_unknown_refines (field : U32) (wt : U8) (bs : Slice U8) (start : Us
        then r = .Err .GroupDepthExceeded
        else offScan (absBytes bs) r =
          (Protobuf.skipFieldValue field.val wt.val ((absBytes bs).drop start.val)).map GD1.Scan.remainder) ∧
-      r ≠ .Err .OutOfRange ∧ r ≠ .Err .InvalidUuid ∧
+      r ≠ .Err .OutOfRange ∧ r ≠ .Err .InvalidUuid ∧ r ≠ .Err .AuthorityTooLong ∧
       ∀ p, r = .Ok p → start.val ≤ p.val ∧ p.val ≤ bs.length) := by
-  obtain ⟨r, h, hs1, hne, hniu, hb⟩ := ok_of_spec (skip_unknown_spec field wt bs start hs)
-  refine ⟨r, h, hs1, ?_, hne, hniu, hb⟩
+  obtain ⟨r, h, hs1, hne, hniu, hnal, hb⟩ := ok_of_spec (skip_unknown_spec field wt bs start hs)
+  refine ⟨r, h, hs1, ?_, hne, hniu, hnal, hb⟩
   rw [GD1.skipFieldValue_eq] at hs1
   split
   · rename_i hd
@@ -784,10 +791,11 @@ theorem read_word_refines (wt : U8) (bs : Slice U8) (start : Usize) (hs : start.
 theorem decode_uuid_refines (bs : Slice U8) :
     ∃ r, uuid.decode_uuid bs = ok r ∧
       (uuidRes r = GD1.uuid? (absBytes bs) ∧ r ≠ .Err .OutOfRange ∧ r ≠ .Err .InvalidUuid ∧
+      r ≠ .Err .AuthorityTooLong ∧
       (∀ u, r = .Ok u → Protobuf.uuid? (absBytes bs) = some (absUuid u)) ∧
       (r = .Err .Malformed → Protobuf.uuid? (absBytes bs) = none)) := by
-  obtain ⟨r, h, h1, h2, h3⟩ := ok_of_spec (decode_uuid_spec bs)
-  exact ⟨r, h, h1, h2, h3, (uuidRes_frozen _ r h1).1, (uuidRes_frozen _ r h1).2⟩
+  obtain ⟨r, h, h1, h2, h3, h4⟩ := ok_of_spec (decode_uuid_spec bs)
+  exact ⟨r, h, h1, h2, h3, h4, (uuidRes_frozen _ r h1).1, (uuidRes_frozen _ r h1).2⟩
 
 /-- `uuid::decode_uprotocol_uuid`: enforces RFC 9562 UUIDv7 (`UUID.isV7`) fail-closed. -/
 theorem decode_uprotocol_uuid_refines (bs : Slice U8) :
@@ -796,7 +804,7 @@ theorem decode_uprotocol_uuid_refines (bs : Slice U8) :
       (r = .Err .InvalidUuid → ∃ u, Protobuf.uuid? (absBytes bs) = some u ∧ u.isV7 = false) ∧
       (r = .Err .Malformed → Protobuf.uuid? (absBytes bs) = none) ∧
       (r = .Err .GroupDepthExceeded → GD1.uuid? (absBytes bs) = some none) ∧
-      r ≠ .Err .OutOfRange) :=
+      r ≠ .Err .OutOfRange ∧ r ≠ .Err .AuthorityTooLong) :=
   ok_of_spec (decode_uprotocol_uuid_spec bs)
 
 /-! ## `status.rs` -/
@@ -1423,5 +1431,505 @@ theorem protobuf_status_codec_decode_into_refines {CAP : Usize} (c : codec.Proto
            (∀ s, statusGD (absBytes bytes) = .ok s →
              s.details ≠ [] ∨ ∃ t, s.message = some t ∧ CAP.val < t.toUTF8.toList.length)) :=
   ok_of_spec (protobuf_status_codec_decode_into_spec c bytes out)
+
+/-! ## `up-core::uri` items -/
+
+/-- `up_core::uri::MAX_AUTHORITY_LEN` -/
+theorem max_authority_len_refines :
+    ∃ m, up_core.uri.MAX_AUTHORITY_LEN = m ∧
+      (m.val = 128 ∧ ∀ s : UUri, s.authorityName.toUTF8.toList.length ≤ m.val →
+        (Protobuf.uri s).length ≤ 146) :=
+  ⟨_, rfl, max_authority_len_val, fun s hs => max_uuri_len_spec.2.1 s (by rw [max_authority_len_val] at hs; exact hs)⟩
+
+/-- `up_core::uri::byte_or` -/
+theorem byte_or_refines (bs : Slice U8) (index : Usize) (fallback : U8) :
+    ∃ r, up_core.uri.byte_or bs index fallback = ok r ∧
+      ((r = if h : index.val < bs.length then bs.val[index.val]'h else fallback) ∧
+      UInt8.ofNat r.val = (absBytes bs).getD index.val (UInt8.ofNat fallback.val)) := by
+  obtain ⟨r, h, hr⟩ := ok_of_spec (byte_or_spec bs index fallback)
+  refine ⟨r, h, hr, ?_⟩
+  subst hr
+  by_cases hi : index.val < bs.length
+  · have hi' : index.val < (absBytes bs).length := by rw [absBytes_length]; exact hi
+    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi']
+    simp only [hi, ↓reduceDIte, Option.getD_some, absBytes, List.getElem_map]
+  · have hi' : (absBytes bs).length ≤ index.val := by rw [absBytes_length]; omega
+    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none hi']
+    simp only [hi, ↓reduceDIte, Option.getD_none]
+
+/-- `up_core::uri::write_byte` -/
+theorem write_byte_refines {N : Usize} (buf : Array U8 N) (index : Usize) (value : U8) :
+    ∃ r, up_core.uri.write_byte buf index value = ok r ∧
+      (if index.val < N.val then
+        r.1 = true ∧ r.2.val = buf.val.set index.val value ∧
+        (absArr r.2 : Bytes) = (absArr buf).set index.val (toByte value)
+      else
+        r.1 = false ∧ r.2 = buf ∧ (absArr r.2 : Bytes) = absArr buf) := by
+  obtain ⟨r, h, hr⟩ := ok_of_spec (write_byte_spec buf index value)
+  refine ⟨r, h, ?_⟩
+  by_cases hi : index.val < N.val
+  · simp only [hi, ↓reduceIte] at hr ⊢
+    exact ⟨hr.1, hr.2, by simp [absArr, toByte, hr.2, List.map_set]⟩
+  · simp only [hi, ↓reduceIte] at hr ⊢
+    exact ⟨hr.1, hr.2, by rw [hr.2]⟩
+
+/-- `up_core::uri::authority::is_utf8_cont` -/
+theorem up_core_is_utf8_cont_refines (b : U8) :
+    ∃ r, up_core.uri.authority.is_utf8_cont b = ok r ∧
+      (r = (toUInt8 b).isUTF8ContinuationByte ∧ (r = true → Protobuf.string? [toUInt8 b] = none)) := by
+  obtain ⟨r, h, hr⟩ := ok_of_spec (up_core_is_utf8_cont_spec b)
+  exact ⟨r, h, hr, fun ht => continuation_byte_invalid_utf8 b (by rw [← hr]; exact ht)⟩
+
+/-- `up_core::uri::authority::is_valid_utf8_range` -/
+theorem up_core_is_valid_utf8_range_refines (bs : Slice U8) (start stop : Usize) :
+    ∃ r, up_core.uri.authority.is_valid_utf8_range bs start stop = ok r ∧
+      r = (decide (start.val ≤ stop.val ∧ stop.val ≤ bs.length) &&
+        (Protobuf.string? (absRange bs start.val stop.val)).isSome) :=
+  ok_of_spec (up_core_is_valid_utf8_range_spec bs start stop)
+
+/-- `up_core::uri::authority::is_valid_utf8` -/
+theorem up_core_is_valid_utf8_refines (bs : Slice U8) :
+    ∃ r, up_core.uri.authority.is_valid_utf8 bs = ok r ∧
+      r = (Protobuf.string? (absBytes bs)).isSome :=
+  ok_of_spec (up_core_is_valid_utf8_spec bs)
+
+/-- `up_core::uri::authority::copy_authority_range` -/
+theorem copy_authority_range_refines (bs : Slice U8) (start stop : Usize) :
+    ∃ r, up_core.uri.authority.copy_authority_range bs start stop = ok r ∧
+      (if start.val > stop.val ∨ stop.val > bs.length then
+        r = .Err .InvalidSyntax
+      else if stop.val - start.val > 128 then
+        r = .Err .AuthorityTooLong
+      else
+        ∃ a, r = .Ok a ∧ a.byte_len.val = stop.val - start.val ∧
+          (absArr a.octets).take a.byte_len.val = absRange bs start.val stop.val ∧
+          ∀ s : String, Protobuf.string? (absRange bs start.val stop.val) = some s →
+            (absArr a.octets).take a.byte_len.val = s.toUTF8.toList) := by
+  obtain ⟨r, h, hr⟩ := ok_of_spec (copy_authority_range_spec bs start stop)
+  refine ⟨r, h, ?_⟩
+  split at hr
+  · rename_i h1; simp only [h1, ↓reduceIte]; exact hr
+  · rename_i h1; simp only [h1, ↓reduceIte]
+    split at hr
+    · rename_i h2; simp only [h2, ↓reduceIte]; exact hr
+    · rename_i h2; simp only [h2, ↓reduceIte]
+      obtain ⟨a, ha, hl, hb⟩ := hr
+      exact ⟨a, ha, hl, hb, fun s hs => by rw [hb, string?_toUTF8 hs]⟩
+
+/-- `up_core::uri::authority::AuthorityName::empty` -/
+theorem authority_empty_refines :
+    ∃ a, up_core.uri.authority.AuthorityName.impl.empty = ok a ∧
+      (a.byte_len.val = 0 ∧ (absArr a.octets).take a.byte_len.val = "".toUTF8.toList ∧
+       Protobuf.string? ((absArr a.octets).take a.byte_len.val) = some "") := by
+  obtain ⟨a, h, h0, hb⟩ := ok_of_spec authority_empty_spec
+  refine ⟨a, h, h0, ?_, ?_⟩
+  · rw [hb, byteArray_toList_eq_data]; rfl
+  · rw [hb]; decide
+
+/-- `up_core::uri::authority::AuthorityName::from_utf8_bytes` -/
+theorem authority_from_utf8_bytes_refines (bs : Slice U8) :
+    ∃ r, up_core.uri.authority.AuthorityName.impl.from_utf8_bytes bs = ok r ∧
+      (match Protobuf.string? (absBytes bs) with
+       | none => r = .Err .InvalidUtf8
+       | some s =>
+         if bs.length ≤ 128 then
+           ∃ a, r = .Ok a ∧ a.byte_len.val = bs.length ∧
+             (absArr a.octets).take a.byte_len.val = s.toUTF8.toList
+         else r = .Err .AuthorityTooLong) :=
+  ok_of_spec (authority_from_utf8_bytes_spec bs)
+
+/-- `up_core::uri::authority::AuthorityName::as_bytes` -/
+theorem authority_as_bytes_refines (a : up_core.uri.AuthorityName) :
+    ∃ r, up_core.uri.authority.AuthorityName.impl.as_bytes a = ok r ∧
+      (if a.byte_len.val ≤ 128 then
+        absBytes r = (absArr a.octets).take a.byte_len.val ∧ r.length = a.byte_len.val ∧
+        ∀ s : String, (absArr a.octets).take a.byte_len.val = s.toUTF8.toList →
+          Protobuf.string? (absBytes r) = some s
+      else absBytes r = [] ∧ Protobuf.string? (absBytes r) = some "") := by
+  obtain ⟨r, h, hr⟩ := ok_of_spec (authority_as_bytes_spec a)
+  refine ⟨r, h, ?_⟩
+  by_cases hle : a.byte_len.val ≤ 128
+  · simp only [hle, ↓reduceIte] at hr ⊢
+    exact ⟨hr.1, hr.2, fun s hs => by rw [hr.1, hs, string?_eq]; exact fromUTF8?_toUTF8_toList s⟩
+  · simp only [hle, ↓reduceIte] at hr ⊢
+    exact ⟨hr, by rw [hr]; decide⟩
+
+/-- `up_core::uri::EntityId::from_packed` -/
+theorem entity_id_from_packed_refines (packed : U32) :
+    ∃ e, up_core.uri.EntityId.impl.from_packed packed = ok e ∧
+      (e.packed = packed ∧
+       ∀ (host : String) (maj : Fin 256) (res : Fin 65536),
+         (UUri.fromFields? host (e.packed.val % 65536) (e.packed.val / 65536) maj.val res.val).isSome = true) := by
+  obtain ⟨e, h, he⟩ := ok_of_spec (entity_id_from_packed_spec packed)
+  refine ⟨e, h, he, fun host maj res => ?_⟩
+  have hp : packed.val < 2 ^ 32 := by have := packed.hBounds; simpa [u32_size] using this
+  have h1 : e.packed.val % 65536 < 65536 := by rw [he]; omega
+  have h2 : e.packed.val / 65536 < 65536 := by rw [he]; omega
+  simp [UUri.fromFields?, h1, h2, maj.isLt, res.isLt]
+
+/-- `up_core::uri::EntityId::from_parts` -/
+theorem entity_id_from_parts_refines (type_id instance_id : U16) :
+    ∃ e, up_core.uri.EntityId.impl.from_parts type_id instance_id = ok e ∧
+      (e.packed.val = type_id.val + 65536 * instance_id.val ∧
+       e.packed.val % 65536 = type_id.val ∧
+       e.packed.val / 65536 = instance_id.val ∧
+       ∀ (host : String) (maj : Fin 256) (res : Fin 65536),
+         UUri.fromFields? host (e.packed.val % 65536) (e.packed.val / 65536) maj.val res.val =
+           UUri.fromFields? host type_id.val instance_id.val maj.val res.val) := by
+  obtain ⟨e, h, h1, h2, h3⟩ := ok_of_spec (entity_id_from_parts_spec type_id instance_id)
+  exact ⟨e, h, h1, h2, h3, fun _ _ _ => by rw [h2, h3]⟩
+
+/-- `up_core::uri::EntityId::type_id` -/
+theorem entity_id_type_id_refines (e : up_core.uri.EntityId) :
+    ∃ r, up_core.uri.EntityId.impl.type_id e = ok r ∧
+      (r.val = e.packed.val % 65536 ∧
+       ∀ (s : UUri) (u : up_core.uri.UUri), u.entity_field = e → UUriRel u s → r.val = s.typeId.val) := by
+  obtain ⟨r, h, hr⟩ := ok_of_spec (entity_id_type_id_spec e)
+  exact ⟨r, h, hr, fun s u hu hrel => by rw [hr, ← hu, hrel.type_id]⟩
+
+/-- `up_core::uri::EntityId::instance_id` -/
+theorem entity_id_instance_id_refines (e : up_core.uri.EntityId) :
+    ∃ r, up_core.uri.EntityId.impl.instance_id e = ok r ∧
+      (r.val = e.packed.val / 65536 ∧
+       ∀ (s : UUri) (u : up_core.uri.UUri), u.entity_field = e → UUriRel u s → r.val = s.instanceId.val) := by
+  obtain ⟨r, h, hr⟩ := ok_of_spec (entity_id_instance_id_spec e)
+  exact ⟨r, h, hr, fun s u hu hrel => by rw [hr, ← hu, hrel.instance_id]⟩
+
+/-- `up_core::uri::UUri::from_packed_fields` -/
+theorem uuri_from_packed_fields_refines (a : up_core.uri.AuthorityName) (e : up_core.uri.EntityId)
+    (m : U8) (r : U16) (host : String) (hab : a.byte_len.val ≤ 128)
+    (hbytes : (absArr a.octets).take a.byte_len.val = host.toUTF8.toList) :
+    ∃ u, up_core.uri.UUri.impl.from_packed_fields a e m r = ok u ∧
+      (u.authority_field = a ∧ u.entity_field = e ∧ u.major_field = m ∧ u.resource_field = r ∧
+       ∃ s : UUri,
+         UUri.fromFields? host (e.packed.val % 65536) (e.packed.val / 65536) m.val r.val = some s ∧
+         UUriRel u s) := by
+  obtain ⟨u, h, hua, hue, hum, hur⟩ := ok_of_spec (uuri_from_packed_fields_spec a e m r)
+  have hep : e.packed.val < 2 ^ 32 := by have := e.packed.hBounds; simpa [u32_size] using this
+  have hm : m.val < 256 := by have := m.hBounds; simpa [u8_size] using this
+  have hr16 : r.val < 65536 := by have := r.hBounds; simpa [u16_size] using this
+  let s : UUri := ⟨host, ⟨e.packed.val % 65536, by omega⟩, ⟨e.packed.val / 65536, by omega⟩,
+    ⟨m.val, hm⟩, ⟨r.val, hr16⟩⟩
+  refine ⟨u, h, hua, hue, hum, hur, s, ?_, ?_⟩
+  · simp only [UUri.fromFields?, show e.packed.val % 65536 < 65536 by omega,
+      show e.packed.val / 65536 < 65536 by omega, hm, hr16, and_self, ↓reduceDIte]
+    rfl
+  · exact ⟨by rw [hua]; exact hab, by rw [hua]; exact hbytes,
+      by rw [hue], by rw [hue], by rw [hum], by rw [hur]⟩
+
+/-- `up_core::uri::UUri::authority_bytes` -/
+theorem uuri_authority_bytes_refines (u : up_core.uri.UUri) (s : UUri) (h : UUriRel u s) :
+    ∃ r, up_core.uri.UUri.impl.authority_bytes u = ok r ∧
+      (absBytes r = s.authorityName.toUTF8.toList ∧ r.length ≤ 128) :=
+  ok_of_spec (uuri_authority_bytes_spec u s h)
+
+/-- `up_core::uri::UUri::uentity_type_id` -/
+theorem uuri_type_id_refines (u : up_core.uri.UUri) (s : UUri) (h : UUriRel u s) :
+    ∃ r, up_core.uri.UUri.impl.uentity_type_id u = ok r ∧ r.val = s.typeId.val :=
+  ok_of_spec (uuri_type_id_spec u s h)
+
+/-- `up_core::uri::UUri::uentity_instance_id` -/
+theorem uuri_instance_id_refines (u : up_core.uri.UUri) (s : UUri) (h : UUriRel u s) :
+    ∃ r, up_core.uri.UUri.impl.uentity_instance_id u = ok r ∧ r.val = s.instanceId.val :=
+  ok_of_spec (uuri_instance_id_spec u s h)
+
+/-- `up_core::uri::UUri::uentity_major_version` -/
+theorem uuri_major_version_refines (u : up_core.uri.UUri) (s : UUri) (h : UUriRel u s) :
+    ∃ r, up_core.uri.UUri.impl.uentity_major_version u = ok r ∧ r.val = s.major.val :=
+  ok_of_spec (uuri_major_version_spec u s h)
+
+/-- `up_core::uri::UUri::resource_id` -/
+theorem uuri_resource_id_refines (u : up_core.uri.UUri) (s : UUri) (h : UUriRel u s) :
+    ∃ r, up_core.uri.UUri.impl.resource_id u = ok r ∧ r.val = s.resourceId.val :=
+  ok_of_spec (uuri_resource_id_spec u s h)
+
+/-! ## `uri.rs` (`UUri` protobuf codec and `UriDescriptor`) -/
+
+/-- `uri::MAX_UURI_LEN` -/
+theorem max_uuri_len_refines :
+    ∃ m, uri.MAX_UURI_LEN = m ∧
+      (∀ s : UUri, s.authorityName.toUTF8.toList.length ≤ 128 → (Protobuf.uri s).length ≤ m.val) ∧
+      ∃ s : UUri, s.authorityName.toUTF8.toList.length ≤ 128 ∧ (Protobuf.uri s).length = m.val := by
+  obtain ⟨hm, hle, hex⟩ := max_uuri_len_spec
+  exact ⟨_, rfl, fun s hs => by rw [hm]; exact hle s hs,
+    by obtain ⟨s, hs, hl⟩ := hex; exact ⟨s, hs, by rw [hm]; exact hl⟩⟩
+
+/-- `uri::AUTHORITY_KEY` -/
+theorem authority_key_refines :
+    ∃ k, uri.AUTHORITY_KEY = k ∧
+      ∀ s : UUri, s.authorityName ≠ "" → (Protobuf.uri s).head? = some (toByte k) :=
+  ⟨_, rfl, fun s h => by simp [authority_key_eq, toByte, Protobuf.uri, Protobuf.block, h]⟩
+
+/-- `uri::TYPE_ID_KEY` -/
+theorem type_id_key_refines :
+    ∃ k, uri.TYPE_ID_KEY = k ∧
+      ∀ s : UUri, s.authorityName = "" → s.typeId.val ≠ 0 →
+        (Protobuf.uri s).head? = some (toByte k) :=
+  ⟨_, rfl, fun s ha ht => by simp [type_id_key_eq, toByte, Protobuf.uri, Protobuf.scalar, ha, ht]⟩
+
+/-- `uri::INSTANCE_ID_KEY` -/
+theorem instance_id_key_refines :
+    ∃ k, uri.INSTANCE_ID_KEY = k ∧
+      ∀ s : UUri, s.authorityName = "" → s.typeId.val = 0 → s.instanceId.val ≠ 0 →
+        (Protobuf.uri s).head? = some (toByte k) :=
+  ⟨_, rfl, fun s ha ht hi => by
+    simp [instance_id_key_eq, toByte, Protobuf.uri, Protobuf.scalar, ha, ht, hi]⟩
+
+/-- `uri::MAJOR_VERSION_KEY` -/
+theorem major_version_key_refines :
+    ∃ k, uri.MAJOR_VERSION_KEY = k ∧
+      ∀ s : UUri, s.authorityName = "" → s.typeId.val = 0 → s.instanceId.val = 0 → s.major.val ≠ 0 →
+        (Protobuf.uri s).head? = some (toByte k) :=
+  ⟨_, rfl, fun s ha ht hi hm => by
+    simp [major_version_key_eq, toByte, Protobuf.uri, Protobuf.scalar, ha, ht, hi, hm]⟩
+
+/-- `uri::RESOURCE_ID_KEY` -/
+theorem resource_id_key_refines :
+    ∃ k, uri.RESOURCE_ID_KEY = k ∧
+      ∀ s : UUri, s.authorityName = "" → s.typeId.val = 0 → s.instanceId.val = 0 →
+        s.major.val = 0 → s.resourceId.val ≠ 0 → (Protobuf.uri s).head? = some (toByte k) :=
+  ⟨_, rfl, fun s ha ht hi hm hr => by
+    simp [resource_id_key_eq, toByte, Protobuf.uri, Protobuf.scalar, ha, ht, hi, hm, hr]⟩
+
+/-- `uri::UriDescriptor::clone` -/
+theorem uri_descriptor_clone_refines (d : uri.UriDescriptor) :
+    ∃ r, uri.UriDescriptor.Insts.CoreCloneClone.clone d = ok r ∧
+      (r = d ∧ ∀ bs : Bytes, Protobuf.uri? (absDesc r) bs = Protobuf.uri? (absDesc d) bs) := by
+  obtain ⟨r, h, hr⟩ := ok_of_spec (uri_descriptor_clone_spec d)
+  exact ⟨r, h, hr, fun _ => by rw [hr]⟩
+
+/-- `uri::UriDescriptor::eq` -/
+theorem uri_descriptor_eq_refines (a b : uri.UriDescriptor) :
+    ∃ r, uri.UriDescriptor.Insts.CoreCmpPartialEqUriDescriptor.eq a b = ok r ∧
+      r = decide (absDesc a = absDesc b) :=
+  ok_of_spec (uri_descriptor_eq_spec a b)
+
+/-- `uri::UriDescriptor::is_known_numeric_field` -/
+theorem is_known_numeric_field_refines (d : uri.UriDescriptor) (field : U32) :
+    ∃ b, uri.UriDescriptor.impl.is_known_numeric_field d field = ok b ∧
+      b = Protobuf.knownUriNumeric (some (absDesc d)) field.val :=
+  ok_of_spec (is_known_numeric_field_spec d field)
+
+/-- `uri::UriDescriptor::numeric_limit` -/
+theorem numeric_limit_refines (d : uri.UriDescriptor) (field : U32) :
+    ∃ lim, uri.UriDescriptor.impl.numeric_limit d field = ok lim ∧
+      lim.val = Protobuf.limit (absDesc d) (field.val * 8) :=
+  ok_of_spec (numeric_limit_spec d field)
+
+/-- `uri::UriFields::clone` -/
+theorem uri_fields_clone_refines (f : uri.UriFields) :
+    ∃ r, uri.UriFields.Insts.CoreCloneClone.clone f = ok r ∧
+      (r = f ∧ ∀ d bs sf, UriFieldsRel d bs r sf ↔ UriFieldsRel d bs f sf) := by
+  obtain ⟨r, h, hr⟩ := ok_of_spec (uri_fields_clone_spec f)
+  exact ⟨r, h, hr, fun _ _ _ => by rw [hr]⟩
+
+/-- `uri::low_u16` -/
+theorem low_u16_refines (v : U32) :
+    ∃ r, uri.low_u16 v = ok r ∧
+      (r.val = v.val % 65536 ∧ (v.val < Protobuf.limit .current 16 → r.val = v.val)) := by
+  obtain ⟨r, h, hr⟩ := ok_of_spec (low_u16_spec v)
+  refine ⟨r, h, hr, fun hlt => ?_⟩
+  rw [hr]; exact Nat.mod_eq_of_lt hlt
+
+/-- `uri::low_u8_of_u32` -/
+theorem low_u8_of_u32_refines (v : U32) :
+    ∃ r, uri.low_u8_of_u32 v = ok r ∧
+      (r.val = v.val % 256 ∧ (v.val < Protobuf.limit .current 32 → r.val = v.val)) := by
+  obtain ⟨r, h, hr⟩ := ok_of_spec (low_u8_of_u32_spec v)
+  refine ⟨r, h, hr, fun hlt => ?_⟩
+  rw [hr]; exact Nat.mod_eq_of_lt hlt
+
+/-- `uri::scalar_len` -/
+theorem scalar_len_refines (v : U64) (hv : v.val < 2 ^ 35) :
+    ∃ n, uri.scalar_len v = ok n ∧
+      ∀ key : UInt8, n.val = (Protobuf.scalar key v.val).length ∧ n.val ≤ 6 :=
+  ok_of_spec (scalar_len_spec v hv)
+
+/-- `uri::put_scalar` -/
+theorem put_scalar_refines (out : Slice U8) (offset : Usize) (key : U8) (v : U64)
+    (hoff : offset.val ≤ out.length) (hv : v.val < 2 ^ 35) :
+    ∃ r, uri.put_scalar out offset key v = ok r ∧
+      Wrote out offset.val (Protobuf.scalar (toByte key) v.val) r :=
+  ok_of_spec (put_scalar_spec out offset key v hoff hv)
+
+/-- `uri::encoded_uuri_len` -/
+theorem encoded_uuri_len_refines (u : up_core.uri.UUri) (s : UUri) (h : UUriRel u s) :
+    ∃ o, uri.encoded_uuri_len u = ok o ∧
+      (∃ n, o = some n ∧ n.val = (Protobuf.uri s).length ∧ n.val ≤ 146) :=
+  ok_of_spec (encoded_uuri_len_spec u s h)
+
+/-- `uri::write_uuri` -/
+theorem write_uuri_refines (u : up_core.uri.UUri) (s : UUri) (h : UUriRel u s) (out : Slice U8) :
+    ∃ r, uri.write_uuri u out = ok r ∧ Emit true out 0 (Protobuf.uri s) r :=
+  ok_of_spec (write_uuri_spec u s h out)
+
+/-- `uri::encode_uuri` -/
+theorem encode_uuri_refines (u : up_core.uri.UUri) (s : UUri) (h : UUriRel u s) (out : Slice U8) :
+    ∃ r, uri.encode_uuri u out = ok r ∧
+      (match r with
+       | (.Ok n, out') =>
+           n.val = (Protobuf.uri s).length ∧ (Protobuf.uri s).length ≤ out.length ∧
+           out'.length = out.length ∧ Splice out out' 0 (Protobuf.uri s)
+       | (.Err e, out') =>
+           e = .OutputTooSmall ∧ out' = out ∧ out.length < (Protobuf.uri s).length) :=
+  ok_of_spec (encode_uuri_spec u s h out)
+
+/-- `uri::read_uri_scalar` -/
+theorem read_uri_scalar_refines (d : uri.UriDescriptor) (field : U32) (wt : U8)
+    (bs : Slice U8) (start : Usize) (hs : start.val ≤ bs.length) :
+    ∃ r, uri.read_uri_scalar d field wt bs start = ok r ∧
+      (scalarOut bs r = uriScalarGD (absDesc d) field.val wt.val ((absBytes bs).drop start.val) ∧
+       r ≠ .Err .InvalidUuid ∧ r ≠ .Err .AuthorityTooLong ∧ r ≠ .Err .GroupDepthExceeded ∧
+       ∀ v t, r = .Ok (v, t) →
+         start.val < t.val ∧ t.val ≤ bs.length ∧ v.val < Protobuf.limit (absDesc d) (field.val * 8)) :=
+  ok_of_spec (read_uri_scalar_spec d field wt bs start hs)
+
+/-- `uri::read_uri_field` -/
+theorem read_uri_field_refines (d : uri.UriDescriptor) (seen : uri.UriFields)
+    (field : U32) (wt : U8) (bs : Slice U8) (start : Usize) (f : Protobuf.Fields)
+    (hs : start.val ≤ bs.length) (hrel : UriFieldsRel (absDesc d) bs seen f) :
+    ∃ r, uri.read_uri_field d seen field wt bs start = ok r ∧
+      UriStepOut (absDesc d) bs start.val r
+        (uriFieldStep (absDesc d) f field.val wt.val ((absBytes bs).drop start.val)) :=
+  ok_of_spec (read_uri_field_spec d seen field wt bs start f hs hrel)
+
+/-- `uri::read_uri_fields` -/
+theorem read_uri_fields_refines (d : uri.UriDescriptor) (bs : Slice U8) :
+    ∃ r, uri.read_uri_fields d bs = ok r ∧
+      (UriFieldsOut (absDesc d) bs r (fieldsGD (absDesc d) bs.length {} (absBytes bs)) ∧
+       Agrees (fieldsGD (absDesc d) bs.length {} (absBytes bs))
+         (Protobuf.fields? (some (absDesc d)) bs.length {} (absBytes bs))) := by
+  obtain ⟨r, h, hr⟩ := ok_of_spec (read_uri_fields_spec d bs)
+  refine ⟨r, h, hr, ?_⟩
+  have hag := fieldsGD_agrees (absDesc d) bs.length {} (absBytes bs)
+  exact hag
+
+/-- `uri::build_authority` -/
+theorem build_authority_refines (bs : Slice U8) (span : Usize × Usize) (host : String)
+    (hb : span.1.val ≤ span.2.val ∧ span.2.val ≤ bs.length)
+    (hbytes : absRange bs span.1.val span.2.val = host.toUTF8.toList) :
+    ∃ r, uri.build_authority bs span = ok r ∧
+      (if host.toUTF8.toList.length ≤ 128 then
+        ∃ a, r = .Ok a ∧ a.byte_len.val ≤ 128 ∧
+          (absArr a.octets).take a.byte_len.val = host.toUTF8.toList ∧
+          Protobuf.string? ((absArr a.octets).take a.byte_len.val) = some host
+      else r = .Err .AuthorityTooLong) := by
+  obtain ⟨r, h, hr⟩ := ok_of_spec (build_authority_spec bs span host hb hbytes)
+  refine ⟨r, h, ?_⟩
+  by_cases hle : host.toUTF8.toList.length ≤ 128
+  · simp only [hle, ↓reduceIte] at hr ⊢
+    obtain ⟨a, ha, hal, hab⟩ := hr
+    exact ⟨a, ha, hal, hab, by rw [hab, string?_eq]; exact fromUTF8?_toUTF8_toList host⟩
+  · simp only [hle, ↓reduceIte] at hr ⊢; exact hr
+
+/-- `uri::convert_uri_fields` -/
+theorem convert_uri_fields_refines (d : uri.UriDescriptor) (bs : Slice U8)
+    (rf : uri.UriFields) (f : Protobuf.Fields) (hrel : UriFieldsRel (absDesc d) bs rf f) :
+    ∃ r, uri.convert_uri_fields d bs rf = ok r ∧
+      (match Protobuf.convert? (absDesc d) f with
+       | none => r = .Err .Malformed
+       | some s =>
+         if s.authorityName.toUTF8.toList.length ≤ 128 then
+           ∃ u, r = .Ok u ∧ UUriRel u s
+         else r = .Err .AuthorityTooLong) :=
+  ok_of_spec (convert_uri_fields_spec d bs rf f hrel)
+
+/-- `uri::decode_uuri` -/
+theorem decode_uuri_refines (d : uri.UriDescriptor) (bs : Slice U8) :
+    ∃ r, uri.decode_uuri d bs = ok r ∧
+      ((∀ u, r = .Ok u → ∃ s, uriGD (absDesc d) (absBytes bs) = .ok s ∧
+        Protobuf.uri? (absDesc d) (absBytes bs) = some s ∧ UUriRel u s) ∧
+      (r = .Err .AuthorityTooLong → ∃ s, uriGD (absDesc d) (absBytes bs) = .ok s ∧
+        Protobuf.uri? (absDesc d) (absBytes bs) = some s ∧ 128 < s.authorityName.toUTF8.toList.length) ∧
+      (r = .Err .Malformed → uriGD (absDesc d) (absBytes bs) = .error .malformed ∧
+        Protobuf.uri? (absDesc d) (absBytes bs) = none) ∧
+      (r = .Err .OutOfRange → uriGD (absDesc d) (absBytes bs) = .error .outOfRange ∧
+        Protobuf.uri? (absDesc d) (absBytes bs) = none) ∧
+      (r = .Err .GroupDepthExceeded → uriGD (absDesc d) (absBytes bs) = .error .depthExceeded) ∧
+      r ≠ .Err .InvalidUuid) :=
+  ok_of_spec (decode_uuri_spec d bs)
+
+/-! ## `codec.rs` (`ProtobufUUriCodec`) -/
+
+/-- `codec::ProtobufUUriCodec::clone` -/
+theorem protobuf_uuri_codec_clone_refines (c : codec.ProtobufUUriCodec) :
+    ∃ r, codec.ProtobufUUriCodec.Insts.CoreCloneClone.clone c = ok r ∧
+      (r = c ∧ ∀ bs : Bytes, Protobuf.uri? (absDesc r.descriptor) bs = Protobuf.uri? (absDesc c.descriptor) bs) := by
+  obtain ⟨r, h, hr⟩ := ok_of_spec (protobuf_uuri_codec_clone_spec c)
+  exact ⟨r, h, hr, fun _ => by rw [hr]⟩
+
+/-- `codec::ProtobufUUriCodec::new` -/
+theorem protobuf_uuri_codec_new_refines (d : uri.UriDescriptor) :
+    ∃ c, codec.ProtobufUUriCodec.impl.new d = ok c ∧
+      (c.descriptor = d ∧ ∀ bs : Bytes, Protobuf.uri? (absDesc c.descriptor) bs = Protobuf.uri? (absDesc d) bs) := by
+  obtain ⟨c, h, hc⟩ := ok_of_spec (protobuf_uuri_codec_new_spec d)
+  exact ⟨c, h, hc, fun _ => by rw [hc]⟩
+
+/-- `codec::ProtobufUUriCodec::CURRENT` -/
+theorem protobuf_uuri_codec_current_refines :
+    ∃ c, codec.ProtobufUUriCodec.impl.CURRENT = ok c ∧
+      (absDesc c.descriptor = .current ∧
+       ∀ bs : Bytes, Protobuf.uri? (absDesc c.descriptor) bs = Protobuf.uri? .current bs) := by
+  obtain ⟨c, h, hc⟩ := ok_of_spec protobuf_uuri_codec_current_spec
+  exact ⟨c, h, hc, fun _ => by rw [hc]⟩
+
+/-- `codec::ProtobufUUriCodec::PACKED_ADAPTER` -/
+theorem protobuf_uuri_codec_packed_adapter_refines :
+    ∃ c, codec.ProtobufUUriCodec.impl.PACKED_ADAPTER = ok c ∧
+      (absDesc c.descriptor = .packedAdapter ∧
+       ∀ bs : Bytes, Protobuf.uri? (absDesc c.descriptor) bs = Protobuf.uri? .packedAdapter bs) := by
+  obtain ⟨c, h, hc⟩ := ok_of_spec protobuf_uuri_codec_packed_adapter_spec
+  exact ⟨c, h, hc, fun _ => by rw [hc]⟩
+
+/-- `codec::ProtobufUUriCodec::descriptor` -/
+theorem protobuf_uuri_codec_descriptor_refines (c : codec.ProtobufUUriCodec) :
+    ∃ d, codec.ProtobufUUriCodec.impl.descriptor c = ok d ∧
+      (d = c.descriptor ∧ ∀ bs : Bytes, Protobuf.uri? (absDesc d) bs = Protobuf.uri? (absDesc c.descriptor) bs) := by
+  obtain ⟨d, h, hd⟩ := ok_of_spec (protobuf_uuri_codec_descriptor_spec c)
+  exact ⟨d, h, hd, fun _ => by rw [hd]⟩
+
+/-- `codec::ProtobufUUriCodec::eq` -/
+theorem protobuf_uuri_codec_eq_refines (a b : codec.ProtobufUUriCodec) :
+    ∃ r, codec.ProtobufUUriCodec.Insts.CoreCmpPartialEqProtobufUUriCodec.eq a b = ok r ∧
+      r = decide (absDesc a.descriptor = absDesc b.descriptor) :=
+  ok_of_spec (protobuf_uuri_codec_eq_spec a b)
+
+/-- `codec::ProtobufUUriCodec::wire_format` -/
+theorem protobuf_uuri_codec_wire_format_refines (c : codec.ProtobufUUriCodec) :
+    ∃ id, codec.ProtobufUUriCodec.Insts.Up_coreWireWireCodecUUri.wire_format c = ok id ∧
+      (id = codec.PROTOBUF_WIRE_FORMAT_ID ∧ id.val = Protobuf.encodingId) :=
+  ok_of_spec (protobuf_uuri_codec_wire_format_spec c)
+
+/-- `codec::ProtobufUUriCodec::encode` -/
+theorem protobuf_uuri_codec_encode_refines (c : codec.ProtobufUUriCodec)
+    (msg : up_core.uri.UUri) (s : UUri) (h : UUriRel msg s) (out : Slice U8) :
+    ∃ r, codec.ProtobufUUriCodec.Insts.Up_coreWireWireCodecUUri.encode c msg out = ok r ∧
+      (match absDesc c.descriptor with
+       | .current =>
+         match r with
+         | (.Ok n, out') =>
+             n.val = (Protobuf.uri s).length ∧ (Protobuf.uri s).length ≤ out.length ∧
+             out'.length = out.length ∧ Splice out out' 0 (Protobuf.uri s)
+         | (.Err e, out') =>
+             absCode e = 8 ∧ out' = out ∧ out.length < (Protobuf.uri s).length
+       | .packedAdapter =>
+         ∃ e, r = (.Err e, out) ∧ absCode e = 12) :=
+  ok_of_spec (protobuf_uuri_codec_encode_spec c msg s h out)
+
+/-- `codec::ProtobufUUriCodec::decode_into` -/
+theorem protobuf_uuri_codec_decode_into_refines (c : codec.ProtobufUUriCodec)
+    (bytes : Slice U8) (out : up_core.uri.UUri) :
+    ∃ r, codec.ProtobufUUriCodec.Insts.Up_coreWireWireCodecUUri.decode_into c bytes out = ok r ∧
+      (match r with
+       | (.Ok _, decoded) =>
+           ∃ s, uriGD (absDesc c.descriptor) (absBytes bytes) = .ok s ∧
+             Protobuf.uri? (absDesc c.descriptor) (absBytes bytes) = some s ∧
+             UUriRel decoded s
+       | (.Err e, out') =>
+           out' = out ∧
+           (absCode e = 3 ∨ absCode e = 8 ∨ absCode e = 11) ∧
+           (∀ s, uriGD (absDesc c.descriptor) (absBytes bytes) = .ok s →
+             128 < s.authorityName.toUTF8.toList.length)) :=
+  ok_of_spec (protobuf_uuri_codec_decode_into_spec c bytes out)
 
 end UpWireProtobufCore.Headline

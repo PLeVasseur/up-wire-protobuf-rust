@@ -2,16 +2,18 @@
 //! [`up_core::WireCodec`] implementations for Protobuf wire framing.
 //!
 //! Registered under [`PROTOBUF_WIRE_FORMAT_ID`] (`WireFormatId(2)`, matching
-//! `UPProtocol.Wires.Protobuf.encodingId`). Both [`ProtobufUuidCodec`] and
-//! [`ProtobufStatusCodec`] compose directly with [`up_core::wire::encode_framed`] and
-//! [`up_core::wire::decode_framed`] over [`up_core::NoEnvelope`] or an outer
-//! integrity envelope.
+//! `UPProtocol.Wires.Protobuf.encodingId`). [`ProtobufUuidCodec`],
+//! [`ProtobufUUriCodec`], and [`ProtobufStatusCodec`] compose directly with
+//! [`up_core::wire::encode_framed`] and [`up_core::wire::decode_framed`] over
+//! [`up_core::NoEnvelope`] or an outer integrity envelope.
 
 use crate::message::{bytes_eq, put_bytes};
 use crate::status::{decode_status, encode_status};
+use crate::uri::{decode_uuri, encode_uuri, UriDescriptor};
 use crate::uuid::{decode_uprotocol_uuid, encode_uuid};
 use up_core::frame::WireFormatId;
 use up_core::status::{UStatus, UStatusCode};
+use up_core::uri::UUri;
 use up_core::uuid::UUID;
 use up_core::wire::WireCodec;
 
@@ -273,5 +275,108 @@ impl<const MSG_CAP: usize> WireCodec for ProtobufStatusCodec<MSG_CAP> {
         }
         out.code = view.code();
         Ok(())
+    }
+}
+
+/// [`WireCodec`] for protobuf `UUri` messages (`uri.proto`), bound to an
+/// explicit [`UriDescriptor`].
+///
+/// Under [`UriDescriptor::Current`] ([`ProtobufUUriCodec::CURRENT`]), encodes
+/// via [`encode_uuri`] and decodes via [`decode_uuri`], composing directly
+/// with [`up_core::wire::encode_framed`] and [`up_core::wire::decode_framed`]
+/// over [`up_core::NoEnvelope`] or an outer integrity envelope (such as
+/// `up-wire-e2e`).
+///
+/// Under [`UriDescriptor::PackedAdapter`] ([`ProtobufUUriCodec::PACKED_ADAPTER`]),
+/// decodes legacy `v1.6.0-alpha` Stage-5 packed-entity wire bytes into [`UUri`]
+/// and fails closed on [`WireCodec::encode`] with [`UStatusCode::UNIMPLEMENTED`]
+/// rather than silently emitting canonical bytes under a packed-adapter
+/// configuration.
+///
+/// ```
+/// use up_core::wire::{decode_framed, encode_framed};
+/// use up_core::{NoEnvelope, UUri};
+/// use up_wire_protobuf_core::{ProtobufUUriCodec, MAX_UURI_LEN};
+///
+/// let uri = UUri::local(0x10A, 2, 1, 0x8001).expect("valid local UUri");
+/// let mut wire = [0u8; MAX_UURI_LEN];
+/// let written = encode_framed(&ProtobufUUriCodec::CURRENT, &NoEnvelope, &uri, &mut wire)?;
+/// let mut decoded = UUri::any();
+/// decode_framed(
+///     &ProtobufUUriCodec::CURRENT,
+///     &NoEnvelope,
+///     &wire[..written],
+///     &mut decoded,
+/// )?;
+/// assert_eq!(decoded, uri);
+/// # Ok::<(), up_core::UStatusCode>(())
+/// ```
+#[must_use]
+#[derive(Copy, Clone)]
+#[cfg_attr(not(charon), derive(Debug))]
+pub struct ProtobufUUriCodec {
+    descriptor: UriDescriptor,
+}
+
+impl ProtobufUUriCodec {
+    /// Canonical current-descriptor `UUri` codec (`UPProtocol.Wires.Protobuf.Descriptor.current`).
+    pub const CURRENT: Self = Self::new(UriDescriptor::Current);
+
+    /// Explicit `v1.6.0-alpha` Stage-5 packed-entity adapter codec
+    /// (`UPProtocol.Wires.Protobuf.Descriptor.packedAdapter`).
+    pub const PACKED_ADAPTER: Self = Self::new(UriDescriptor::PackedAdapter);
+
+    /// Construct a `UUri` codec bound to an explicit [`UriDescriptor`].
+    pub const fn new(descriptor: UriDescriptor) -> Self {
+        Self { descriptor }
+    }
+
+    /// Return the explicit [`UriDescriptor`] configured for this codec.
+    pub const fn descriptor(self) -> UriDescriptor {
+        self.descriptor
+    }
+}
+
+impl PartialEq for ProtobufUUriCodec {
+    fn eq(&self, other: &Self) -> bool {
+        self.descriptor == other.descriptor
+    }
+}
+
+impl Eq for ProtobufUUriCodec {}
+
+#[cfg(not(charon))]
+impl core::hash::Hash for ProtobufUUriCodec {
+    #[inline]
+    fn hash<H: core::hash::Hasher>(&self, state: &mut H) {
+        self.descriptor.hash(state);
+    }
+}
+
+impl WireCodec for ProtobufUUriCodec {
+    type Message = UUri;
+
+    fn wire_format(&self) -> WireFormatId {
+        PROTOBUF_WIRE_FORMAT_ID
+    }
+
+    fn encode(&self, msg: &UUri, out: &mut [u8]) -> Result<usize, UStatusCode> {
+        match self.descriptor {
+            UriDescriptor::Current => match encode_uuri(msg, out) {
+                Ok(written) => Ok(written),
+                Err(error) => Err(error.to_status_code()),
+            },
+            UriDescriptor::PackedAdapter => Err(UStatusCode::UNIMPLEMENTED),
+        }
+    }
+
+    fn decode_into(&self, bytes: &[u8], out: &mut UUri) -> Result<(), UStatusCode> {
+        match decode_uuri(self.descriptor, bytes) {
+            Ok(decoded) => {
+                *out = decoded;
+                Ok(())
+            }
+            Err(error) => Err(error.to_status_code()),
+        }
     }
 }

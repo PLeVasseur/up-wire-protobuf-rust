@@ -3,8 +3,10 @@
 //!
 //! [`encode_status`] and [`decode_status`] convert [`up_core::UStatus`],
 //! [`encode_uuid`] and [`decode_uuid`] convert [`up_core::UUID`],
-//! [`decode_uprotocol_uuid`] enforces RFC 9562 UUIDv7 validation, and
-//! [`ProtobufUuidCodec`] / [`ProtobufStatusCodec`] implement
+//! [`decode_uprotocol_uuid`] enforces RFC 9562 UUIDv7 validation,
+//! [`encode_uuri`] and [`decode_uuri`] convert [`up_core::UUri`] under an
+//! explicit [`UriDescriptor`], and [`ProtobufUuidCodec`] /
+//! [`ProtobufUUriCodec`] / [`ProtobufStatusCodec`] implement
 //! [`up_core::WireCodec`] under [`PROTOBUF_WIRE_FORMAT_ID`] (`WireFormatId(2)`).
 //!
 //! ```
@@ -83,16 +85,22 @@ mod message;
 pub mod skip;
 mod status;
 pub mod tag;
+mod uri;
 mod uuid;
 pub mod varint;
 
-pub use codec::{OwnedStatus, ProtobufStatusCodec, ProtobufUuidCodec, PROTOBUF_WIRE_FORMAT_ID};
+pub use codec::{
+    OwnedStatus, ProtobufStatusCodec, ProtobufUUriCodec, ProtobufUuidCodec, PROTOBUF_WIRE_FORMAT_ID,
+};
 pub use message::{DecodeError, EncodeError};
 pub use skip::{skip_field, skip_group, GroupStackLimit, MAX_GROUP_DEPTH};
 pub use status::{
     decode_status, encode_status, encode_status as encode_status_into, DecodedStatus, StatusDetails,
 };
 pub use tag::{is_valid_field_key, read_tag, WireTag, WireType, MAX_FIELD};
+pub use uri::{
+    decode_uuri, encode_uuri, encode_uuri as encode_uuri_into, UriDescriptor, MAX_UURI_LEN,
+};
 pub use uuid::{
     decode_uprotocol_uuid, decode_uuid, encode_uuid, encode_uuid as encode_uuid_into, MAX_UUID_LEN,
 };
