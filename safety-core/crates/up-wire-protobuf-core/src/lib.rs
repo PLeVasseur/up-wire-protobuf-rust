@@ -68,10 +68,15 @@
 //! The crate depends one way on `up-core`, the wire-format-agnostic safety core
 //! of `up-rust`. `up-core` knows no wire format.
 //!
-//! The Lean proofs cover every codec, iterator, equality, conversion, and wire
-//! primitive extracted by Charon directly against pinned `up-spec-lean4`
-//! `v0.12.1` (`UPProtocol.Spec.Wires.Protobuf`), on 32-bit and 64-bit targets.
-//! `--cfg charon` removes only `core::fmt` and `core::hash` impls.
+//! The Lean proofs cover every codec, iterator body, manual equality impl,
+//! conversion, and wire primitive extracted by Charon directly against pinned
+//! `up-spec-lean4` `v0.12.1` (`UPProtocol.Spec.Wires.Protobuf`), on 32-bit and
+//! 64-bit targets. `--cfg charon` excludes `core::fmt`, `core::error::Error`,
+//! and `core::hash::Hash` impls, derived `PartialEq` and `Eq` impls on
+//! [`GroupStackLimit`], [`DecodeError`], [`EncodeError`], [`VarintError`],
+//! [`WireTag`], and [`WireType`], and the `Iterator` forwarding impls on
+//! [`StatusDetails`] (whose `next_item` and `size_hint_bounds` methods are
+//! extracted and proved).
 //!
 //! PRODUCTION = NO-GO. SILICON_QUALIFICATION = NO-GO. ASIL-B = NO-GO.
 //! QEMU_EMULATED_ONLY. PRODUCT_QUALIFICATION_PASS = false.
