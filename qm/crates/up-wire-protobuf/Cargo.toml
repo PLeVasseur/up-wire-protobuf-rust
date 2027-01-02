@@ -9,7 +9,7 @@ description = "QM uProtocol Protobuf WireEncoder/WireDecoder and AttributesCodec
 publish = false
 
 [dependencies]
-up-rust = { git = "https://github.com/PLeVasseur/up-rust", rev = "6a5c267285137e7fe0f20df5e72df25f1c57ce29" }
+up-rust = { git = "https://github.com/PLeVasseur/up-rust", rev = "bb83306bd2089fb8ff48e148bd70430c6261e800" }
 up-wire-protobuf-core = { path = "../../../safety-core/crates/up-wire-protobuf-core", default-features = false }
 
 # Keep every lint explicit so standalone builds keep the full policy.
