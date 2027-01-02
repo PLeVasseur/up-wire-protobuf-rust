@@ -417,6 +417,7 @@ jobs:
           export_lean_path="${spec_dir}/.lake/build/lib/lean:${proj_lean_path}"
 
           export_ndjson="$tmp/export.ndjson"
+          decl_roots+=("UpWireProtobufContract.nonexistent_planted_root_for_panic_check")
           LEAN_ABORT_ON_PANIC=1 LEAN_PATH="$export_lean_path" "$leanexport" "${mod_roots[@]}" -- "${decl_roots[@]}" >"$export_ndjson"
 
           cat <<'EOF' >"$tmp/nanoda.json"
